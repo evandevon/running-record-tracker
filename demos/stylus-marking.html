@@ -29,6 +29,7 @@ h1{margin:4px 0;font-size:clamp(26px,3.6vw,36px);line-height:1.1;text-wrap:balan
 .howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 16px}
 .how{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14.5px}
 .how strong{display:block;font-size:15px}
+.how .tk{color:#1a7f37;font-weight:800}
 .grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:18px;align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
 .card h2{margin:0 0 10px;font-size:18px}
@@ -45,8 +46,17 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var
 /* Each word is a little column: its text, then its labels stacked underneath.
    Wide labels widen the word, and more labels make the line taller. */
 .passage{font:27px/1.3 Georgia,"Times New Roman",serif;margin:0;padding:6px 16px 22px 22px}
-.w{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;margin:44px 0 4px;vertical-align:baseline}
-.wt{line-height:1.25;padding:0 2px;border-radius:5px}
+.w{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;margin:44px 0 4px;vertical-align:baseline;position:relative}
+.tick{position:absolute;right:-8px;top:-15px;width:18px;height:18px;pointer-events:none}
+.tick svg{display:block}
+.tick.pend{color:var(--muted);opacity:.35}
+.tick.ok{color:#1a7f37;opacity:1}
+.tick.nr{color:var(--muted);opacity:.6}
+.w.nrd .wt{opacity:.45}
+.endbar-lab{position:absolute;font:700 11px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--ink);border-radius:6px;padding:0 5px;pointer-events:none;z-index:6;white-space:nowrap}
+.prompt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:6px 0;border-radius:12px;background:var(--accent-bg);font-size:14.5px}
+input.stu{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:170px;min-height:44px}
+.wt{line-height:1.25;padding:0 2px;border-radius:5px;position:relative}
 .w.m .wt{box-shadow:inset 0 -3px 0 var(--c)}
 .w.omit .wt{text-decoration:line-through;text-decoration-color:var(--omit);text-decoration-thickness:3px}
 .w.ins .wt{color:var(--ins);font:italic 700 25px/1.25 Georgia,serif;background:color-mix(in srgb,var(--ins) 10%,transparent);padding:0 6px}
@@ -64,7 +74,8 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var
 .ring button:hover,.ring button:focus-visible{background:var(--c);color:var(--card)}
 .ring button.x{border-color:var(--line);color:var(--muted);width:34px;height:34px;margin:-17px 0 0 -17px;font:700 16px system-ui}
 .ring .cap{position:absolute;left:-80px;top:96px;width:160px;text-align:center;font:700 13px system-ui,sans-serif;color:var(--ink)}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tile b{white-space:nowrap}
 .tile{background:var(--soft);border-radius:12px;padding:8px 10px}
 .tile b{display:block;font-size:22px;line-height:1.2}
 .tile span{font-size:12px;color:var(--muted);font-weight:600}
@@ -96,11 +107,14 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
     <div class="how"><strong>Tap a word</strong>Icon buttons pop up around it. Tap one to add that mark, or × to clear the word.</div>
     <div class="how"><strong>Long-press a gap</strong>Hold the pen between two words to insert a word there, then write it above the blue ‸.</div>
     <div class="how"><strong>Tap a label</strong>A × appears at its end. Tap the × to remove just that mark.</div>
+    <div class="how"><strong>Ticks fill themselves in</strong>Every word starts with a faint tick. When you mark a word, the words before it turn <span class="tk">✓ green</span>. Tap a tick to switch it to "not read".</div>
+    <div class="how"><strong>Draw a tall line in a gap</strong>…to show where the child stopped reading. Words after it aren't counted. Tap the line to remove it.</div>
   </div>
 
   <div class="grid">
     <div class="card">
       <div class="bar">
+        <input class="stu" id="student" placeholder="Student name" aria-label="Student name" value="Billy Bob">
         <button class="btn rec" id="btnTime">● Start reading</button>
         <span class="clock" id="clock" aria-live="off">0:00</span>
         <button class="btn" id="btnUndo">Undo</button>
@@ -112,6 +126,10 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
         <p class="passage" id="passage"></p>
         <canvas id="cv" aria-label="Pen area over the passage"></canvas>
       </div>
+      <div class="prompt" id="endPrompt" hidden>
+        <strong>Where did they stop?</strong> Draw a tall line after the last word they read, or
+        <button class="btn pri" id="btnAll">They read it all</button>
+      </div>
       <div class="msg" id="msg" role="status"></div>
       <p class="note">Sample passage written for this demo. Nothing leaves this device and marks last only while the page is open.</p>
     </div>
@@ -120,6 +138,7 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
       <div class="card">
         <h2>Collected automatically</h2>
         <div class="tiles">
+          <div class="tile"><span>Words read</span><b id="tRead">–</b></div>
           <div class="tile"><span>Errors</span><b id="tErr">0</b></div>
           <div class="tile"><span>Self-corr.</span><b id="tSC">0</b></div>
           <div class="tile"><span>Accuracy</span><b id="tAcc">100%</b></div>
@@ -128,6 +147,7 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
         <div id="tableWrap"></div>
         <div class="bar" style="margin-top:10px">
           <button class="btn pri" id="btnCopyRow">Copy spreadsheet row</button>
+          <button class="btn" id="btnCopyHead">Copy column headers</button>
           <button class="btn" id="btnCopyJson">Copy all data</button>
         </div>
         <div class="msg" id="copyMsg" role="status"></div>
@@ -173,9 +193,10 @@ try { const saved = JSON.parse(localStorage.getItem('rrt-stroke-map') || 'null')
    ins[gap]        = [{id, said, alts, how, t, inkId}]                 (inserted words; gap g = before word g, N = at the end)
    inks            = [{id, strokes (relative to the anchor's text box), anchor: {kind:'w'|'g', idx, k}, status}] */
 let anns = {}, ins = {}, inks = [], undoStack = [];
+let over = {}, endIdx = null, progress = [];   // tick overrides (i -> 'nr'), last word read, pace log [{word, t}]
 let seq = 1, pending = null, cur = null, inkTimer = 0, lpTimer = 0, penSeen = false, selAnn = null;
 let t0 = null, tEnd = null, clockTimer = 0;
-const snapshot = () => undoStack.push(JSON.stringify({ anns, ins, inks }));
+const snapshot = () => undoStack.push(JSON.stringify({ anns, ins, inks, over, endIdx, progress }));
 const elapsed = () => t0 === null ? null : ((tEnd ?? performance.now()) - t0) / 1000;
 const stamp = () => (t0 !== null && tEnd === null) ? Math.round(elapsed() * 10) / 10 : null;
 
@@ -269,6 +290,16 @@ function gapAt(p) {
   const last = line.sort((a, b) => b.x - a.x)[0];
   return last.idx + 1;
 }
+function hitTick(p) {
+  for (const el of passage.querySelectorAll('.w[data-kind="w"] .tick')) {
+    if (inBox(p, rel(el.getBoundingClientRect()), 3)) return +el.closest('.w').dataset.idx;
+  }
+  return null;
+}
+function endBarBox() {
+  const b = anchorBox({ kind: 'w', idx: endIdx }); if (!b) return null;
+  return { x: b.x + b.w + 2, y: b.y - 22, w: 8, h: b.h + 34 };
+}
 function hitAnn(p) {
   for (const el of passage.querySelectorAll('.ann')) {
     const b = rel(el.getBoundingClientRect());
@@ -293,12 +324,33 @@ function handleStroke(s) {
       selAnn = h.id; say('Tap the × to remove that mark.'); render(); return;
     }
     if (selAnn !== null) { selAnn = null; render(); }
+    if (endIdx !== null) { const eb = endBarBox(); if (eb && inBox(a, eb, 6)) { snapshot(); endIdx = null; say('Removed the end-of-reading line.'); render(); return; } }
+    const tk = hitTick(a);
+    if (tk !== null) {
+      snapshot();
+      if (over[tk] === 'nr') { delete over[tk]; say(`“${clean(WORDS[tk])}” is counted again.`); }
+      else { over[tk] = 'nr'; say(`“${clean(WORDS[tk])}” marked not read.`); }
+      render(); return;
+    }
     const w = tokens().find(b => inBox(a, b, 3));
     if (w && w.kind === 'w') openRing(w);
     draw(); return;
   }
   if (pending === null && selAnn !== null) { selAnn = null; }
-  // 2. A straight stroke that crosses a word: a mark, by direction
+  // 2. A tall vertical line in a gap: where the child stopped reading
+  if (straight > 0.85 && Math.abs(z.y - a.y) > Math.abs(z.x - a.x) * 2.5) {
+    const mid = { x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 };
+    const ws = words(), hgt = ws.length ? ws[0].h : 30;
+    const g = gapAt(mid);
+    if (g !== null && g > 0 && Math.abs(z.y - a.y) >= hgt * 1.4) {
+      commitInk(); snapshot();
+      endIdx = g - 1;
+      $('#endPrompt').hidden = true;
+      say(`Stopped after “${clean(WORDS[endIdx])}”. ${N - 1 - endIdx} word${N - 1 - endIdx === 1 ? '' : 's'} after it won't be counted.`);
+      render(); return;
+    }
+  }
+  // 3. A straight stroke that crosses a word: a mark, by direction
   if (straight > 0.8 && L >= 14) {
     const targets = struckWords(pts, words());
     if (targets.length) {
@@ -320,7 +372,7 @@ function handleStroke(s) {
       render(); return;
     }
   }
-  // 3. Anything else is handwriting
+  // 4. Anything else is handwriting
   addInk(s);
 }
 function densify(pts) {
@@ -461,6 +513,30 @@ function openRing(w) {
 function closeRing() { const r = $('#ring'); if (r) r.remove(); ringFor = null; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeRing(); if (selAnn !== null) { selAnn = null; render(); } } });
 
+/* ---------- ticks ----------
+   A word is ticked (read correctly) once a later word or gap has been marked, or once it's inside
+   the end-of-reading line. A word with only "not an error" marks counts as correct. */
+function frontier() {
+  let f = -1;
+  for (const [i, l] of Object.entries(anns)) if (l.length) f = Math.max(f, +i);
+  for (const [g, l] of Object.entries(ins)) if (l.length) f = Math.max(f, +g - 1);
+  return f;
+}
+function wordState(i) {
+  const l = anns[i] || [];
+  if (l.some(x => ERRORS.has(x.type))) return 'err';
+  if (over[i] === 'nr' || (endIdx !== null && i > endIdx)) return 'nr';
+  if (l.length || i < frontier() || (endIdx !== null && i <= endIdx)) return 'ok';
+  return 'pend';
+}
+function logProgress() {
+  if (t0 === null || tEnd !== null) return;
+  const f = frontier(), last = progress.length ? progress[progress.length - 1].word : -1;
+  if (f > last) progress.push({ word: f, t: stamp() });
+}
+const TICK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const DASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>';
+
 /* ---------- rendering ---------- */
 function say(t) { $('#msg').textContent = t; }
 function annHtml(x, type) {
@@ -475,11 +551,13 @@ function render() {
       html += `<span class="w ins" data-kind="g" data-idx="${g}" data-k="${k}"><span class="wt">‸${x.said ? ' ' + esc(x.said) : ''}</span>${annHtml(x, 'Inserted')}</span> `;
     });
     if (g === N) break;
-    const list = anns[g] || [];
-    const cls = 'w' + (list.length ? ' m' : '') + (list.some(x => x.type === 'Omitted') ? ' omit' : '');
-    html += `<span class="${cls}" data-kind="w" data-idx="${g}"${list.length ? ` style="--c:var(${VAR[list[0].type]})"` : ''}><span class="wt">${esc(WORDS[g])}</span>${list.map(x => annHtml(x, x.type)).join('')}</span> `;
+    const list = anns[g] || [], st = wordState(g);
+    const cls = 'w' + (list.length ? ' m' : '') + (list.some(x => x.type === 'Omitted') ? ' omit' : '') + (st === 'nr' ? ' nrd' : '');
+    const tick = st === 'err' ? '' : `<span class="tick ${st}" title="${st === 'ok' ? 'Read correctly' : st === 'nr' ? 'Not read' : 'Not reached yet'}">${st === 'nr' ? DASH : TICK}</span>`;
+    html += `<span class="${cls}" data-kind="w" data-idx="${g}"${list.length ? ` style="--c:var(${VAR[list[0].type]})"` : ''}><span class="wt">${esc(WORDS[g])}${tick}</span>${list.map(x => annHtml(x, x.type)).join('')}</span> `;
   }
   passage.innerHTML = html;
+  logProgress();
   draw(); renderData();
 }
 function draw() {
@@ -504,6 +582,16 @@ function draw() {
   for (const g of inks) { const b = anchorBox(g.anchor); if (b) g.strokes.forEach(s => line(s, b.x, b.y)); }
   if (pending) pending.strokes.forEach(s => line(s));
   if (cur) line(cur.pts);
+  stage.querySelectorAll('.endbar-lab').forEach(e => e.remove());
+  if (endIdx !== null) {
+    const eb = endBarBox();
+    if (eb) {
+      ctx.strokeStyle = colour('--ink'); ctx.lineWidth = 5; ctx.globalAlpha = .85;
+      line([{ x: eb.x + 4, y: eb.y }, { x: eb.x + 4, y: eb.y + eb.h }]); ctx.globalAlpha = 1;
+      const l = document.createElement('span'); l.className = 'endbar-lab'; l.textContent = 'stopped';
+      l.style.left = (eb.x + 10) + 'px'; l.style.top = (eb.y - 2) + 'px'; stage.appendChild(l);
+    }
+  }
 }
 
 /* ---------- collected data ---------- */
@@ -514,17 +602,36 @@ function rows() {
   return out.sort((a, b) => a.order - b.order);
 }
 function summary() {
-  const r = rows();
+  const last = endIdx === null ? N - 1 : endIdx;
+  const inRange = i => i <= last && over[i] !== 'nr';
+  const r = rows().filter(x => x.type === 'Inserted' ? x.idx <= last + 1 : inRange(x.idx));
+  const read = [...Array(last + 1).keys()].filter(inRange).length;
   const errWords = new Set(r.filter(x => ERRORS.has(x.type)).map(x => x.idx)).size;
   const insCount = r.filter(x => x.type === 'Inserted').length;
   const errors = errWords + insCount, sc = r.filter(x => x.type === 'Self-corrected').length;
-  const acc = Math.max(0, (N - errors) / N), secs = elapsed();
-  const wcpm = (tEnd !== null && secs > 0) ? Math.round((N - errors) / (secs / 60)) : null;
-  return { runningWords: N, errors, selfCorrections: sc, accuracy: Math.round(acc * 1000) / 10, scRate: sc ? '1:' + Math.round((errors + sc) / sc) : '–', seconds: secs === null ? null : Math.round(secs * 10) / 10, wcpm };
+  const acc = read ? Math.max(0, (read - errors) / read) : 0, secs = elapsed();
+  const wcpm = (tEnd !== null && secs > 0) ? Math.round(Math.max(0, read - errors) / (secs / 60)) : null;
+  return { passageWords: N, wordsRead: read, endAssumed: endIdx === null, errors, selfCorrections: sc, accuracy: Math.round(acc * 1000) / 10, scRate: sc ? '1:' + Math.round((errors + sc) / sc) : '–', seconds: secs === null ? null : Math.round(secs * 10) / 10, wcpm };
+}
+// One spreadsheet row: summary columns, then a count and a word list for each type of mark.
+function sheetColumns() {
+  const s = summary(), r = rows(), d = new Date();
+  const fmt = x => x.type === 'Inserted' ? '+' + (x.ref.said || '?') + (x.idx < N ? ' before ' + clean(WORDS[x.idx]) : ' at end')
+    : x.word + (x.ref.said ? ' → ' + x.ref.said : '');
+  const cols = [
+    ['Date', d.toLocaleDateString('en-AU')], ['Time', d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })],
+    ['Student', $('#student').value.trim()], ['Passage', 'Demo passage'], ['Passage words', s.passageWords],
+    ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Errors', s.errors], ['Accuracy %', s.accuracy],
+    ['Self-corrections', s.selfCorrections], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? '']
+  ];
+  for (const t of TYPES) cols.push([t + ' (count)', r.filter(x => x.type === t).length]);
+  for (const t of TYPES) cols.push([t + ' (words)', r.filter(x => x.type === t).map(fmt).join(', ')]);
+  return cols;
 }
 function renderData() {
   const r = rows(), s = summary();
   $('#tErr').textContent = s.errors; $('#tSC').textContent = s.selfCorrections;
+  $('#tRead').textContent = s.wordsRead + '/' + N + (s.endAssumed ? '' : ' ✓');
   $('#tAcc').textContent = s.accuracy + '%'; $('#tWcpm').textContent = s.wcpm ?? '–';
   const wrap = $('#tableWrap');
   if (!wrap.contains(document.activeElement)) {
@@ -534,7 +641,10 @@ function renderData() {
       <td class="note">${esc(x.ref.how || '')}</td><td class="note">${x.ref.t == null ? '' : x.ref.t + ' s'}</td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Nothing marked yet. Try writing above a word, stroking through one, tapping one, or long-pressing a gap.</div>';
   }
-  $('#json').textContent = JSON.stringify({ passage: TEXT, summary: s, marks: r.map(x => ({
+  $('#json').textContent = JSON.stringify({ student: $('#student').value.trim(), passage: TEXT, summary: s,
+    lastWordRead: endIdx === null ? null : { index: endIdx, word: clean(WORDS[endIdx]) },
+    notRead: Object.keys(over).filter(i => over[i] === 'nr').map(i => clean(WORDS[i])),
+    progress, columns: Object.fromEntries(sheetColumns()), marks: r.map(x => ({
     type: x.type, word: x.type === 'Inserted' ? undefined : x.word, wordIndex: x.type === 'Inserted' ? undefined : x.idx,
     insertedBefore: x.type === 'Inserted' ? (x.idx < N ? clean(WORDS[x.idx]) : '(end)') : undefined,
     said: x.ref.said || null, otherGuesses: x.ref.alts && x.ref.alts.length ? x.ref.alts : undefined, how: x.ref.how, time: x.ref.t ?? null, inkKept: x.ref.inkId ? true : undefined
@@ -550,26 +660,28 @@ $('#tableWrap').addEventListener('change', e => {
 $('#btnUndo').onclick = () => {
   if (pending) { pending = null; clearTimeout(inkTimer); draw(); return; }
   const s = undoStack.pop(); if (!s) return;
-  ({ anns, ins, inks } = JSON.parse(s)); selAnn = null; closeRing(); say('Undone.'); render();
+  ({ anns, ins, inks, over, endIdx, progress } = JSON.parse(s)); selAnn = null; closeRing(); say('Undone.'); render();
 };
-$('#btnClear').onclick = () => { snapshot(); anns = {}; ins = {}; inks = []; pending = null; selAnn = null; closeRing(); say('Cleared.'); render(); };
+$('#btnClear').onclick = () => { snapshot(); anns = {}; ins = {}; inks = []; over = {}; endIdx = null; progress = []; pending = null; selAnn = null; closeRing(); say('Cleared.'); render(); };
 $('#btnTime').onclick = () => {
   const b = $('#btnTime');
-  if (t0 === null || tEnd !== null) { t0 = performance.now(); tEnd = null; b.textContent = '■ Finished'; b.className = 'btn pri'; clockTimer = setInterval(tick, 200); say('Timing started. Marks now record the moment they were made.'); }
-  else { tEnd = performance.now(); clearInterval(clockTimer); b.textContent = '● Start again'; b.className = 'btn rec'; say('Finished. Words correct per minute is now worked out.'); }
+  if (t0 === null || tEnd !== null) { t0 = performance.now(); tEnd = null; progress = [{ word: frontier(), t: 0 }]; $('#endPrompt').hidden = true; b.textContent = '■ Finished'; b.className = 'btn pri'; clockTimer = setInterval(tick, 200); say('Timing started. Marks and the green ticks now record when they happened.'); }
+  else {
+    tEnd = performance.now(); clearInterval(clockTimer); b.textContent = '● Start again'; b.className = 'btn rec';
+    if (endIdx === null) { $('#endPrompt').hidden = false; say('Finished. Show where they stopped, so only the words they read are counted.'); }
+    else say('Finished. Words correct per minute is now worked out.');
+  }
   tick(); renderData();
 };
+$('#btnAll').onclick = () => { snapshot(); endIdx = N - 1; $('#endPrompt').hidden = true; say('Counted the whole passage as read.'); render(); };
+$('#student').addEventListener('input', () => renderData());
 function tick() { const s = elapsed() || 0; $('#clock').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 async function copy(text, label) {
   try { await navigator.clipboard.writeText(text); $('#copyMsg').textContent = label + ' copied.'; }
   catch { $('#copyMsg').textContent = 'Copying is blocked here. Open "Raw data" below and select the text instead.'; $('details').open = true; }
 }
-$('#btnCopyRow').onclick = () => {
-  const s = summary(), d = new Date();
-  const row = [d.toLocaleDateString('en-AU'), s.runningWords, s.errors, s.selfCorrections, s.accuracy + '%', s.scRate, s.seconds ?? '', s.wcpm ?? '',
-    rows().map(x => x.type + ' ' + x.word + (x.ref.said ? ' (said ' + x.ref.said + ')' : '')).join('; ')].join('\t');
-  copy(row, 'Spreadsheet row (date, words, errors, SC, accuracy, SC rate, seconds, WCPM, details)');
-};
+$('#btnCopyRow').onclick = () => copy(sheetColumns().map(c => String(c[1]).replace(/[\t\n]/g, ' ')).join('\t'), 'Spreadsheet row (' + sheetColumns().length + ' columns)');
+$('#btnCopyHead').onclick = () => copy(sheetColumns().map(c => c[0]).join('\t'), 'Column headers');
 $('#btnCopyJson').onclick = () => copy($('#json').textContent, 'All data');
 
 /* ---------- stroke direction settings ---------- */
