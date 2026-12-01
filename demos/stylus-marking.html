@@ -68,12 +68,6 @@ input.stu{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(
 .lp.go{animation:lp .45s linear forwards}
 @keyframes lp{to{opacity:.9;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.lp.go{animation:none;opacity:.9;transform:none}}
-.ring{position:absolute;z-index:10;width:0;height:0}
-.ring .halo{position:absolute;left:-92px;top:-92px;width:184px;height:184px;border-radius:50%;background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 8px 28px rgba(10,20,40,.22)}
-.ring button{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;border:2px solid var(--c);background:var(--card);color:var(--c);display:grid;place-items:center;cursor:pointer;padding:0}
-.ring button:hover,.ring button:focus-visible{background:var(--c);color:var(--card)}
-.ring button.x{border-color:var(--line);color:var(--muted);width:34px;height:34px;margin:-17px 0 0 -17px;font:700 16px system-ui}
-.ring .cap{position:absolute;left:-80px;top:96px;width:160px;text-align:center;font:700 13px system-ui,sans-serif;color:var(--ink)}
 .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .tile b{white-space:nowrap}
 .tile{background:var(--soft);border-radius:12px;padding:8px 10px}
@@ -91,6 +85,17 @@ td input{width:100%;font:inherit;padding:5px 8px;border:1px solid var(--line);bo
 .legend svg{display:block;width:100%;height:auto}
 .legend .lw{font:22px Georgia,'Times New Roman',serif;fill:var(--ink)}
 .legend .lt{font:700 13px system-ui,sans-serif}
+.legend .lh{font:500 11.5px system-ui,sans-serif;fill:var(--muted)}
+.pick{position:absolute;z-index:10;display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 28px rgba(10,20,40,.22)}
+.pick::before{content:"";position:absolute;top:-7px;left:var(--ax,30px);width:12px;height:12px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.pick button{display:flex;flex-direction:column;align-items:center;gap:2px;width:66px;min-height:56px;padding:6px 2px 5px;border-radius:10px;border:2px solid transparent;background:none;color:var(--c);font:700 10.5px/1.1 system-ui,sans-serif;cursor:pointer}
+.pick button:hover,.pick button:focus-visible{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.pick button.x{--c:var(--muted);width:48px}
+.pick button.x b{font-size:20px;line-height:18px}
+.gset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.gset h3{grid-column:1/-1;margin:8px 0 0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.gset label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13.5px;font-weight:700}
+.gset select{font:inherit;font-size:13px;padding:5px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:62%}
 .compass{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .compass label{display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:700;color:var(--muted);text-align:center}
 .compass select{font:inherit;font-size:13px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -108,8 +113,8 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
   <p class="sub">No buttons to press first. Everything you do becomes a mark and is collected in the table automatically. A mouse works for trying it out.</p>
   <div class="howto">
     <div class="how"><strong>Write above a word</strong>Write what the child said in the space above. It's linked to the word underneath and read automatically where this device can.</div>
-    <div class="how"><strong>Stroke through a word</strong>One quick straight line; its direction sets the mark. A line across several words marks them all. Marks stack under the word.</div>
-    <div class="how"><strong>Tap a word</strong>Icon buttons pop up around it. Tap one to add that mark, or × to clear the word.</div>
+    <div class="how"><strong>One quick straight line</strong>Where you draw it and which way you go sets the mark (see the key). <em>Through</em> the word = what happened to it; <em>above / under</em> = how it was read; left→right moves on, right←left goes back. A line across several words marks them all.</div>
+    <div class="how"><strong>Tap a word</strong>A row of marks pops up under the line. Tap the one you want, or Clear.</div>
     <div class="how"><strong>Long-press a gap</strong>Hold the pen between two words to insert a word there, then write it above the blue ‸.</div>
     <div class="how"><strong>Tap a label</strong>A × appears at its end. Tap the × to remove just that mark.</div>
     <div class="how"><strong>Ticks fill themselves in</strong>Every word starts with a faint tick. When you mark a word, the words before it turn <span class="tk">✓ green</span>. Tap a tick to switch it to "not read".</div>
@@ -161,9 +166,10 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
         <details><summary class="note">Raw data (what would be saved)</summary><pre id="json"></pre></details>
       </div>
       <div class="card">
-        <h2>Stroke directions</h2>
-        <p class="note" style="margin-top:0">The direction you move the pen while crossing the word. Change any of them; they're remembered on this device.</p>
-        <div class="compass" id="compass"></div>
+        <h2>Stroke settings</h2>
+        <p class="note" style="margin-top:0">Where you draw and which way you move the pen. Change any of them; they're remembered on this device. Fewer strokes in use means fewer mix-ups.</p>
+        <div class="gset" id="compass"></div>
+        <button class="btn" id="btnResetMap" style="margin-top:8px">Back to the defaults</button>
       </div>
     </div>
   </div>
@@ -187,13 +193,28 @@ const ICON = {
 };
 const DIRS = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'];
 const DVEC = { '→': [1, 0], '↗': [1, -1], '↑': [0, -1], '↖': [-1, -1], '←': [-1, 0], '↙': [-1, 1], '↓': [0, 1], '↘': [1, 1] };
-const DEFAULT_MAP = { '→': 'Omitted', '↗': 'Mispronounced', '↑': 'Repeated', '↖': 'Hesitated', '←': 'Self-corrected', '↙': 'Appealed', '↓': 'Told', '↘': 'Substituted' };
+// A gesture = where it's drawn (through / above / below the word, or in a gap) + direction.
+// Defaults are chosen so the shape suggests the meaning:
+//   through = something happened to the word; above / below = how it was read; gap = a pause.
+//   left→right = moved on; right←left = went back.
+const GESTURES = [
+  ...DIRS.map(d => ({ k: 'through' + d, zone: 'through', d, name: 'Through the word ' + d })),
+  { k: 'above←', zone: 'above', d: '←', name: 'Above the word ←' }, { k: 'above→', zone: 'above', d: '→', name: 'Above the word →' },
+  { k: 'below→', zone: 'below', d: '→', name: 'Under the word →' }, { k: 'below←', zone: 'below', d: '←', name: 'Under the word ←' },
+  { k: 'gap|', zone: 'gap', d: '|', name: 'Short bar in a gap' }
+];
+const GK = Object.fromEntries(GESTURES.map(g => [g.k, g]));
+const DEFAULT_MAP = { 'through→': 'Omitted', 'through←': 'Self-corrected', 'above←': 'Repeated', 'below→': 'Mispronounced',
+  'through↘': 'Substituted', 'through↓': 'Told', 'through↑': 'Appealed', 'gap|': 'Hesitated' };
+const HINT = { 'through→': 'Cross it out: skipped it', 'through←': 'Back through it: fixed it', 'above←': 'Back over the top: read it again',
+  'below→': 'Underline it: sounded wrong', 'through↘': 'Slash it, write their word above', 'through↓': 'Down from you: you told them',
+  'through↑': 'Up to you: asked for help', 'gap|': 'Short bar: a pause' };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = w => w.replace(/[^A-Za-zÀ-ÿ'’-]/g, '');
 const icon = t => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[t]}</svg>`;
 let dirMap = { ...DEFAULT_MAP };
-try { const saved = JSON.parse(localStorage.getItem('rrt-stroke-map') || 'null'); if (saved) dirMap = { ...dirMap, ...saved }; } catch { }
+try { const saved = JSON.parse(localStorage.getItem('rrt-gesture-map') || 'null'); if (saved) dirMap = saved; } catch { }
 
 /* ---------- state ----------
    anns[wordIndex] = [{id, type, said, alts, how, dir, t, inkId}]      (stacked marks on a word)
@@ -349,8 +370,12 @@ function handleStroke(s) {
   if (straight > 0.85 && Math.abs(z.y - a.y) > Math.abs(z.x - a.x) * 2.5) {
     const mid = { x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 };
     const ws = words(), hgt = ws.length ? ws[0].h : 30;
-    const g = gapAt(mid);
-    if (g !== null && g > 0 && Math.abs(z.y - a.y) >= hgt * 1.4) {
+    const g = gapAt(mid), tall = Math.abs(z.y - a.y);
+    if (g !== null && g < N && tall >= hgt * 0.45 && tall < hgt * 1.4) {      // short bar: a pause before the next word
+      commitInk();
+      if (applyGesture('gap|', [{ idx: g }])) return;
+    }
+    if (g !== null && g > 0 && tall >= hgt * 1.4) {
       commitInk(); snapshot();
       endIdx = g - 1;
       $('#endPrompt').hidden = true;
@@ -358,30 +383,38 @@ function handleStroke(s) {
       render(); return;
     }
   }
-  // 3. A straight stroke that crosses a word: a mark, by direction
+  // 3. A straight stroke through, just above or just under a word: a mark, by place and direction
   if (straight > 0.8 && L >= 14) {
-    const targets = struckWords(pts, words());
-    if (targets.length) {
+    const hit = struckWords(pts, words());
+    if (hit.targets.length && !(hit.zone !== 'through' && (L < 22 || (pending && !farFrom(pending, a))))) {
       commitInk();
-      const ang = Math.atan2(-(z.y - a.y), z.x - a.x) * 180 / Math.PI;
-      const dir = DIRS[((Math.round(ang / 45) % 8) + 8) % 8];
-      const type = dirMap[dir];
-      snapshot();
-      const added = [];
-      for (const w of targets) {
-        if (type === 'Inserted') { addIns(w.idx, 'stroke ' + dir); added.push(w); continue; }
-        const list = anns[w.idx] || (anns[w.idx] = []);
-        if (list.some(x => x.type === type)) continue;
-        list.push({ id: seq++, type, how: 'stroke ' + dir, dir, t: stamp() });
-        added.push(w);
-      }
-      say(added.length ? `${dir} ${type}: “${added.map(w => clean(WORDS[w.idx])).join(' ')}”` : `Already marked ${type}.`);
-      if (!added.length) undoStack.pop();
-      render(); return;
+      let key;
+      if (hit.zone === 'through') {
+        const ang = Math.atan2(-(z.y - a.y), z.x - a.x) * 180 / Math.PI;
+        key = 'through' + DIRS[((Math.round(ang / 45) % 8) + 8) % 8];
+      } else key = hit.zone + (z.x > a.x ? '→' : '←');
+      if (applyGesture(key, hit.targets)) return;
+      say(`${GK[key].name} isn't set to a mark. Change it under Stroke settings.`); draw(); return;
     }
   }
   // 4. Anything else is handwriting
   addInk(s);
+}
+function applyGesture(key, targets) {
+  const type = dirMap[key], g = GK[key];
+  if (!type) return false;
+  snapshot();
+  const added = [];
+  for (const w of targets) {
+    if (type === 'Inserted') { addIns(w.idx, 'stroke ' + key); added.push(w); continue; }
+    const list = anns[w.idx] || (anns[w.idx] = []);
+    if (list.some(x => x.type === type)) continue;
+    list.push({ id: seq++, type, how: g.name.toLowerCase(), gesture: key, t: stamp() });
+    added.push(w);
+  }
+  say(added.length ? `${type}: “${added.map(w => clean(WORDS[w.idx])).join(' ')}”` : `Already marked ${type}.`);
+  if (!added.length) undoStack.pop();
+  render(); return true;
 }
 function densify(pts) {
   const out = [pts[0]];
@@ -397,16 +430,23 @@ function struckWords(raw, ws) {
   for (let k = 1; k < pts.length; k++) { acc += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); if (acc >= L / 2) { mid = pts[k]; break; } }
   const a = pts[0], z = pts[pts.length - 1];
   if (Math.abs(z.y - a.y) < Math.abs(z.x - a.x) * 0.4) {
-    const hits = ws.filter(b => {
-      const inside = pts.filter(p => inBox(p, b, 2));
-      if (!inside.length) return false;
-      const xs = inside.map(p => p.x);
-      return (Math.max(...xs) - Math.min(...xs)) >= Math.min(b.w * 0.5, 40);
-    });
-    if (hits.length) return hits;
+    // a mostly-flat line: which line of text is it nearest, and is it above, through or under the words?
+    const my = pts.reduce((t, p) => t + p.y, 0) / pts.length;
+    const near = ws.filter(b => my > b.y - 46 && my < b.y + b.h + 30);
+    if (near.length) {
+      const lineY = near.slice().sort((p, q) => Math.abs(my - p.y - p.h / 2) - Math.abs(my - q.y - q.h / 2))[0].y;
+      const hits = near.filter(b => Math.abs(b.y - lineY) < 4).filter(b => {
+        const xs = pts.filter(p => p.x >= b.x - 2 && p.x <= b.x + b.w + 2).map(p => p.x);
+        return xs.length && (Math.max(...xs) - Math.min(...xs)) >= Math.min(b.w * 0.5, 40);
+      });
+      if (hits.length) {
+        const r = (my - hits[0].y) / hits[0].h;
+        return { zone: r < 0.18 ? 'above' : r > 0.92 ? 'below' : 'through', targets: hits };
+      }
+    }
   }
   const w = ws.find(b => inBox(mid, b, 5));
-  return w ? [w] : [];
+  return { zone: 'through', targets: w ? [w] : [] };
 }
 
 /* ---------- handwriting ---------- */
@@ -487,21 +527,17 @@ let ringFor = null;
 function openRing(w) {
   closeRing(); commitInk();
   ringFor = w.idx;
-  const r = document.createElement('div'); r.className = 'ring'; r.id = 'ring';
-  const sw = stage.clientWidth;
-  const cx = Math.max(96, Math.min(sw - 96, w.x + w.w / 2)), cy = Math.max(96, w.y + w.h / 2);
-  r.style.left = cx + 'px'; r.style.top = cy + 'px';
-  const R = 68;
-  let html = '<div class="halo"></div>';
-  TYPES.forEach((t, k) => {
-    const ang = -Math.PI / 2 + k * 2 * Math.PI / TYPES.length;
-    const label = t === 'Inserted' ? 'Inserted word before this one' : t;
-    html += `<button style="--c:var(${VAR[t]});left:${(R * Math.cos(ang)).toFixed(1)}px;top:${(R * Math.sin(ang)).toFixed(1)}px" data-t="${t}" aria-label="${label}" title="${label}">${icon(t)}</button>`;
-  });
-  html += `<button class="x" data-t="" aria-label="Clear all marks on this word" title="Clear all" style="left:0;top:0">×</button><div class="cap" id="ringCap">${esc(clean(WORDS[w.idx]))}</div>`;
-  r.innerHTML = html;
+  const r = document.createElement('div'); r.className = 'pick'; r.id = 'ring';
+  r.setAttribute('role', 'toolbar'); r.setAttribute('aria-label', `Marks for “${clean(WORDS[w.idx])}”`);
+  const SHORT = { 'Self-corrected': 'Self-corr.', Mispronounced: 'Mispron.', Substituted: 'Substit.', Inserted: 'Insert before' };
+  r.innerHTML = TYPES.map(t => `<button style="--c:var(${VAR[t]})" data-t="${t}" aria-label="${t === 'Inserted' ? 'Inserted word before this one' : t}">${icon(t)}<span>${SHORT[t] || t}</span></button>`).join('')
+    + '<button class="x" data-t="" aria-label="Clear all marks on this word"><b>×</b><span>Clear</span></button>';
   stage.appendChild(r);
-  r.addEventListener('pointerover', e => { const b = e.target.closest('button'); $('#ringCap').textContent = b ? b.getAttribute('aria-label') : clean(WORDS[w.idx]); });
+  // under the word's line of text, kept inside the passage area, with a pointer up to the word
+  const sw = stage.clientWidth, rw = r.offsetWidth;
+  const left = Math.max(4, Math.min(sw - rw - 4, w.x + w.w / 2 - rw / 2));
+  r.style.left = left + 'px'; r.style.top = (w.y + w.h + 10) + 'px';
+  r.style.setProperty('--ax', Math.max(12, Math.min(rw - 24, w.x + w.w / 2 - left - 6)) + 'px');
   r.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const t = b.dataset.t, i = ringFor;
@@ -578,11 +614,16 @@ function draw() {
   ctx.lineWidth = 3; ctx.globalAlpha = .55;
   for (const [i, list] of Object.entries(anns)) {
     const b = anchorBox({ kind: 'w', idx: +i }); if (!b) continue;
-    list.filter(x => x.dir).forEach((x, k) => {
-      const [dx, dy] = DVEC[x.dir], cx = b.x + b.w / 2 + k * 4, cy = b.y + b.h / 2 + k * 4;
-      const hx = dx ? b.w / 2 + 6 : 0, hy = dy ? b.h / 2 + 6 : 0;
-      ctx.strokeStyle = colour(VAR[x.type]);
-      line([{ x: cx - dx * hx, y: cy - dy * hy }, { x: cx + dx * hx, y: cy + dy * hy }]);
+    list.filter(x => x.gesture).forEach((x, k) => {
+      const g = GK[x.gesture]; ctx.strokeStyle = colour(VAR[x.type]);
+      if (g.zone === 'above') line([{ x: b.x - 2, y: b.y - 3 }, { x: b.x + b.w + 2, y: b.y - 3 }]);
+      else if (g.zone === 'below') line([{ x: b.x - 2, y: b.y + b.h }, { x: b.x + b.w + 2, y: b.y + b.h }]);
+      else if (g.zone === 'gap') line([{ x: b.x - 6, y: b.y + 2 }, { x: b.x - 6, y: b.y + b.h - 2 }]);
+      else {
+        const [dx, dy] = DVEC[g.d], cx = b.x + b.w / 2 + k * 4, cy = b.y + b.h / 2 + k * 4;
+        const hx = dx ? b.w / 2 + 6 : 0, hy = dy ? b.h / 2 + 6 : 0;
+        line([{ x: cx - dx * hx, y: cy - dy * hy }, { x: cx + dx * hx, y: cy + dy * hy }]);
+      }
     });
   }
   // handwriting, anchored to its word so it moves with it
@@ -729,39 +770,53 @@ $('#btnCopyJson').onclick = () => copy($('#json').textContent, 'All data');
 
 /* ---------- stroke key: the word "word" with each stroke and its meaning at the arrow tip ---------- */
 function renderLegend() {
-  const W = 240, H = 124, cx = 120, cy = 66;
-  const fig = (inner, label) => `<figure><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${inner}</svg></figure>`;
-  const cards = ['→', '←', '↗', '↘', '↑', '↓', '↖', '↙'].map(d => {
-    const t = dirMap[d], c = `var(${VAR[t]})`;
-    const [vx, vy] = DVEC[d], n = Math.hypot(vx, vy), ux = vx / n, uy = vy / n;
-    const cx = 120 - ux * 42;                          // shift the word away from the tip so the label fits
+  const W = 240, H = 136, cx = 120, cy = 70;
+  const fig = (inner, label, hint) => `<figure><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${inner}<text class="lh" x="${W / 2}" y="${H - 9}" text-anchor="middle">${esc(hint)}</text></svg></figure>`;
+  const used = GESTURES.filter(g => dirMap[g.k]).sort((p, q) => TYPES.indexOf(dirMap[p.k]) - TYPES.indexOf(dirMap[q.k]));
+  const cards = used.map(g => {
+    const t = dirMap[g.k], c = `var(${VAR[t]})`, hint = dirMap[g.k] === DEFAULT_MAP[g.k] && HINT[g.k] ? HINT[g.k] : g.name;
+    const label = `${g.name}: ${t}`;
+    if (g.zone === 'gap') return fig(`<text class="lw" x="${cx - 10}" y="${cy}" text-anchor="end">word</text><text class="lw" x="${cx + 10}" y="${cy}" text-anchor="start">word</text>
+      <path d="M${cx} ${cy - 17}L${cx} ${cy + 4}" style="stroke:${c}" stroke-width="3.5" stroke-linecap="round"/>
+      <text class="lt" x="${cx}" y="${cy - 26}" text-anchor="middle" style="fill:${c}">${esc(t)}</text>`, label, hint);
+    const [vx, vy] = DVEC[g.d], n = Math.hypot(vx, vy), ux = vx / n, uy = vy / n;
+    const wx = 120 - ux * 42;                          // shift the word away from the tip so the label fits
     const L = vy === 0 ? 36 : 30;                       // half-length of the stroke
-    const x1 = cx - ux * L, y1 = cy - 7 - uy * L, x2 = cx + ux * L, y2 = cy - 7 + uy * L;
+    const oy = g.zone === 'above' ? -27 : g.zone === 'below' ? 8 : -7;
+    const x1 = wx - ux * L, y1 = cy + oy - uy * L, x2 = wx + ux * L, y2 = cy + oy + uy * L;
     const hx = -ux * 10, hy = -uy * 10, px = -uy * 6, py = ux * 6;   // arrowhead
     const head = `M${x2 + hx + px} ${y2 + hy + py}L${x2} ${y2}L${x2 + hx - px} ${y2 + hy - py}`;
     const tx = x2 + ux * 8, ty = y2 + uy * 8 + (uy > 0 ? 10 : uy < 0 ? -2 : 4.5);
     const anchor = ux > 0.1 ? 'start' : ux < -0.1 ? 'end' : 'middle';
-    return fig(`<text class="lw" x="${cx}" y="${cy}" text-anchor="middle">word</text>
+    return fig(`<text class="lw" x="${wx}" y="${cy}" text-anchor="middle">word</text>
       <g style="stroke:${c}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M${x1} ${y1}L${x2} ${y2}"/><path d="${head}"/></g>
-      <text class="lt" x="${tx}" y="${ty}" text-anchor="${anchor}" style="fill:${c}">${esc(t)}</text>`, `Stroke ${d} through a word: ${t}`);
+      <text class="lt" x="${tx}" y="${ty}" text-anchor="${anchor}" style="fill:${c}">${esc(t)}</text>`, label, hint);
   });
-  cards.push(fig(`<text class="lw" x="${cx - 8}" y="${cy}" text-anchor="end">word</text><text class="lw" x="${cx + 8}" y="${cy}" text-anchor="start">word</text>
-    <g style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round" fill="none"><path d="M${cx} ${cy + 22}L${cx} ${cy - 40}"/><path d="M${cx - 6} ${cy - 30}L${cx} ${cy - 40}L${cx + 6} ${cy - 30}"/></g>
-    <text class="lt" x="${cx}" y="${cy - 46}" text-anchor="middle" style="fill:var(--ink)">Stopped here</text>`, 'Tall line in a gap: where the child stopped'));
+  cards.push(fig(`<text class="lw" x="${cx - 10}" y="${cy}" text-anchor="end">word</text><text class="lw" x="${cx + 10}" y="${cy}" text-anchor="start">word</text>
+    <path d="M${cx} ${cy + 18}L${cx} ${cy - 38}" style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round"/>
+    <text class="lt" x="${cx}" y="${cy - 46}" text-anchor="middle" style="fill:var(--ink)">Stopped here</text>`, 'Tall line in a gap: where the child stopped', 'Tall bar: full stop'));
   $('#legend').innerHTML = cards.join('');
 }
 renderLegend();
 
 /* ---------- stroke direction settings ---------- */
-const POS = ['↖', '↑', '↗', '←', null, '→', '↙', '↓', '↘'];
-$('#compass').innerHTML = POS.map(d => d === null ? '<div class="mid">stroke<br>through<br>the word</div>' :
-  `<label>${d}<select data-d="${d}" aria-label="Stroke ${d}">${TYPES.map(t => `<option${dirMap[d] === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`).join('');
+function renderSettings() {
+  const groups = { through: 'Through the word', above: 'Just above the word', below: 'Just under the word', gap: 'In a gap' };
+  let html = '', last = '';
+  for (const g of GESTURES) {
+    if (g.zone !== last) { html += `<h3>${groups[g.zone]}</h3>`; last = g.zone; }
+    html += `<label>${g.d === '|' ? 'short bar' : g.d}<select data-d="${g.k}" aria-label="${g.name}"><option value="">— nothing</option>${TYPES.map(t => `<option${dirMap[g.k] === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  }
+  $('#compass').innerHTML = html;
+}
+renderSettings();
+const saveMap = () => { try { localStorage.setItem('rrt-gesture-map', JSON.stringify(dirMap)); } catch { } renderLegend(); };
 $('#compass').addEventListener('change', e => {
   const s = e.target.closest('select'); if (!s) return;
-  dirMap[s.dataset.d] = s.value;
-  try { localStorage.setItem('rrt-stroke-map', JSON.stringify(dirMap)); } catch { }
-  renderLegend();
+  if (s.value) dirMap[s.dataset.d] = s.value; else delete dirMap[s.dataset.d];
+  saveMap();
 });
+$('#btnResetMap').onclick = () => { dirMap = { ...DEFAULT_MAP }; renderSettings(); saveMap(); };
 new ResizeObserver(() => draw()).observe(stage);
 window.__demo = { get anns() { return anns; }, get ins() { return ins; }, summary, tokens, gapAt };
 render();
