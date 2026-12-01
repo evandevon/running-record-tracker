@@ -9,7 +9,7 @@
 <style>
 /* VOICE: quiet classroom tool, same look as Running Record Tracker.
    IDEA: a running-record sheet you mark with a pen, which fills in its own data sheet.
-   PICTURE: the passage, with your strokes and handwriting turning into coloured marks.
+   PICTURE: the passage, with strokes and handwriting turning into stacked coloured labels.
    COLOUR and TYPE: app indigo, one colour per mark type; serif passage, system UI.
    LAYOUT: passage left (wide), collected data and stroke settings right. */
 :root{color-scheme:light dark;
@@ -26,8 +26,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-ap
 .eyebrow{font-size:13px;font-weight:700;color:var(--accent)}
 h1{margin:4px 0;font-size:clamp(26px,3.6vw,36px);line-height:1.1;text-wrap:balance}
 .sub{margin:0 0 14px;color:var(--muted);max-width:80ch}
-.howto{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
-.how{flex:1 1 230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14.5px}
+.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 16px}
+.how{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14.5px}
 .how strong{display:block;font-size:15px}
 .grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:18px;align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
@@ -42,13 +42,22 @@ h1{margin:4px 0;font-size:clamp(26px,3.6vw,36px);line-height:1.1;text-wrap:balan
 .dot{width:9px;height:9px;border-radius:50%;background:#9aa1b1}.dot.on{background:#1a7f37}.dot.off{background:#c2410c}
 label.tg{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
 .stage{position:relative;user-select:none;-webkit-user-select:none}
-.passage{font:27px/3.5 Georgia,"Times New Roman",serif;margin:0;padding:40px 16px 26px 22px}
-.w{line-height:1.2;padding:0 2px;border-radius:5px;position:relative}
-.w.m{box-shadow:inset 0 -3px 0 var(--c)}
-.w.omit{text-decoration:line-through;text-decoration-color:var(--omit);text-decoration-thickness:3px}
+/* Each word is a little column: its text, then its labels stacked underneath.
+   Wide labels widen the word, and more labels make the line taller. */
+.passage{font:27px/1.3 Georgia,"Times New Roman",serif;margin:0;padding:6px 16px 22px 22px}
+.w{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;margin:44px 0 4px;vertical-align:baseline}
+.wt{line-height:1.25;padding:0 2px;border-radius:5px}
+.w.m .wt{box-shadow:inset 0 -3px 0 var(--c)}
+.w.omit .wt{text-decoration:line-through;text-decoration-color:var(--omit);text-decoration-thickness:3px}
+.w.ins .wt{color:var(--ins);font:italic 700 25px/1.25 Georgia,serif;background:color-mix(in srgb,var(--ins) 10%,transparent);padding:0 6px}
+.ann{display:inline-flex;align-items:center;gap:6px;font:700 12px/1.6 system-ui,sans-serif;padding:0 7px;border-radius:8px;white-space:nowrap;background:var(--card);color:var(--c);border:1px solid var(--c)}
+.ann.sel{background:var(--c);color:var(--card)}
+.annx{display:inline-grid;place-items:center;width:20px;height:20px;margin:1px -5px 1px 0;border-radius:50%;background:var(--card);color:var(--c);font:800 14px/1 system-ui,sans-serif}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;cursor:crosshair;touch-action:none}
-.labels{position:absolute;inset:0;pointer-events:none;z-index:6}
-.lab{position:absolute;font:700 12px/1.5 system-ui,sans-serif;padding:0 7px;border-radius:8px;white-space:nowrap;background:var(--card);color:var(--c);border:1px solid var(--c)}
+.lp{position:absolute;z-index:8;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--ins);pointer-events:none;opacity:0;transform:scale(.3)}
+.lp.go{animation:lp .45s linear forwards}
+@keyframes lp{to{opacity:.9;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.lp.go{animation:none;opacity:.9;transform:none}}
 .ring{position:absolute;z-index:10;width:0;height:0}
 .ring .halo{position:absolute;left:-92px;top:-92px;width:184px;height:184px;border-radius:50%;background:color-mix(in srgb,var(--card) 88%,transparent);box-shadow:0 8px 28px rgba(10,20,40,.22)}
 .ring button{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;border:2px solid var(--c);background:var(--card);color:var(--c);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -80,11 +89,13 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
 <div class="wrap">
   <div class="eyebrow">Running Record Tracker · demo, not part of the app yet</div>
   <h1>Mark a reading with just a pen</h1>
-  <p class="sub">No buttons to press first. Everything you do is turned into marks and collected in the table automatically. A mouse works for trying it out.</p>
+  <p class="sub">No buttons to press first. Everything you do becomes a mark and is collected in the table automatically. A mouse works for trying it out.</p>
   <div class="howto">
     <div class="how"><strong>Write above a word</strong>Write what the child said in the space above. It's linked to the word underneath and read automatically where this device can.</div>
-    <div class="how"><strong>Stroke through a word</strong>One quick straight line. Its direction sets the mark (see <em>Stroke directions</em>). A line across several words marks them all.</div>
-    <div class="how"><strong>Tap a word</strong>Small icon buttons pop up around it. Tap one to mark the word, or × to clear.</div>
+    <div class="how"><strong>Stroke through a word</strong>One quick straight line; its direction sets the mark. A line across several words marks them all. Marks stack under the word.</div>
+    <div class="how"><strong>Tap a word</strong>Icon buttons pop up around it. Tap one to add that mark, or × to clear the word.</div>
+    <div class="how"><strong>Long-press a gap</strong>Hold the pen between two words to insert a word there, then write it above the blue ‸.</div>
+    <div class="how"><strong>Tap a label</strong>A × appears at its end. Tap the × to remove just that mark.</div>
   </div>
 
   <div class="grid">
@@ -100,7 +111,6 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
       <div class="stage" id="stage">
         <p class="passage" id="passage"></p>
         <canvas id="cv" aria-label="Pen area over the passage"></canvas>
-        <div class="labels" id="labels"></div>
       </div>
       <div class="msg" id="msg" role="status"></div>
       <p class="note">Sample passage written for this demo. Nothing leaves this device and marks last only while the page is open.</p>
@@ -136,8 +146,9 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
 {
 const TEXT = 'On Saturday morning, Mia and her little brother walked down to the creek. The water was cold and clear, and small silver fish darted under the rocks. Mia found a smooth flat stone and skipped it three times across the water.';
 const WORDS = TEXT.split(' ');
+const N = WORDS.length;
 const TYPES = ['Omitted', 'Substituted', 'Mispronounced', 'Inserted', 'Told', 'Self-corrected', 'Repeated', 'Hesitated', 'Appealed'];
-const ERRORS = new Set(['Omitted', 'Substituted', 'Mispronounced', 'Inserted', 'Told']);
+const ERRORS = new Set(['Omitted', 'Substituted', 'Mispronounced', 'Told']);
 const VAR = { Omitted: '--omit', Substituted: '--sub', Mispronounced: '--mis', Inserted: '--ins', Told: '--told', 'Self-corrected': '--sc', Repeated: '--rep', Hesitated: '--hes', Appealed: '--app' };
 const ICON = {
   Omitted: '<path d="M5 12h14"/>', Substituted: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
@@ -148,6 +159,7 @@ const ICON = {
   Appealed: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h0"/>'
 };
 const DIRS = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'];
+const DVEC = { '→': [1, 0], '↗': [1, -1], '↑': [0, -1], '↖': [-1, -1], '←': [-1, 0], '↙': [-1, 1], '↓': [0, 1], '↘': [1, 1] };
 const DEFAULT_MAP = { '→': 'Omitted', '↗': 'Mispronounced', '↑': 'Repeated', '↖': 'Hesitated', '←': 'Self-corrected', '↙': 'Appealed', '↓': 'Told', '↘': 'Substituted' };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -156,15 +168,14 @@ const icon = t => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 let dirMap = { ...DEFAULT_MAP };
 try { const saved = JSON.parse(localStorage.getItem('rrt-stroke-map') || 'null'); if (saved) dirMap = { ...dirMap, ...saved }; } catch { }
 
-/* ---------- state ---------- */
-let marks = {};        // wordIndex -> {type, said, alts, how, t, inkId}
-let ins = {};          // wordIndex (inserted BEFORE this word) -> {said, alts, how, t, inkId}
-let strokeMarks = [];  // {pts, type}
-let inks = [];         // {id, strokes, word, status: 'reading' | 'done' | 'ink'}
-let undoStack = [];
-let pending = null, cur = null, inkTimer = 0, inkSeq = 1, penSeen = false;
+/* ---------- state ----------
+   anns[wordIndex] = [{id, type, said, alts, how, dir, t, inkId}]      (stacked marks on a word)
+   ins[gap]        = [{id, said, alts, how, t, inkId}]                 (inserted words; gap g = before word g, N = at the end)
+   inks            = [{id, strokes (relative to the anchor's text box), anchor: {kind:'w'|'g', idx, k}, status}] */
+let anns = {}, ins = {}, inks = [], undoStack = [];
+let seq = 1, pending = null, cur = null, inkTimer = 0, lpTimer = 0, penSeen = false, selAnn = null;
 let t0 = null, tEnd = null, clockTimer = 0;
-const snapshot = () => undoStack.push(JSON.stringify({ marks, ins, strokeMarks, inks }));
+const snapshot = () => undoStack.push(JSON.stringify({ anns, ins, inks }));
 const elapsed = () => t0 === null ? null : ((tEnd ?? performance.now()) - t0) / 1000;
 const stamp = () => (t0 !== null && tEnd === null) ? Math.round(elapsed() * 10) / 10 : null;
 
@@ -192,75 +203,126 @@ async function readInk(strokes, ptype) {
   } catch { return []; }
 }
 
-/* ---------- layout ---------- */
-const stage = $('#stage'), passage = $('#passage'), cv = $('#cv'), ctx = cv.getContext('2d'), labels = $('#labels');
-passage.innerHTML = WORDS.map((w, i) => `<span class="w" data-i="${i}">${esc(w)}</span>`).join(' ');
-function boxes() {
-  const s = stage.getBoundingClientRect();
-  return [...passage.querySelectorAll('.w')].map((el, i) => { const r = el.getBoundingClientRect(); return { i, el, x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; });
+/* ---------- layout helpers ---------- */
+const stage = $('#stage'), passage = $('#passage'), cv = $('#cv'), ctx = cv.getContext('2d');
+const rel = r => { const s = stage.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; };
+// text boxes of words and inserted-word markers, in reading order
+function tokens() {
+  return [...passage.querySelectorAll('.w')].map(el => {
+    const b = rel(el.querySelector('.wt').getBoundingClientRect());
+    return { ...b, el, kind: el.dataset.kind, idx: +el.dataset.idx, k: +(el.dataset.k || 0) };
+  });
+}
+const words = () => tokens().filter(t => t.kind === 'w');
+function anchorBox(a) {
+  const sel = a.kind === 'w' ? `.w[data-kind="w"][data-idx="${a.idx}"]` : `.w[data-kind="g"][data-idx="${a.idx}"][data-k="${a.k}"]`;
+  const el = passage.querySelector(sel);
+  return el ? rel(el.querySelector('.wt').getBoundingClientRect()) : null;
 }
 const inBox = (p, b, pad = 4) => p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad;
 const probe = document.createElement('span'); probe.hidden = true; document.body.appendChild(probe);
 const colour = v => { probe.style.color = `var(${v})`; probe.hidden = false; const c = getComputedStyle(probe).color; probe.hidden = true; return c; };
+const plen = pts => pts.reduce((a, p, k) => k ? a + Math.hypot(p.x - pts[k - 1].x, p.y - pts[k - 1].y) : 0, 0);
+function bbox(pts) { const xs = pts.map(p => p.x), ys = pts.map(p => p.y); const x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; }
+function farFrom(group, p) { const b = bbox(group.strokes.flat()); return p.x < b.x - 110 || p.x > b.x + b.w + 110 || p.y < b.y - 60 || p.y > b.y + b.h + 60; }
 
 /* ---------- pen input ---------- */
 const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
 function setTouch() { cv.style.touchAction = $('#penOnly').checked ? 'pan-y' : 'none'; }
 $('#penOnly').onchange = setTouch; setTouch();
+let lpDot = null;
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'pen') penSeen = true;
-  if (e.pointerType === 'touch' && ($('#penOnly').checked || penSeen)) return; // palm / finger: ignore
+  if (e.pointerType === 'touch' && ($('#penOnly').checked || penSeen)) return; // palm or finger: ignore
   e.preventDefault(); closeRing(); cv.setPointerCapture(e.pointerId);
   clearTimeout(inkTimer);
   const p = pt(e);
   if (pending && farFrom(pending, p)) commitInk();
-  cur = { pts: [p], ptype: e.pointerType };
+  cur = { pts: [p], ptype: e.pointerType, long: false };
+  // long-press in a gap between words = insert a word there
+  clearTimeout(lpTimer);
+  const g = gapAt(p);
+  if (g !== null && !pending) {
+    lpDot = document.createElement('div'); lpDot.className = 'lp'; lpDot.style.left = p.x + 'px'; lpDot.style.top = p.y + 'px';
+    stage.appendChild(lpDot); requestAnimationFrame(() => lpDot && lpDot.classList.add('go'));
+    lpTimer = setTimeout(() => { if (cur && plen(cur.pts) < 8) { cur.long = true; removeLp(); insertAt(g, 'long-press'); } }, 550);
+  }
 });
+function removeLp() { if (lpDot) { lpDot.remove(); lpDot = null; } }
 cv.addEventListener('pointermove', e => {
   if (!cur) return;
   for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) cur.pts.push(pt(ev));
+  if (plen(cur.pts) >= 8) { clearTimeout(lpTimer); removeLp(); }
   draw();
 });
-const up = () => { if (!cur) return; const s = cur; cur = null; handleStroke(s); };
+const up = () => { clearTimeout(lpTimer); removeLp(); if (!cur) return; const s = cur; cur = null; if (!s.long) handleStroke(s); else draw(); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
-const plen = pts => pts.reduce((a, p, k) => k ? a + Math.hypot(p.x - pts[k - 1].x, p.y - pts[k - 1].y) : 0, 0);
-function bbox(pts) { const xs = pts.map(p => p.x), ys = pts.map(p => p.y); const x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; }
-function farFrom(group, p) { const b = bbox(group.strokes.flat()); return p.x < b.x - 110 || p.x > b.x + b.w + 110 || p.y < b.y - 60 || p.y > b.y + b.h + 60; }
+// Which gap (between words) is this point in? Returns g (insert before word g; N = after the last word) or null.
+function gapAt(p) {
+  const ws = words();
+  const line = ws.filter(w => p.y >= w.y - 14 && p.y <= w.y + w.h + 14);
+  if (!line.length) return null;
+  for (const w of line) if (p.x > w.x + w.w * 0.2 && p.x < w.x + w.w * 0.8) return null; // on the middle of a word
+  const right = line.filter(w => w.x + w.w * 0.2 >= p.x).sort((a, b) => a.x - b.x)[0];
+  if (right) return right.idx;
+  const last = line.sort((a, b) => b.x - a.x)[0];
+  return last.idx + 1;
+}
+function hitAnn(p) {
+  for (const el of passage.querySelectorAll('.ann')) {
+    const b = rel(el.getBoundingClientRect());
+    if (inBox(p, b, 3)) {
+      const x = el.querySelector('.annx'), xb = x && rel(x.getBoundingClientRect());
+      return { id: +el.dataset.a, onX: !!(xb && inBox(p, xb, 8)) };
+    }
+  }
+  return null;
+}
 
 function handleStroke(s) {
   const pts = s.pts, L = plen(pts), dur = pts[pts.length - 1].t - pts[0].t;
   const a = pts[0], z = pts[pts.length - 1];
   const straight = L ? Math.hypot(z.x - a.x, z.y - a.y) / L : 0;
-  const wb = boxes();
-  // 1. A tap: on a word opens the icon ring (a dot next to writing is part of the writing)
-  if (L < 10 && dur < 350) {
-    if (pending && !farFrom(pending, a)) { addInk(s); return; }
-    const w = wb.find(b => inBox(a, b, 3));
-    if (w) openRing(w);
+  // 1. A tap
+  if (L < 10 && dur < 450) {
+    if (pending && !farFrom(pending, a)) { addInk(s); return; }  // a dot in the writing
+    const h = hitAnn(a);
+    if (h) {
+      if (h.onX || selAnn === h.id) { removeAnn(h.id); return; }
+      selAnn = h.id; say('Tap the × to remove that mark.'); render(); return;
+    }
+    if (selAnn !== null) { selAnn = null; render(); }
+    const w = tokens().find(b => inBox(a, b, 3));
+    if (w && w.kind === 'w') openRing(w);
     draw(); return;
   }
+  if (pending === null && selAnn !== null) { selAnn = null; }
   // 2. A straight stroke that crosses a word: a mark, by direction
   if (straight > 0.8 && L >= 14) {
-    const targets = struckWords(pts, wb);
+    const targets = struckWords(pts, words());
     if (targets.length) {
+      commitInk();
       const ang = Math.atan2(-(z.y - a.y), z.x - a.x) * 180 / Math.PI;
       const dir = DIRS[((Math.round(ang / 45) % 8) + 8) % 8];
       const type = dirMap[dir];
       snapshot();
+      const added = [];
       for (const w of targets) {
-        if (type === 'Inserted') ins[w.i] = { ...(ins[w.i] || {}), how: 'stroke ' + dir, t: stamp() };
-        else marks[w.i] = { ...(marks[w.i] || {}), type, how: 'stroke ' + dir, t: stamp() };
+        if (type === 'Inserted') { addIns(w.idx, 'stroke ' + dir); added.push(w); continue; }
+        const list = anns[w.idx] || (anns[w.idx] = []);
+        if (list.some(x => x.type === type)) continue;
+        list.push({ id: seq++, type, how: 'stroke ' + dir, dir, t: stamp() });
+        added.push(w);
       }
-      strokeMarks.push({ pts: pts.map(p => ({ x: p.x, y: p.y })), type });
-      say(`${dir} ${type}: “${targets.map(w => clean(WORDS[w.i])).join(' ')}”`);
+      say(added.length ? `${dir} ${type}: “${added.map(w => clean(WORDS[w.idx])).join(' ')}”` : `Already marked ${type}.`);
+      if (!added.length) undoStack.pop();
       render(); return;
     }
   }
   // 3. Anything else is handwriting
   addInk(s);
 }
-// Fill in points every ~3px so short words aren't missed between pen samples.
 function densify(pts) {
   const out = [pts[0]];
   for (let k = 1; k < pts.length; k++) {
@@ -269,14 +331,13 @@ function densify(pts) {
   }
   return out;
 }
-function struckWords(raw, wb) {
+function struckWords(raw, ws) {
   const pts = densify(raw);
   const L = plen(pts); let acc = 0, mid = pts[0];
   for (let k = 1; k < pts.length; k++) { acc += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); if (acc >= L / 2) { mid = pts[k]; break; } }
   const a = pts[0], z = pts[pts.length - 1];
-  const horiz = Math.abs(z.y - a.y) < Math.abs(z.x - a.x) * 0.4;
-  if (horiz) {
-    const hits = wb.filter(b => {
+  if (Math.abs(z.y - a.y) < Math.abs(z.x - a.x) * 0.4) {
+    const hits = ws.filter(b => {
       const inside = pts.filter(p => inBox(p, b, 2));
       if (!inside.length) return false;
       const xs = inside.map(p => p.x);
@@ -284,9 +345,11 @@ function struckWords(raw, wb) {
     });
     if (hits.length) return hits;
   }
-  const w = wb.find(b => inBox(mid, b, 5));
+  const w = ws.find(b => inBox(mid, b, 5));
   return w ? [w] : [];
 }
+
+/* ---------- handwriting ---------- */
 function addInk(s) {
   if (!pending) pending = { strokes: [], ptype: s.ptype };
   pending.strokes.push(s.pts);
@@ -298,35 +361,72 @@ function commitInk() {
   clearTimeout(inkTimer);
   const g = pending; pending = null;
   if (!g) return;
-  const b = bbox(g.strokes.flat()), cx = b.x + b.w / 2, wb = boxes();
-  // the word on the line just under the writing, nearest to its middle
-  const below = wb.filter(w => w.y + w.h * 0.5 >= b.y + b.h - 6);
-  const lineTop = Math.min(...below.map(w => w.y));
-  let line = below.filter(w => Math.abs(w.y - lineTop) < 8);
-  if (!line.length) line = wb;
-  const w = line.slice().sort((p, q) => Math.abs(p.x + p.w / 2 - cx) - Math.abs(q.x + q.w / 2 - cx))[0];
-  if (!w) return;
+  const b = bbox(g.strokes.flat()), cx = b.x + b.w / 2, all = tokens();
+  // the word (or inserted-word marker) on the line just under the writing, nearest to its middle
+  const below = all.filter(w => w.y + w.h * 0.5 >= b.y + b.h - 6);
+  const top = Math.min(...below.map(w => w.y));
+  let line = below.filter(w => Math.abs(w.y - top) < 10);
+  if (!line.length) line = all;
+  const t = line.slice().sort((p, q) => Math.abs(p.x + p.w / 2 - cx) - Math.abs(q.x + q.w / 2 - cx))[0];
+  if (!t) return;
   snapshot();
-  const id = inkSeq++;
-  const ink = { id, strokes: g.strokes.map(st => st.map(p => ({ x: p.x, y: p.y, t: p.t }))), word: w.i, status: 'reading' };
+  const id = seq++;
+  const anchor = t.kind === 'w' ? { kind: 'w', idx: t.idx } : { kind: 'g', idx: t.idx, k: t.k };
+  const ink = { id, anchor, status: 'reading', strokes: g.strokes.map(st => st.map(p => ({ x: p.x - t.x, y: p.y - t.y, t: p.t }))) };
   inks.push(ink);
-  if (ins[w.i] && !marks[w.i]) ins[w.i] = { ...ins[w.i], inkId: id, said: null };
-  else marks[w.i] = { ...(marks[w.i] || { type: 'Substituted', how: 'written above', t: stamp() }), inkId: id, said: null };
-  say(`Writing linked to “${clean(WORDS[w.i])}”${HR ? ', reading it…' : ''}`);
+  let target;
+  if (t.kind === 'g') { target = ins[t.idx][t.k]; }
+  else {
+    const list = anns[t.idx] || (anns[t.idx] = []);
+    target = list.slice().reverse().find(x => ['Substituted', 'Mispronounced', 'Told', 'Self-corrected'].includes(x.type) && !x.inkId && !x.said);
+    if (!target) { target = { id: seq++, type: 'Substituted', how: 'written above', t: stamp() }; list.push(target); }
+  }
+  target.inkId = id; target.said = null;
+  const where = t.kind === 'g' ? 'the inserted word' : '“' + clean(WORDS[t.idx]) + '”';
+  say(`Writing linked to ${where}${HR ? ', reading it…' : ''}`);
   render();
   readInk(g.strokes, g.ptype).then(alts => {
-    ink.status = alts.length ? 'done' : 'ink';
-    const target = (marks[w.i] && marks[w.i].inkId === id) ? marks[w.i] : (ins[w.i] && ins[w.i].inkId === id) ? ins[w.i] : null;
-    if (target && alts.length) { target.said = alts[0]; target.alts = alts.slice(1); say(`Read as “${alts[0]}” for “${clean(WORDS[w.i])}”${alts.length > 1 ? ' (other guesses: ' + alts.slice(1).join(', ') + ')' : ''}`); }
+    const live = inks.find(x => x.id === id); if (!live) return;
+    live.status = alts.length ? 'done' : 'ink';
+    const tgt = findByInk(id);
+    if (tgt && alts.length) { tgt.said = alts[0]; tgt.alts = alts.slice(1); say(`Read as “${alts[0]}”${alts.length > 1 ? ' (other guesses: ' + alts.slice(1).join(', ') + ')' : ''}`); }
     render();
   });
+}
+function findByInk(id) {
+  for (const l of Object.values(anns)) for (const x of l) if (x.inkId === id) return x;
+  for (const l of Object.values(ins)) for (const x of l) if (x.inkId === id) return x;
+  return null;
+}
+
+/* ---------- insertions and removal ---------- */
+function addIns(g, how) {
+  const list = ins[g] || (ins[g] = []);
+  list.push({ id: seq++, how, t: stamp() });
+}
+function insertAt(g, how) {
+  commitInk(); snapshot(); addIns(g, how);
+  say(`Inserted a word ${g < N ? 'before “' + clean(WORDS[g]) + '”' : 'at the end'}. Write it above the blue ‸ (or type it in the table).`);
+  render();
+}
+function removeAnn(id) {
+  snapshot();
+  for (const [i, l] of Object.entries(anns)) {
+    const k = l.findIndex(x => x.id === id);
+    if (k >= 0) { const [x] = l.splice(k, 1); if (x.inkId) inks = inks.filter(g => g.id !== x.inkId); if (!l.length) delete anns[i]; say(`Removed ${x.type} from “${clean(WORDS[i])}”.`); }
+  }
+  for (const [g, l] of Object.entries(ins)) {
+    const k = l.findIndex(x => x.id === id);
+    if (k >= 0) { const [x] = l.splice(k, 1); inks = inks.filter(v => !(v.anchor.kind === 'g' && v.anchor.idx === +g && v.anchor.k === k)); inks.forEach(v => { if (v.anchor.kind === 'g' && v.anchor.idx === +g && v.anchor.k > k) v.anchor.k--; }); if (x.inkId) inks = inks.filter(v => v.id !== x.inkId); if (!l.length) delete ins[g]; say('Removed the inserted word.'); }
+  }
+  selAnn = null; render();
 }
 
 /* ---------- the icon ring ---------- */
 let ringFor = null;
 function openRing(w) {
-  closeRing();
-  ringFor = w.i;
+  closeRing(); commitInk();
+  ringFor = w.idx;
   const r = document.createElement('div'); r.className = 'ring'; r.id = 'ring';
   const sw = stage.clientWidth;
   const cx = Math.max(96, Math.min(sw - 96, w.x + w.w / 2)), cy = Math.max(96, w.y + w.h / 2);
@@ -335,78 +435,92 @@ function openRing(w) {
   let html = '<div class="halo"></div>';
   TYPES.forEach((t, k) => {
     const ang = -Math.PI / 2 + k * 2 * Math.PI / TYPES.length;
-    const label = t === 'Inserted' ? 'Inserted before this word' : t;
+    const label = t === 'Inserted' ? 'Inserted word before this one' : t;
     html += `<button style="--c:var(${VAR[t]});left:${(R * Math.cos(ang)).toFixed(1)}px;top:${(R * Math.sin(ang)).toFixed(1)}px" data-t="${t}" aria-label="${label}" title="${label}">${icon(t)}</button>`;
   });
-  html += `<button class="x" data-t="" aria-label="Clear marks on this word" title="Clear" style="left:0;top:0">×</button><div class="cap" id="ringCap">${esc(clean(WORDS[w.i]))}</div>`;
+  html += `<button class="x" data-t="" aria-label="Clear all marks on this word" title="Clear all" style="left:0;top:0">×</button><div class="cap" id="ringCap">${esc(clean(WORDS[w.idx]))}</div>`;
   r.innerHTML = html;
   stage.appendChild(r);
-  r.addEventListener('pointerover', e => { const b = e.target.closest('button'); $('#ringCap').textContent = b ? (b.getAttribute('aria-label')) : clean(WORDS[w.i]); });
+  r.addEventListener('pointerover', e => { const b = e.target.closest('button'); $('#ringCap').textContent = b ? b.getAttribute('aria-label') : clean(WORDS[w.idx]); });
   r.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const t = b.dataset.t, i = ringFor;
+    closeRing();
+    if (t === 'Inserted') { insertAt(i, 'tap'); return; }
     snapshot();
-    if (!t) { delete marks[i]; delete ins[i]; strokeMarks = strokeMarks.filter(s => true); say(`Cleared “${clean(WORDS[i])}”`); }
-    else if (t === 'Inserted') { ins[i] = { ...(ins[i] || {}), how: 'tap', t: stamp() }; say(`Inserted before “${clean(WORDS[i])}”. Write the extra word above the gap if you like.`); }
-    else { marks[i] = { ...(marks[i] || {}), type: t, how: 'tap', t: stamp() }; say(`${t}: “${clean(WORDS[i])}”`); }
-    closeRing(); render();
+    if (!t) { (anns[i] || []).forEach(x => { if (x.inkId) inks = inks.filter(g => g.id !== x.inkId); }); delete anns[i]; say(`Cleared “${clean(WORDS[i])}”.`); }
+    else {
+      const list = anns[i] || (anns[i] = []);
+      if (list.some(x => x.type === t)) { undoStack.pop(); say(`Already marked ${t}.`); }
+      else { list.push({ id: seq++, type: t, how: 'tap', t: stamp() }); say(`${t}: “${clean(WORDS[i])}”`); }
+    }
+    render();
   });
   r.querySelector('button').focus({ preventScroll: true });
 }
 function closeRing() { const r = $('#ring'); if (r) r.remove(); ringFor = null; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRing(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeRing(); if (selAnn !== null) { selAnn = null; render(); } } });
 
-/* ---------- drawing and data ---------- */
+/* ---------- rendering ---------- */
 function say(t) { $('#msg').textContent = t; }
+function annHtml(x, type) {
+  const label = type + (x.said ? ': ' + x.said : x.inkId ? (inks.find(g => g.id === x.inkId)?.status === 'reading' ? ': reading…' : ': (ink)') : '');
+  const sel = selAnn === x.id;
+  return `<span class="ann${sel ? ' sel' : ''}" data-a="${x.id}" style="--c:var(${VAR[type]})">${esc(label)}${sel ? '<span class="annx" aria-label="Remove">×</span>' : ''}</span>`;
+}
+function render() {
+  let html = '';
+  for (let g = 0; g <= N; g++) {
+    (ins[g] || []).forEach((x, k) => {
+      html += `<span class="w ins" data-kind="g" data-idx="${g}" data-k="${k}"><span class="wt">‸${x.said ? ' ' + esc(x.said) : ''}</span>${annHtml(x, 'Inserted')}</span> `;
+    });
+    if (g === N) break;
+    const list = anns[g] || [];
+    const cls = 'w' + (list.length ? ' m' : '') + (list.some(x => x.type === 'Omitted') ? ' omit' : '');
+    html += `<span class="${cls}" data-kind="w" data-idx="${g}"${list.length ? ` style="--c:var(${VAR[list[0].type]})"` : ''}><span class="wt">${esc(WORDS[g])}</span>${list.map(x => annHtml(x, x.type)).join('')}</span> `;
+  }
+  passage.innerHTML = html;
+  draw(); renderData();
+}
 function draw() {
   const r = stage.getBoundingClientRect(), d = devicePixelRatio || 1;
   if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
   ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
   ctx.lineCap = ctx.lineJoin = 'round';
-  const line = (pts) => { ctx.beginPath(); pts.forEach((p, k) => k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); };
-  ctx.lineWidth = 3;
-  for (const s of strokeMarks) { ctx.strokeStyle = colour(VAR[s.type]); ctx.globalAlpha = .55; line(s.pts); }
+  const line = (pts, ox = 0, oy = 0) => { ctx.beginPath(); pts.forEach((p, k) => k ? ctx.lineTo(p.x + ox, p.y + oy) : ctx.moveTo(p.x + ox, p.y + oy)); ctx.stroke(); };
+  // stroke marks, redrawn across each word's current position so they follow any reflow
+  ctx.lineWidth = 3; ctx.globalAlpha = .55;
+  for (const [i, list] of Object.entries(anns)) {
+    const b = anchorBox({ kind: 'w', idx: +i }); if (!b) continue;
+    list.filter(x => x.dir).forEach((x, k) => {
+      const [dx, dy] = DVEC[x.dir], cx = b.x + b.w / 2 + k * 4, cy = b.y + b.h / 2 + k * 4;
+      const hx = dx ? b.w / 2 + 6 : 0, hy = dy ? b.h / 2 + 6 : 0;
+      ctx.strokeStyle = colour(VAR[x.type]);
+      line([{ x: cx - dx * hx, y: cy - dy * hy }, { x: cx + dx * hx, y: cy + dy * hy }]);
+    });
+  }
+  // handwriting, anchored to its word so it moves with it
   ctx.globalAlpha = 1; ctx.lineWidth = 2.6; ctx.strokeStyle = colour('--pen');
-  for (const g of inks) g.strokes.forEach(line);
-  if (pending) pending.strokes.forEach(line);
+  for (const g of inks) { const b = anchorBox(g.anchor); if (b) g.strokes.forEach(s => line(s, b.x, b.y)); }
+  if (pending) pending.strokes.forEach(s => line(s));
   if (cur) line(cur.pts);
 }
-function render() {
-  const wb = boxes();
-  wb.forEach(b => { b.el.className = 'w'; b.el.style.removeProperty('--c'); });
-  const labs = [];
-  ctx.font = '700 12px system-ui, sans-serif';
-  for (const [i, m] of Object.entries(marks)) {
-    if (!m.type) continue;
-    const b = wb[i]; b.el.classList.add('m'); if (m.type === 'Omitted') b.el.classList.add('omit'); b.el.style.setProperty('--c', `var(${VAR[m.type]})`);
-    const ink = m.inkId ? inks.find(g => g.id === m.inkId) : null;
-    const txt = m.type + (m.said ? ': ' + m.said : ink ? (ink.status === 'reading' ? ': reading…' : ': (ink)') : '');
-    labs.push({ x: b.x, y: b.y + b.h + 4, txt, v: VAR[m.type] });
-  }
-  for (const [i, m] of Object.entries(ins)) {
-    const b = wb[i];
-    const ink = m.inkId ? inks.find(g => g.id === m.inkId) : null;
-    labs.push({ x: b.x - 12, y: b.y + b.h + 4, txt: '^ Inserted' + (m.said ? ': ' + m.said : ink ? (ink.status === 'reading' ? ': reading…' : ': (ink)') : ''), v: '--ins' });
-  }
-  labs.forEach(l => l.wd = ctx.measureText(l.txt).width + 18);
-  labs.sort((a, b) => a.y - b.y || a.x - b.x);
-  for (let k = 1; k < labs.length; k++) { const p = labs[k - 1], c = labs[k]; if (Math.abs(c.y - p.y) < 6 && c.x < p.x + p.wd + 4) c.x = p.x + p.wd + 4; }
-  labels.innerHTML = labs.map(l => `<span class="lab" style="--c:var(${l.v});left:${l.x}px;top:${l.y}px">${esc(l.txt)}</span>`).join('');
-  draw(); renderData();
-}
+
+/* ---------- collected data ---------- */
 function rows() {
   const out = [];
-  for (const [i, m] of Object.entries(ins)) out.push({ i: +i, order: +i - 0.5, word: '(before) ' + clean(WORDS[i]), type: 'Inserted', said: m.said || '', alts: m.alts || [], how: m.how || 'written above', t: m.t ?? null, ink: !!m.inkId, ref: m });
-  for (const [i, m] of Object.entries(marks)) if (m.type) out.push({ i: +i, order: +i, word: clean(WORDS[i]), type: m.type, said: m.said || '', alts: m.alts || [], how: m.how, t: m.t ?? null, ink: !!m.inkId, ref: m });
+  for (const [g, l] of Object.entries(ins)) l.forEach((x, k) => out.push({ order: +g - 0.5 + k * 0.01, word: +g < N ? '(before) ' + clean(WORDS[g]) : '(at end)', idx: +g, type: 'Inserted', ref: x }));
+  for (const [i, l] of Object.entries(anns)) l.forEach((x, k) => out.push({ order: +i + k * 0.01, word: clean(WORDS[i]), idx: +i, type: x.type, ref: x }));
   return out.sort((a, b) => a.order - b.order);
 }
 function summary() {
   const r = rows();
-  const errors = r.filter(x => ERRORS.has(x.type)).length, sc = r.filter(x => x.type === 'Self-corrected').length;
-  const RW = WORDS.length, acc = Math.max(0, (RW - errors) / RW);
-  const secs = elapsed();
-  const wcpm = (tEnd !== null && secs > 0) ? Math.round((RW - errors) / (secs / 60)) : null;
-  return { runningWords: RW, errors, selfCorrections: sc, accuracy: Math.round(acc * 1000) / 10, scRate: sc ? '1:' + Math.round((errors + sc) / sc) : '–', seconds: secs === null ? null : Math.round(secs * 10) / 10, wcpm };
+  const errWords = new Set(r.filter(x => ERRORS.has(x.type)).map(x => x.idx)).size;
+  const insCount = r.filter(x => x.type === 'Inserted').length;
+  const errors = errWords + insCount, sc = r.filter(x => x.type === 'Self-corrected').length;
+  const acc = Math.max(0, (N - errors) / N), secs = elapsed();
+  const wcpm = (tEnd !== null && secs > 0) ? Math.round((N - errors) / (secs / 60)) : null;
+  return { runningWords: N, errors, selfCorrections: sc, accuracy: Math.round(acc * 1000) / 10, scRate: sc ? '1:' + Math.round((errors + sc) / sc) : '–', seconds: secs === null ? null : Math.round(secs * 10) / 10, wcpm };
 }
 function renderData() {
   const r = rows(), s = summary();
@@ -416,11 +530,15 @@ function renderData() {
   if (!wrap.contains(document.activeElement)) {
     wrap.innerHTML = r.length ? `<table><thead><tr><th>Word</th><th>Mark</th><th>Said</th><th>How</th><th>Time</th></tr></thead><tbody>${r.map((x, k) => `<tr>
       <td>${esc(x.word)}</td><td><span class="pill" style="--c:var(${VAR[x.type]})">${esc(x.type)}</span></td>
-      <td>${x.type === 'Substituted' || x.type === 'Inserted' || x.said ? `<input data-k="${k}" value="${esc(x.said)}" placeholder="${x.ink ? 'ink kept, type if wanted' : 'optional'}" aria-label="What was said for ${esc(x.word)}">` : ''}</td>
-      <td class="note">${esc(x.how || '')}</td><td class="note">${x.t === null ? '' : x.t + ' s'}</td></tr>`).join('')}</tbody></table>`
-      : '<div class="empty">Nothing marked yet. Try writing above a word, stroking through one, or tapping one.</div>';
+      <td>${['Substituted', 'Inserted', 'Mispronounced'].includes(x.type) || x.ref.said ? `<input data-k="${k}" value="${esc(x.ref.said || '')}" placeholder="${x.ref.inkId ? 'ink kept; type if wanted' : 'optional'}" aria-label="What was said for ${esc(x.word)}">` : ''}</td>
+      <td class="note">${esc(x.ref.how || '')}</td><td class="note">${x.ref.t == null ? '' : x.ref.t + ' s'}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">Nothing marked yet. Try writing above a word, stroking through one, tapping one, or long-pressing a gap.</div>';
   }
-  $('#json').textContent = JSON.stringify({ passage: TEXT, summary: s, marks: r.map(x => ({ wordIndex: x.i, word: x.word, type: x.type, said: x.said || null, otherGuesses: x.alts.length ? x.alts : undefined, how: x.how, time: x.t, inkKept: x.ink || undefined })) }, null, 2);
+  $('#json').textContent = JSON.stringify({ passage: TEXT, summary: s, marks: r.map(x => ({
+    type: x.type, word: x.type === 'Inserted' ? undefined : x.word, wordIndex: x.type === 'Inserted' ? undefined : x.idx,
+    insertedBefore: x.type === 'Inserted' ? (x.idx < N ? clean(WORDS[x.idx]) : '(end)') : undefined,
+    said: x.ref.said || null, otherGuesses: x.ref.alts && x.ref.alts.length ? x.ref.alts : undefined, how: x.ref.how, time: x.ref.t ?? null, inkKept: x.ref.inkId ? true : undefined
+  })) }, null, 2);
 }
 $('#tableWrap').addEventListener('change', e => {
   const inp = e.target.closest('input[data-k]'); if (!inp) return;
@@ -432,9 +550,9 @@ $('#tableWrap').addEventListener('change', e => {
 $('#btnUndo').onclick = () => {
   if (pending) { pending = null; clearTimeout(inkTimer); draw(); return; }
   const s = undoStack.pop(); if (!s) return;
-  ({ marks, ins, strokeMarks, inks } = JSON.parse(s)); closeRing(); say('Undone.'); render();
+  ({ anns, ins, inks } = JSON.parse(s)); selAnn = null; closeRing(); say('Undone.'); render();
 };
-$('#btnClear').onclick = () => { snapshot(); marks = {}; ins = {}; strokeMarks = []; inks = []; pending = null; closeRing(); say('Cleared.'); render(); };
+$('#btnClear').onclick = () => { snapshot(); anns = {}; ins = {}; inks = []; pending = null; selAnn = null; closeRing(); say('Cleared.'); render(); };
 $('#btnTime').onclick = () => {
   const b = $('#btnTime');
   if (t0 === null || tEnd !== null) { t0 = performance.now(); tEnd = null; b.textContent = '■ Finished'; b.className = 'btn pri'; clockTimer = setInterval(tick, 200); say('Timing started. Marks now record the moment they were made.'); }
@@ -449,25 +567,22 @@ async function copy(text, label) {
 $('#btnCopyRow').onclick = () => {
   const s = summary(), d = new Date();
   const row = [d.toLocaleDateString('en-AU'), s.runningWords, s.errors, s.selfCorrections, s.accuracy + '%', s.scRate, s.seconds ?? '', s.wcpm ?? '',
-    rows().map(x => x.type + ' ' + x.word + (x.said ? ' (said ' + x.said + ')' : '')).join('; ')].join('\t');
+    rows().map(x => x.type + ' ' + x.word + (x.ref.said ? ' (said ' + x.ref.said + ')' : '')).join('; ')].join('\t');
   copy(row, 'Spreadsheet row (date, words, errors, SC, accuracy, SC rate, seconds, WCPM, details)');
 };
 $('#btnCopyJson').onclick = () => copy($('#json').textContent, 'All data');
 
 /* ---------- stroke direction settings ---------- */
 const POS = ['↖', '↑', '↗', '←', null, '→', '↙', '↓', '↘'];
-function renderCompass() {
-  $('#compass').innerHTML = POS.map(d => d === null ? '<div class="mid">stroke<br>through<br>the word</div>' :
-    `<label>${d}<select data-d="${d}" aria-label="Stroke ${d}">${TYPES.map(t => `<option${dirMap[d] === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`).join('');
-}
+$('#compass').innerHTML = POS.map(d => d === null ? '<div class="mid">stroke<br>through<br>the word</div>' :
+  `<label>${d}<select data-d="${d}" aria-label="Stroke ${d}">${TYPES.map(t => `<option${dirMap[d] === t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`).join('');
 $('#compass').addEventListener('change', e => {
   const s = e.target.closest('select'); if (!s) return;
   dirMap[s.dataset.d] = s.value;
   try { localStorage.setItem('rrt-stroke-map', JSON.stringify(dirMap)); } catch { }
 });
-renderCompass();
-new ResizeObserver(() => render()).observe(stage);
-window.__demo = { get marks() { return marks; }, get ins() { return ins; }, summary, boxes };
+new ResizeObserver(() => draw()).observe(stage);
+window.__demo = { get anns() { return anns; }, get ins() { return ins; }, summary, tokens, gapAt };
 render();
 }
 </script>
