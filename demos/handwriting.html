@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Handwriting demos</title>
+<style>
+/* VOICE: calm classroom tool, same look as Running Record Tracker.
+   IDEA: a marked-up reading passage, like a running record sheet.
+   PICTURE: the passage itself, with the teacher's ink and the marks it becomes.
+   COLOUR and TYPE: app indigo, one colour per error type; serif passage, system UI.
+   LAYOUT: tabs for the three methods, passage left, "what gets saved" right. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f6fa,#12151d);--card:light-dark(#fff,#1b1f2a);--ink:light-dark(#1b2130,#e8eaf0);
+  --muted:light-dark(#5d6577,#a3aabb);--line:light-dark(#e3e6ee,#2d3342);--soft:light-dark(#f7f8fb,#20252f);
+  --accent:light-dark(#4f46e5,#a5a1ff);--accent-bg:light-dark(#eef0ff,#262a4a);--pen:light-dark(#1e3a8a,#8fb3ff);
+  --omit:light-dark(#b42318,#ff8a80);--sub:light-dark(#c2410c,#ffab70);--mis:light-dark(#a15c07,#f2c14e);--ins:light-dark(#0369a1,#6cc4ff);
+  --told:light-dark(#be185d,#ff8cc4);--sc:light-dark(#15803d,#6fdc8c);--rep:light-dark(#6d28d9,#c4a6ff);--hes:light-dark(#475569,#b7c3d6);--app:light-dark(#0f766e,#5fd3c4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{margin:4px 0;font-size:clamp(28px,4vw,38px);line-height:1.1;text-wrap:balance}
+.eyebrow{font-size:13px;font-weight:700;color:var(--accent)}
+.sub{margin:0;color:var(--muted);max-width:75ch}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa1b1;flex:none}.dot.on{background:#1a7f37}.dot.off{background:#c2410c}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}
+.tab{font:inherit;font-weight:600;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.card h2{margin:0 0 8px;font-size:18px}
+.how{margin:0 0 12px;color:var(--muted)}
+.passage{position:relative;font:26px/2.9 Georgia,"Times New Roman",serif;margin:0;padding:6px 8px 18px 26px}
+.w{font:inherit;line-height:1.2;color:inherit;background:none;border:0;padding:0 2px;border-radius:6px;cursor:pointer;position:relative}
+.w:hover{background:var(--accent-bg)}
+.w.m{box-shadow:inset 0 -3px 0 var(--c)}
+.w.omit{text-decoration:line-through;text-decoration-color:var(--omit);text-decoration-thickness:3px}
+.said{position:absolute;left:50%;transform:translateX(-50%);bottom:100%;margin-bottom:2px;font:italic 600 19px/1.1 "Segoe Print","Bradley Hand","Comic Sans MS",cursive;color:var(--pen);white-space:nowrap;pointer-events:none}
+.said svg{display:block;height:30px;width:auto}
+.tag{position:absolute;left:0;top:100%;margin-top:4px;font:700 12px/1.5 system-ui,sans-serif;padding:0 7px;border-radius:8px;white-space:nowrap;background:var(--soft);color:var(--c);border:1px solid var(--c);pointer-events:none}
+.pop{position:absolute;z-index:20;width:min(400px,92vw);background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(10,20,40,.25);padding:14px;font:15px/1.45 system-ui,sans-serif}
+.pop label{display:block;font-weight:600;margin-bottom:6px}
+.pop input[type=text]{width:100%;font:20px/1.3 system-ui,sans-serif;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--soft);color:var(--ink);min-height:56px}
+.pop input[type=text]:focus{border-color:var(--accent);outline:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.btn{font:inherit;font-weight:600;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:focus-visible,.tab:focus-visible,.w:focus-visible{outline:3px solid #8cb4ff;outline-offset:2px}
+.pad{display:block;width:100%;height:130px;border-radius:12px;background:var(--soft);border:2px dashed var(--line);touch-action:none;cursor:crosshair}
+.alts{display:flex;flex-wrap:wrap;gap:6px}
+.alt{font:600 17px system-ui,sans-serif;padding:8px 14px;border-radius:10px;border:1px solid var(--sub);color:var(--sub);background:var(--card);cursor:pointer;min-height:44px}
+.note{font-size:13.5px;color:var(--muted)}
+.stage{position:relative}
+.stage canvas.ink{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;z-index:5}
+.labels{position:absolute;inset:0;pointer-events:none;z-index:6}
+.lab{position:absolute;font:700 12px/1.5 system-ui,sans-serif;padding:0 7px;border-radius:8px;white-space:nowrap;background:var(--card);color:var(--c);border:1px solid var(--c);transform:translateX(-2px)}
+.lab.q{pointer-events:auto;cursor:pointer;border-style:dashed}
+pre{margin:0;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;font:12.5px/1.45 ui-monospace,Consolas,monospace;max-height:420px;overflow:auto;white-space:pre-wrap}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14.5px;margin-top:6px}
+.legend b{font:italic 700 17px "Segoe Print","Bradley Hand",cursive;color:var(--pen)}
+.flash{font-size:14.5px;min-height:22px;margin-top:6px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.passage{font-size:22px}}
+@media(prefers-reduced-motion:no-preference){.w.m{transition:box-shadow .2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Running Record Tracker · test page, not part of the app yet</div>
+  <h1>Writing what the child said, with a pen</h1>
+  <p class="sub">Three quiet ways to mark a reading with a stylus. Everything runs on this device: nothing is uploaded, and this page blocks itself from the internet.</p>
+  <div class="status" aria-live="polite">
+    <span class="chip"><span class="dot" id="dPen"></span><span id="sPen">Pen: not used yet</span></span>
+    <span class="chip"><span class="dot" id="dHR"></span><span id="sHR">Chrome handwriting recogniser: checking…</span></span>
+    <span class="chip"><span class="dot" id="dOS"></span><span id="sOS">Device: checking…</span></span>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Demos">
+    <button class="tab" role="tab" id="t-windows" data-v="windows">1 · Write in a box (Windows pen)</button>
+    <button class="tab" role="tab" id="t-ink" data-v="ink">2 · Ink + recogniser</button>
+    <button class="tab" role="tab" id="t-symbols" data-v="symbols">3 · Symbols on the words</button>
+  </div>
+
+  <!-- ============ DEMO 1 ============ -->
+  <section class="grid" data-view="windows" aria-labelledby="h1d">
+    <div class="card">
+      <h2 id="h1d">Tap a word the child changed, then write what they said</h2>
+      <p class="how">On a Windows 11 pen laptop, write straight onto the box with the pen and Windows turns it into text. (It needs <em>Settings › Bluetooth &amp; devices › Pen &amp; Windows Ink › Use your handwriting to enter text</em> switched on.) Anywhere else, just type.</p>
+      <p class="passage" id="p1"></p>
+    </div>
+    <div class="card">
+      <h2>What gets saved</h2>
+      <pre id="o1">Nothing marked yet.</pre>
+      <p class="note">Windows does the recognition itself, so this needs no extra code or downloads. A web page can't tell in advance whether it's switched on: the test is whether writing in the box works.</p>
+    </div>
+  </section>
+
+  <!-- ============ DEMO 2 ============ -->
+  <section class="grid" data-view="ink" aria-labelledby="h2d" hidden>
+    <div class="card">
+      <h2 id="h2d">Tap a word, then write what they said on the pad</h2>
+      <p class="how">Your ink is always saved. If this device has Chrome's built-in handwriting recogniser (mainly Chromebooks), your best-guess words appear as you write; tap one to keep it as text too.</p>
+      <p class="passage" id="p2"></p>
+    </div>
+    <div class="card">
+      <h2>What gets saved</h2>
+      <pre id="o2">Nothing marked yet.</pre>
+      <p class="note">The recogniser reads the pen strokes as you write them, on the device, usually in a fraction of a second. Without it you keep the ink, and can type the word later if you want it searchable.</p>
+    </div>
+  </section>
+
+  <!-- ============ DEMO 3 ============ -->
+  <section class="grid" data-view="symbols" aria-labelledby="h3d" hidden>
+    <div class="card">
+      <h2 id="h3d">Draw running-record symbols straight on the text</h2>
+      <p class="how">Use a pen (a mouse or finger works too). Pause for a moment after each symbol and it turns into a mark. Grey dashed labels mean "not sure": tap one to choose.</p>
+      <div class="row" style="margin:0 0 6px">
+        <button class="btn" id="undo3">Undo last</button>
+        <button class="btn" id="clear3">Clear all</button>
+        <label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="showInk" checked> Show my ink</label>
+      </div>
+      <div class="stage" id="stage">
+        <p class="passage" id="p3"></p>
+        <canvas class="ink" id="ink3" aria-label="Drawing area over the passage"></canvas>
+        <div class="labels" id="labels"></div>
+      </div>
+      <div class="flash" id="flash3" role="status"></div>
+    </div>
+    <div class="card">
+      <h2>Symbols it understands</h2>
+      <div class="legend">
+        <b>——</b><span>through a word: <strong style="color:var(--omit)">Omitted</strong> (through several = skipped)</span>
+        <b>◯</b><span>around a word: <strong style="color:var(--mis)">Mispronounced</strong></span>
+        <b>^</b><span>between words: <strong style="color:var(--ins)">Inserted</strong></span>
+        <b>SC</b><span>after a word: <strong style="color:var(--sc)">Self-corrected</strong></span>
+        <b>R</b><span>after a word: <strong style="color:var(--rep)">Repeated</strong></span>
+        <b>T</b><span>after a word: <strong style="color:var(--told)">Told</strong></span>
+        <b>A</b><span>after a word: <strong style="color:var(--app)">Appealed</strong></span>
+        <b>|</b><span>before a word: <strong style="color:var(--hes)">Hesitated</strong></span>
+        <b>word</b><span>written above a word: <strong style="color:var(--sub)">Substituted</strong> (ink kept; read as text where a recogniser exists)</span>
+      </div>
+      <h2 style="margin-top:16px">What gets saved</h2>
+      <pre id="o3">Nothing marked yet.</pre>
+    </div>
+  </section>
+  <p class="note" style="margin-top:20px">Sample passage written for this demo. Marks are kept only while this page is open.</p>
+</div>
+
+<script>
+{
+const TEXT = 'On Saturday morning, Mia and her little brother walked down to the creek. The water was cold and clear, and small silver fish darted under the rocks. Mia found a smooth flat stone and skipped it three times across the water.';
+const WORDS = TEXT.split(' ');
+const TYPES = {
+  Omitted: '--omit', Substituted: '--sub', Mispronounced: '--mis', Inserted: '--ins', Told: '--told',
+  'Self-corrected': '--sc', Repeated: '--rep', Hesitated: '--hes', Appealed: '--app', '?': '--muted'
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clean = w => w.replace(/[^A-Za-z'’-]/g, '');
+
+/* ---------- status chips ---------- */
+let penSeen = false;
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'pen' && !penSeen) { penSeen = true; $('#dPen').className = 'dot on'; $('#sPen').textContent = 'Pen: detected'; }
+}, true);
+const ua = navigator.userAgent;
+const os = /CrOS/.test(ua) ? 'Chromebook' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac') : /Android/.test(ua) ? 'Android' : 'Other';
+$('#sOS').textContent = 'Device: ' + os + (os === 'Windows' ? ' (try demo 1 with a pen)' : os === 'iPad' ? ' (Scribble can write into demo 1\'s box)' : '');
+$('#dOS').className = 'dot' + (os === 'Windows' || os === 'Chromebook' || os === 'iPad' ? ' on' : '');
+
+/* Chrome Handwriting Recognition API (runs on the device, offline) */
+let HR = null;
+const hrReady = (async () => {
+  try {
+    if (!('createHandwritingRecognizer' in navigator)) throw 0;
+    if (navigator.queryHandwritingRecognizer) {
+      const q = await navigator.queryHandwritingRecognizer({ languages: ['en'] });
+      if (!q) throw 0;
+    }
+    HR = await navigator.createHandwritingRecognizer({ languages: ['en'] });
+    $('#dHR').className = 'dot on'; $('#sHR').textContent = 'Chrome handwriting recogniser: available';
+  } catch {
+    HR = null; $('#dHR').className = 'dot off'; $('#sHR').textContent = 'Chrome handwriting recogniser: not on this device';
+  }
+})();
+async function recognise(strokes, pointerType) {
+  await hrReady;
+  if (!HR || !strokes.length) return [];
+  try {
+    const drawing = HR.startDrawing({ recognitionType: 'text', inputType: pointerType === 'pen' ? 'stylus' : pointerType || 'mouse', alternatives: 3 });
+    const t0 = strokes[0][0].t;
+    for (const s of strokes) {
+      const st = new HandwritingStroke();
+      for (const p of s) st.addPoint({ x: p.x, y: p.y, t: Math.round(p.t - t0) });
+      drawing.addStroke(st);
+    }
+    const preds = await drawing.getPrediction();
+    drawing.clear();
+    return [...new Set((preds || []).map(p => (p.text || '').trim()).filter(Boolean))].slice(0, 3);
+  } catch (e) { return []; }
+}
+
+/* ---------- shared passage rendering ---------- */
+function renderPassage(el, marks, clickable) {
+  el.innerHTML = WORDS.map((w, i) => {
+    const m = marks[i];
+    const tag = clickable ? 'button' : 'span';
+    const cls = 'w' + (m ? ' m' + (m.type === 'Omitted' ? ' omit' : '') : '');
+    const style = m ? ` style="--c:var(${TYPES[m.type]})"` : '';
+    let extra = '';
+    if (m && m.said) extra += `<span class="said">${esc(m.said)}</span>`;
+    else if (m && m.ink) extra += `<span class="said">${m.ink}</span>`;
+    if (m) extra += `<span class="tag" style="--c:var(${TYPES[m.type]})">${esc(m.type)}</span>`;
+    return `<${tag} class="${cls}" data-i="${i}"${style}${clickable ? ` aria-label="${esc(clean(w))}${m ? ', marked ' + esc(m.type) : ''}"` : ''}>${esc(w)}${extra}</${tag}>`;
+  }).join(' ');
+}
+function showSaved(pre, marks) {
+  const out = Object.entries(marks).map(([i, m]) => {
+    const o = { word: clean(WORDS[i]), wordIndex: +i, type: m.type };
+    if (m.said) o.said = m.said;
+    if (m.ink) o.ink = 'kept (' + m.strokes + ' stroke' + (m.strokes === 1 ? '' : 's') + ', saved as SVG)';
+    if (m.alts) o.otherGuesses = m.alts;
+    return o;
+  });
+  pre.textContent = out.length ? JSON.stringify(out, null, 2) : 'Nothing marked yet.';
+}
+function placePop(pop, host, word) {
+  host.appendChild(pop);
+  const hr = host.getBoundingClientRect(), wr = word.getBoundingClientRect();
+  const left = Math.max(0, Math.min(hr.width - pop.offsetWidth, wr.left - hr.left + wr.width / 2 - pop.offsetWidth / 2));
+  let top = wr.top - hr.top - pop.offsetHeight - 12;
+  if (top < 0) top = wr.bottom - hr.top + 12;
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+}
+function closePops() { document.querySelectorAll('.pop').forEach(p => p.remove()); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
+
+/* ---------- DEMO 1: Windows pen writes into a text box ---------- */
+const m1 = {};
+const p1 = $('#p1');
+p1.style.position = 'relative';
+function draw1() { renderPassage(p1, m1, true); showSaved($('#o1'), m1); }
+p1.addEventListener('click', e => {
+  const w = e.target.closest('.w'); if (!w) return;
+  closePops();
+  const i = +w.dataset.i;
+  const pop = document.createElement('form');
+  pop.className = 'pop';
+  pop.innerHTML = `<label for="said1">What did they say instead of “${esc(clean(WORDS[i]))}”?</label>
+    <input type="text" id="said1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Write here with the pen" value="${esc(m1[i]?.said || '')}">
+    <div class="row"><button class="btn pri" type="submit">Save</button>
+    <button class="btn" type="button" data-a="nosaid">Mark without the word</button>
+    ${m1[i] ? '<button class="btn" type="button" data-a="clear">Clear mark</button>' : ''}
+    <button class="btn" type="button" data-a="cancel">Cancel</button></div>
+    <div class="note" id="pentip" style="margin-top:8px">Tip: on Windows, write on the box. You can scratch out a letter to delete it.</div>`;
+  placePop(pop, p1, w);
+  const inp = pop.querySelector('input');
+  inp.addEventListener('pointerdown', ev => { if (ev.pointerType === 'pen') pop.querySelector('#pentip').textContent = 'Pen detected. If nothing appears as you write, Windows handwriting may be switched off.'; });
+  setTimeout(() => inp.focus(), 0);
+  pop.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const v = inp.value.trim();
+    m1[i] = { type: 'Substituted', said: v || null };
+    closePops(); draw1();
+  });
+  pop.addEventListener('click', ev => {
+    const a = ev.target.dataset.a; if (!a) return;
+    if (a === 'nosaid') m1[i] = { type: 'Substituted', said: null };
+    if (a === 'clear') delete m1[i];
+    closePops(); draw1();
+  });
+});
+draw1();
+
+/* ---------- DEMO 2: ink pad + Chrome recogniser ---------- */
+const m2 = {};
+const p2 = $('#p2');
+p2.style.position = 'relative';
+function draw2() { renderPassage(p2, m2, true); showSaved($('#o2'), m2); }
+function inkSvg(strokes, w, h) {
+  const xs = strokes.flat().map(p => p.x), ys = strokes.flat().map(p => p.y);
+  const x0 = Math.min(...xs) - 4, y0 = Math.min(...ys) - 4, x1 = Math.max(...xs) + 4, y1 = Math.max(...ys) + 4;
+  const d = strokes.map(s => 'M' + s.map(p => (p.x - x0).toFixed(1) + ' ' + (p.y - y0).toFixed(1)).join('L')).join('');
+  return `<svg viewBox="0 0 ${(x1 - x0).toFixed(0)} ${(y1 - y0).toFixed(0)}" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function attachPad(canvas, onChange) {
+  const strokes = []; let cur = null, ptype = 'mouse';
+  const ctx = canvas.getContext('2d');
+  function size() { const r = canvas.getBoundingClientRect(), d = devicePixelRatio || 1; canvas.width = r.width * d; canvas.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); redraw(); }
+  function redraw() {
+    const r = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, r.width, r.height);
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--line'); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(12, r.height * .72); ctx.lineTo(r.width - 12, r.height * .72); ctx.stroke();
+    ctx.strokeStyle = getComputedStyle(canvas).color; ctx.lineWidth = 3; ctx.lineCap = ctx.lineJoin = 'round';
+    for (const s of strokes) { ctx.beginPath(); s.forEach((p, k) => k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); }
+  }
+  const pt = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
+  canvas.addEventListener('pointerdown', e => { e.preventDefault(); canvas.setPointerCapture(e.pointerId); ptype = e.pointerType; cur = [pt(e)]; strokes.push(cur); redraw(); });
+  canvas.addEventListener('pointermove', e => { if (!cur) return; for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) cur.push(pt(ev)); redraw(); });
+  const up = () => { if (!cur) return; cur = null; onChange(strokes, ptype); };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  requestAnimationFrame(size);
+  return { strokes, clear() { strokes.length = 0; redraw(); onChange(strokes, ptype); } };
+}
+p2.addEventListener('click', e => {
+  const w = e.target.closest('.w'); if (!w) return;
+  closePops();
+  const i = +w.dataset.i;
+  const pop = document.createElement('div');
+  pop.className = 'pop';
+  pop.innerHTML = `<label>What did they say instead of “${esc(clean(WORDS[i]))}”? Write it below.</label>
+    <canvas class="pad" style="color:var(--pen)" aria-label="Handwriting pad"></canvas>
+    <div class="flash" data-r></div>
+    <div class="alts" data-alts></div>
+    <div data-fallback hidden style="margin-top:8px"><input type="text" placeholder="Or type it (optional)" aria-label="Type the word" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><button class="btn pri" data-a="save">Save</button><button class="btn" data-a="clearpad">Clear pad</button>
+    ${m2[i] ? '<button class="btn" data-a="clear">Clear mark</button>' : ''}<button class="btn" data-a="cancel">Cancel</button></div>`;
+  placePop(pop, p2, w);
+  let chosen = null, alts = [], timer = 0;
+  const flash = pop.querySelector('[data-r]'), altsEl = pop.querySelector('[data-alts]'), fb = pop.querySelector('[data-fallback]');
+  hrReady.then(() => { if (!HR) { fb.hidden = false; flash.textContent = 'Ink only on this device: your handwriting is kept as drawn.'; } });
+  const pad = attachPad(pop.querySelector('canvas'), (strokes, ptype) => {
+    clearTimeout(timer);
+    if (!strokes.length) { altsEl.innerHTML = ''; chosen = null; return; }
+    timer = setTimeout(async () => {
+      if (!HR) return;
+      flash.textContent = 'Reading your writing…';
+      alts = await recognise(strokes, ptype);
+      chosen = alts[0] || null;
+      flash.textContent = alts.length ? 'Tap the right word (the first is picked):' : 'Couldn\'t read that. Your ink will still be saved.';
+      altsEl.innerHTML = alts.map((a, k) => `<button class="alt" data-alt="${esc(a)}" aria-pressed="${k === 0}">${esc(a)}</button>`).join('');
+    }, 450);
+  });
+  pop.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.alt !== undefined) { chosen = b.dataset.alt; altsEl.querySelectorAll('.alt').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+    const a = b.dataset.a;
+    if (a === 'clearpad') { pad.clear(); return; }
+    if (a === 'save') {
+      const typed = fb.querySelector('input').value.trim();
+      const st = pad.strokes.filter(s => s.length);
+      m2[i] = { type: 'Substituted', said: typed || chosen || null, ink: st.length ? inkSvg(st) : null, strokes: st.length };
+      if (alts.length > 1) m2[i].alts = alts.filter(x => x !== m2[i].said);
+      if (m2[i].said && st.length) { m2[i].inkKept = true; }
+    }
+    if (a === 'clear') delete m2[i];
+    closePops(); draw2();
+  });
+});
+draw2();
+
+/* ---------- DEMO 3: symbols drawn on the words ($P point-cloud recogniser) ---------- */
+// $P recogniser (Vatavu, Anthony & Wobbrock 2012): compares point clouds, so stroke order and direction don't matter.
+const NP = 32;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function pathLen(pts) { let d = 0; for (let i = 1; i < pts.length; i++) if (pts[i].id === pts[i - 1].id) d += dist(pts[i - 1], pts[i]); return d; }
+function resample(src, n) {
+  const pts = src.map(p => ({ ...p })), I = pathLen(pts) / (n - 1);
+  if (!I) return Array.from({ length: n }, () => ({ ...pts[0] }));
+  let D = 0; const out = [{ ...pts[0] }];
+  for (let i = 1; i < pts.length; i++) {
+    if (pts[i].id !== pts[i - 1].id) continue;
+    const d = dist(pts[i - 1], pts[i]);
+    if (D + d >= I && d > 0) {
+      const q = { x: pts[i - 1].x + ((I - D) / d) * (pts[i].x - pts[i - 1].x), y: pts[i - 1].y + ((I - D) / d) * (pts[i].y - pts[i - 1].y), id: pts[i].id };
+      out.push(q); pts.splice(i, 0, q); D = 0;
+    } else D += d;
+  }
+  while (out.length < n) out.push({ ...pts[pts.length - 1] });
+  return out.slice(0, n);
+}
+function normalise(strokes) {
+  let pts = [];
+  strokes.forEach((s, id) => s.forEach(p => pts.push({ x: p.x, y: p.y, id })));
+  pts = resample(pts, NP);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of pts) { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); }
+  const size = Math.max(maxX - minX, maxY - minY) || 1;
+  pts = pts.map(p => ({ x: (p.x - minX) / size, y: (p.y - minY) / size, id: p.id }));
+  const cx = pts.reduce((a, p) => a + p.x, 0) / NP, cy = pts.reduce((a, p) => a + p.y, 0) / NP;
+  return pts.map(p => ({ x: p.x - cx, y: p.y - cy, id: p.id }));
+}
+function cloudDistance(a, b, start) {
+  const matched = new Array(NP).fill(false); let sum = 0, i = start;
+  do {
+    let min = Infinity, idx = -1;
+    for (let j = 0; j < NP; j++) if (!matched[j]) { const d = dist(a[i], b[j]); if (d < min) { min = d; idx = j; } }
+    matched[idx] = true;
+    sum += (1 - ((i - start + NP) % NP) / NP) * min;
+    i = (i + 1) % NP;
+  } while (i !== start);
+  return sum;
+}
+function greedyMatch(a, b) {
+  const step = Math.floor(Math.pow(NP, 0.5)); let min = Infinity;
+  for (let i = 0; i < NP; i += step) min = Math.min(min, cloudDistance(a, b, i), cloudDistance(b, a, i));
+  return min;
+}
+// Templates drawn from simple shapes (no training data needed).
+const poly = (...xy) => { const out = []; for (let k = 0; k + 3 < xy.length; k += 2) for (let s = 0; s < 8; s++) out.push({ x: xy[k] + (xy[k + 2] - xy[k]) * s / 8, y: xy[k + 1] + (xy[k + 3] - xy[k + 1]) * s / 8 }); out.push({ x: xy[xy.length - 2], y: xy[xy.length - 1] }); return out; };
+const arc = (cx, cy, rx, ry, a0, a1, n = 40) => Array.from({ length: n + 1 }, (_, k) => { const a = a0 + (a1 - a0) * k / n; return { x: cx + rx * Math.cos(a), y: cy - ry * Math.sin(a) }; });
+const TEMPLATES = [];
+const addT = (name, strokes) => TEMPLATES.push({ name, n: strokes.length, cloud: normalise(strokes) });
+for (const ry of [1, 0.55, 0.38, 0.28]) for (const a0 of [0, 1.6, 3.1]) addT('circle', [arc(0, 0, 1, ry, a0, a0 + 2 * Math.PI * 1.08)]);
+addT('caret', [poly(0, 1, 0.5, 0, 1, 1)]); addT('caret', [poly(0, 1, 0.3, 0, 0.6, 1)]); addT('caret', [poly(0, 0.8, 0.5, 0, 1.1, 0.8)]);
+addT('R', [poly(0, 1, 0, 0).concat(arc(0, 0.25, 0.45, 0.25, Math.PI / 2, -Math.PI / 2), poly(0, 0.5, 0.55, 1))]);
+addT('R', [poly(0, 0, 0, 1), arc(0, 0.25, 0.45, 0.25, Math.PI / 2, -Math.PI / 2).concat(poly(0, 0.5, 0.55, 1))]);
+addT('T', [poly(0, 0, 1, 0), poly(0.5, 0, 0.5, 1.1)]); addT('T', [poly(0, 0, 0.8, 0), poly(0.4, 0, 0.4, 1.2)]);
+addT('A', [poly(0, 1, 0.4, 0, 0.8, 1), poly(0.2, 0.6, 0.6, 0.6)]);
+const S_SHAPE = poly(0.42, 0.08, 0.22, 0, 0.04, 0.1, 0.06, 0.32, 0.24, 0.48, 0.42, 0.62, 0.44, 0.86, 0.24, 1, 0.02, 0.92);
+addT('SC', [S_SHAPE, arc(1.0, 0.5, 0.4, 0.48, Math.PI * 0.25, Math.PI * 1.75)]);
+addT('SC', [S_SHAPE, arc(0.85, 0.55, 0.32, 0.42, Math.PI * 0.3, Math.PI * 1.7)]);
+const LIMIT = 2.6; // larger distance than this = "not sure"
+function classifyShape(strokes) {
+  const all = strokes.flat();
+  const xs = all.map(p => p.x), ys = all.map(p => p.y);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  const straight = s => { const L = s.reduce((a, p, k) => k ? a + dist(s[k - 1], p) : 0, 0); return L ? dist(s[0], s[s.length - 1]) / L : 0; };
+  if (strokes.every(s => straight(s) > 0.85)) {
+    if (strokes.length === 1 && h < w * 0.3) return { name: 'hline', d: 0 };
+    if (strokes.every(s => { const sx = s.map(p => p.x), sy = s.map(p => p.y); return Math.max(...sx) - Math.min(...sx) < (Math.max(...sy) - Math.min(...sy)) * 0.35; })) return { name: 'vbar', d: 0 };
+  }
+  const cloud = normalise(strokes);
+  let best = { name: '?', d: Infinity };
+  for (const t of TEMPLATES) {
+    if (strokes.length === 1 ? t.n !== 1 : t.n === 1) continue;
+    const d = greedyMatch(cloud, t.cloud);
+    if (d < best.d) best = { name: t.name, d };
+  }
+  // Strict cut-offs, so scribbles come back "not sure" rather than as a wrong mark.
+  const CUT = { circle: LIMIT, caret: 1.4, R: 1.45, T: 1.6, A: 1.5, SC: 1.85 };
+  if (best.d > (CUT[best.name] || 1.45)) best = { name: '?', d: best.d };
+  if (best.name === 'circle' && !looksLikeOval(strokes)) best = { name: '?', d: best.d };
+  return best;
+}
+// An oval: points sit near one ellipse all the way round.
+function looksLikeOval(strokes) {
+  const pts = strokes.flat();
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const rx = Math.max(1, (Math.max(...xs) - Math.min(...xs)) / 2), ry = Math.max(1, (Math.max(...ys) - Math.min(...ys)) / 2);
+  const rs = pts.map(p => Math.hypot((p.x - cx) / rx, (p.y - cy) / ry));
+  const mean = rs.reduce((a, b) => a + b, 0) / rs.length;
+  const sd = Math.sqrt(rs.reduce((a, b) => a + (b - mean) ** 2, 0) / rs.length);
+  const bins = new Set(pts.map(p => Math.floor(((Math.atan2(p.y - cy, p.x - cx) + Math.PI) / (2 * Math.PI)) * 12) % 12));
+  return mean > 0.65 && mean < 1.15 && sd < 0.26 && bins.size >= 10;
+}
+window.__rr = { classifyShape, TEMPLATES };
+
+const stage = $('#stage'), p3 = $('#p3'), cv = $('#ink3'), labels = $('#labels');
+const ctx3 = cv.getContext('2d');
+renderPassage(p3, {}, false);
+let groups = [], live = null, timer3 = 0;
+function wordBoxes() {
+  const sr = stage.getBoundingClientRect();
+  return [...p3.querySelectorAll('.w')].map((el, i) => { const r = el.getBoundingClientRect(); return { i, x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height, el }; });
+}
+function bboxOf(strokes) {
+  const all = strokes.flat(); const xs = all.map(p => p.x), ys = all.map(p => p.y);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y, cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 };
+}
+const NAMES = { hline: 'Omitted', vbar: 'Hesitated', circle: 'Mispronounced', caret: 'Inserted', SC: 'Self-corrected', R: 'Repeated', T: 'Told', A: 'Appealed', above: 'Substituted', '?': '?' };
+async function finishGroup(g) {
+  const wb = wordBoxes(), b = bboxOf(g.strokes);
+  const sameLine = w => b.cy > w.y - 22 && b.cy < w.y + w.h + 22;
+  const xOverlap = w => Math.max(0, Math.min(b.x + b.w, w.x + w.w) - Math.max(b.x, w.x));
+  // Written above a word (the next line down starts below the ink)?
+  const under = wb.filter(w => xOverlap(w) > 0 && w.y >= b.y + b.h - 8 && w.y - (b.y + b.h) < 45);
+  let shape = classifyShape(g.strokes);
+  if (under.length && shape.name !== 'caret' && (shape.name === '?' || g.strokes.length >= 2 || shape.name === 'hline')) shape = { name: 'above', d: 0 };
+  g.shape = shape.name; g.score = shape.d;
+  let targets = [], gap = null;
+  if (shape.name === 'hline') targets = wb.filter(w => sameLine(w) && xOverlap(w) > w.w * 0.4);
+  else if (shape.name === 'circle') targets = wb.filter(w => w.x + w.w / 2 > b.x && w.x + w.w / 2 < b.x + b.w && w.y + w.h / 2 > b.y - 6 && w.y + w.h / 2 < b.y + b.h + 6);
+  else if (shape.name === 'vbar') targets = wb.filter(w => sameLine(w) && w.x >= b.x - 12).sort((p, q) => p.x - q.x).slice(0, 1);
+  else if (['SC', 'R', 'T', 'A'].includes(shape.name)) targets = wb.filter(w => sameLine(w) && w.x + w.w <= b.x + b.w * 0.4).sort((p, q) => q.x - p.x).slice(0, 1);
+  else if (shape.name === 'caret') {
+    const apex = g.strokes.flat().reduce((a, p) => p.y < a.y ? p : a);
+    const line = wb.filter(w => Math.abs((w.y + w.h / 2) - apex.y) < 50);
+    const next = line.filter(w => w.x + w.w / 2 > apex.x).sort((p, q) => p.x - q.x)[0];
+    if (next) { targets = [next]; gap = next.i; }
+  }
+  else if (shape.name === 'above') targets = under.sort((p, q) => Math.abs(p.x + p.w / 2 - b.cx) - Math.abs(q.x + q.w / 2 - b.cx)).slice(0, 1);
+  if (!targets.length) {
+    const near = wb.map(w => ({ w, d: Math.hypot(w.x + w.w / 2 - b.cx, w.y + w.h / 2 - b.cy) })).sort((p, q) => p.d - q.d)[0];
+    targets = near ? [near.w] : [];
+    if (shape.name !== '?') g.shape = '?';
+  }
+  g.type = NAMES[g.shape];
+  g.words = targets.map(t => t.i);
+  if (gap !== null) g.beforeWord = gap;
+  if (g.shape === 'above') { g.said = null; recognise(g.strokes, g.ptype).then(a => { if (a.length) { g.said = a[0]; g.alts = a.slice(1); render3(); } }); }
+  $('#flash3').textContent = g.shape === '?' ? 'Not sure what that was. Tap the dashed label to choose.' : `Read as ${g.type}${g.words.length > 1 ? ' (' + g.words.length + ' words)' : ''}: “${g.words.map(k => clean(WORDS[k])).join(' ')}”.`;
+  render3();
+}
+function render3() {
+  const r = stage.getBoundingClientRect(), d = devicePixelRatio || 1;
+  if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+  ctx3.setTransform(d, 0, 0, d, 0, 0); ctx3.clearRect(0, 0, r.width, r.height);
+  const pen = getComputedStyle(document.documentElement).getPropertyValue('--pen').trim() || '#1e3a8a';
+  ctx3.lineCap = ctx3.lineJoin = 'round'; ctx3.lineWidth = 2.6;
+  for (const g of [...groups, live].filter(Boolean)) {
+    if (!$('#showInk').checked && g !== live) continue;
+    ctx3.strokeStyle = pen; ctx3.globalAlpha = g === live ? 1 : 0.75;
+    for (const s of g.strokes) { ctx3.beginPath(); s.forEach((p, k) => k ? ctx3.lineTo(p.x, p.y) : ctx3.moveTo(p.x, p.y)); ctx3.stroke(); }
+  }
+  ctx3.globalAlpha = 1;
+  // marks on the words
+  const wb = wordBoxes();
+  p3.querySelectorAll('.w').forEach(el => { el.className = 'w'; el.style.removeProperty('--c'); });
+  const labs = [];
+  ctx3.font = '700 12px system-ui, sans-serif';
+  groups.forEach((g, gi) => {
+    if (!g.type) return;
+    const col = `var(${TYPES[g.type]})`;
+    g.words.forEach(k => { const el = wb[k].el; el.classList.add('m'); if (g.type === 'Omitted') el.classList.add('omit'); el.style.setProperty('--c', col); });
+    const w0 = wb[g.words[0]];
+    if (!w0) return;
+    const x = g.type === 'Inserted' ? w0.x - 10 : w0.x, y = w0.y + w0.h + 4;
+    const txt = g.type + (g.said ? ': ' + g.said : '');
+    labs.push({ gi, col, x, y, txt, w: ctx3.measureText(txt).width + 18 });
+  });
+  // Nudge labels on the same line so they never overlap.
+  labs.sort((a, b) => a.y - b.y || a.x - b.x);
+  for (let k = 1; k < labs.length; k++) {
+    const prev = labs[k - 1], cur = labs[k];
+    if (Math.abs(cur.y - prev.y) < 6 && cur.x < prev.x + prev.w + 4) cur.x = prev.x + prev.w + 4;
+  }
+  labels.innerHTML = labs.map(l => `<span class="lab${groups[l.gi].type === '?' ? ' q' : ''}" data-g="${l.gi}" style="--c:${l.col};left:${l.x}px;top:${l.y}px">${esc(l.txt)}</span>`).join('');
+  const out = groups.filter(g => g.type).map(g => {
+    const o = { type: g.type, words: g.words.map(k => clean(WORDS[k])), ink: g.strokes.length + ' stroke' + (g.strokes.length === 1 ? '' : 's') + ', kept' };
+    if (g.beforeWord !== undefined) o.insertedBefore = clean(WORDS[g.beforeWord]);
+    if (g.said) o.said = g.said;
+    if (g.alts && g.alts.length) o.otherGuesses = g.alts;
+    if (g.shape !== 'above' && g.shape !== 'hline' && g.shape !== 'vbar') o.matchDistance = +g.score.toFixed(2);
+    return o;
+  });
+  $('#o3').textContent = out.length ? JSON.stringify(out, null, 2) : 'Nothing marked yet.';
+}
+const pt3 = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
+function commitLive() { clearTimeout(timer3); if (live) { const g = live; live = null; groups.push(g); finishGroup(g); } }
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); cv.setPointerCapture(e.pointerId); clearTimeout(timer3);
+  const p = pt3(e);
+  if (live) { const b = bboxOf(live.strokes); if (p.x < b.x - 90 || p.x > b.x + b.w + 90 || p.y < b.y - 70 || p.y > b.y + b.h + 70) commitLive(); }
+  if (!live) live = { strokes: [], ptype: e.pointerType };
+  live.cur = [p]; live.strokes.push(live.cur); render3();
+});
+cv.addEventListener('pointermove', e => { if (!live || !live.cur) return; for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) live.cur.push(pt3(ev)); render3(); });
+const end3 = () => { if (!live || !live.cur) return; live.cur = null; clearTimeout(timer3); timer3 = setTimeout(commitLive, 750); };
+cv.addEventListener('pointerup', end3); cv.addEventListener('pointercancel', end3);
+labels.addEventListener('click', e => {
+  const l = e.target.closest('.lab.q'); if (!l) return;
+  const g = groups[+l.dataset.g];
+  closePops();
+  const pop = document.createElement('div'); pop.className = 'pop';
+  pop.innerHTML = '<label>What did you mean?</label><div class="alts">' + Object.keys(TYPES).filter(t => t !== '?').map(t => `<button class="alt" style="border-color:var(${TYPES[t]});color:var(${TYPES[t]})" data-t="${t}">${t}</button>`).join('') + '</div><div class="row"><button class="btn" data-t="">Remove it</button></div>';
+  placePop(pop, stage, l);
+  pop.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.t) { g.type = b.dataset.t; g.shape = 'chosen'; } else groups.splice(groups.indexOf(g), 1);
+    closePops(); render3();
+  });
+});
+$('#undo3').onclick = () => { if (live) live = null; else groups.pop(); render3(); };
+$('#clear3').onclick = () => { live = null; groups = []; $('#flash3').textContent = ''; render3(); };
+$('#showInk').onchange = render3;
+new ResizeObserver(() => render3()).observe(stage);
+
+/* ---------- tabs (hash routing) ---------- */
+function show(v) {
+  if (!['windows', 'ink', 'symbols'].includes(v)) v = 'windows';
+  closePops();
+  document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== v);
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
+  if (v === 'symbols') requestAnimationFrame(render3);
+}
+document.querySelector('.tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) { history.replaceState(null, '', '#' + t.dataset.v); show(t.dataset.v); } });
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
