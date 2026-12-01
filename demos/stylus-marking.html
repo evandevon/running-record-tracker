@@ -154,6 +154,7 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
         <div class="bar" style="margin-top:10px">
           <button class="btn pri" id="btnCopyRow">Copy spreadsheet row</button>
           <button class="btn" id="btnCopyHead">Copy column headers</button>
+          <button class="btn" id="btnCopyWords">Copy word-by-word table</button>
           <button class="btn" id="btnCopyJson">Copy all data</button>
         </div>
         <div class="msg" id="copyMsg" role="status"></div>
@@ -620,6 +621,28 @@ function summary() {
   const wcpm = (tEnd !== null && secs > 0) ? Math.round(Math.max(0, read - errors) / (secs / 60)) : null;
   return { passageWords: N, wordsRead: read, endAssumed: endIdx === null, errors, selfCorrections: sc, accuracy: Math.round(acc * 1000) / 10, scRate: sc ? '1:' + Math.round((errors + sc) / sc) : '–', seconds: secs === null ? null : Math.round(secs * 10) / 10, wcpm };
 }
+// Every word in the passage, in order, with its result. Insertions get their own rows.
+function wordTable() {
+  const last = endIdx === null ? N - 1 : endIdx, d = new Date();
+  const base = [d.toLocaleDateString('en-AU'), $('#student').value.trim(), 'Demo passage'];
+  const reached = i => { const e = progress.find(p => p.word > i || (p.word === i && (anns[i] || []).length)); return e ? e.t : ''; };
+  const head = ['Date', 'Student', 'Passage', 'Position', 'Word', 'Result', 'Error (1/0)', 'Marks', 'Said', 'Other guesses', 'Marked at (s)', 'Reached at (s)', ...TYPES.map(t => t + ' (1/0)')];
+  const out = [];
+  const insRows = g => (ins[g] || []).forEach(x => out.push([...base, 'before ' + (g + 1), '', 'Inserted', 1, 'Inserted', x.said || '', (x.alts || []).join(' / '), x.t ?? '', '',
+    ...TYPES.map(t => t === 'Inserted' ? 1 : 0)]));
+  for (let i = 0; i < N; i++) {
+    insRows(i);
+    const l = anns[i] || [], types = new Set(l.map(x => x.type));
+    const read = i <= last && over[i] !== 'nr', err = l.some(x => ERRORS.has(x.type));
+    const result = !read ? 'Not read' : err ? 'Error' : 'Correct';
+    const said = l.map(x => x.said).filter(Boolean).join(' / '), alts = l.flatMap(x => x.alts || []).join(' / ');
+    const marked = l.length ? Math.min(...l.map(x => x.t ?? Infinity)) : Infinity;
+    out.push([...base, i + 1, clean(WORDS[i]), result, read && err ? 1 : 0, [...types].join('; '), said, alts,
+      marked === Infinity ? '' : marked, read ? reached(i) : '', ...TYPES.map(t => types.has(t) ? 1 : 0)]);
+  }
+  insRows(N);
+  return { head, rows: out };
+}
 // One spreadsheet row: summary columns, then a count and a word list for each type of mark.
 function sheetColumns() {
   const s = summary(), r = rows(), d = new Date();
@@ -631,8 +654,16 @@ function sheetColumns() {
     ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Errors', s.errors], ['Accuracy %', s.accuracy],
     ['Self-corrections', s.selfCorrections], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? '']
   ];
+  const wt = wordTable().rows.filter(x => x[5] !== 'Inserted');
+  const correct = wt.filter(x => x[5] === 'Correct').map(x => x[4]), notRead = wt.filter(x => x[5] === 'Not read').map(x => x[4]);
+  cols.push(['Correct (count)', correct.length]);
   for (const t of TYPES) cols.push([t + ' (count)', r.filter(x => x.type === t).length]);
+  cols.push(['Not read (count)', notRead.length]);
+  cols.push(['Correct (words)', correct.join(', ')]);
   for (const t of TYPES) cols.push([t + ' (words)', r.filter(x => x.type === t).map(fmt).join(', ')]);
+  cols.push(['Not read (words)', notRead.join(', ')]);
+  cols.push(['Word by word', wordTable().rows.map(x => x[5] === 'Inserted' ? '+' + (x[8] || '?')
+    : x[4] + (x[5] === 'Correct' && !x[7] ? ' ✓' : x[5] === 'Not read' ? ' –' : ' [' + x[7] + (x[8] ? ': ' + x[8] : '') + ']')).join(' ')]);
   return cols;
 }
 function renderData() {
@@ -651,7 +682,8 @@ function renderData() {
   $('#json').textContent = JSON.stringify({ student: $('#student').value.trim(), passage: TEXT, summary: s,
     lastWordRead: endIdx === null ? null : { index: endIdx, word: clean(WORDS[endIdx]) },
     notRead: Object.keys(over).filter(i => over[i] === 'nr').map(i => clean(WORDS[i])),
-    progress, columns: Object.fromEntries(sheetColumns()), marks: r.map(x => ({
+    progress, columns: Object.fromEntries(sheetColumns()),
+    words: (t => t.rows.map(r => Object.fromEntries(t.head.map((h, k) => [h, r[k]]))))(wordTable()), marks: r.map(x => ({
     type: x.type, word: x.type === 'Inserted' ? undefined : x.word, wordIndex: x.type === 'Inserted' ? undefined : x.idx,
     insertedBefore: x.type === 'Inserted' ? (x.idx < N ? clean(WORDS[x.idx]) : '(end)') : undefined,
     said: x.ref.said || null, otherGuesses: x.ref.alts && x.ref.alts.length ? x.ref.alts : undefined, how: x.ref.how, time: x.ref.t ?? null, inkKept: x.ref.inkId ? true : undefined
@@ -689,6 +721,10 @@ async function copy(text, label) {
 }
 $('#btnCopyRow').onclick = () => copy(sheetColumns().map(c => String(c[1]).replace(/[\t\n]/g, ' ')).join('\t'), 'Spreadsheet row (' + sheetColumns().length + ' columns)');
 $('#btnCopyHead').onclick = () => copy(sheetColumns().map(c => c[0]).join('\t'), 'Column headers');
+$('#btnCopyWords').onclick = () => {
+  const { head, rows } = wordTable(), cell = v => String(v).replace(/[\t\n]/g, ' ');
+  copy([head, ...rows].map(r => r.map(cell).join('\t')).join('\n'), `Word-by-word table (headers + ${rows.length} rows)`);
+};
 $('#btnCopyJson').onclick = () => copy($('#json').textContent, 'All data');
 
 /* ---------- stroke key: the word "word" with each stroke and its meaning at the arrow tip ---------- */
