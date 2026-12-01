@@ -53,7 +53,7 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var
 .tick.ok{color:#1a7f37;opacity:1}
 .tick.nr{color:var(--muted);opacity:.6}
 .w.nrd .wt{opacity:.45}
-.endbar-lab{position:absolute;font:700 11px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--ink);border-radius:6px;padding:0 5px;pointer-events:none;z-index:6;white-space:nowrap}
+.endbar-lab{position:absolute;display:flex;align-items:center;gap:6px;font:700 12px/1 system-ui,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:5px 4px 5px 7px;pointer-events:none;z-index:6;white-space:nowrap}
 .prompt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:6px 0;border-radius:12px;background:var(--accent-bg);font-size:14.5px}
 input.stu{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:170px;min-height:44px}
 .wt{line-height:1.25;padding:0 2px;border-radius:5px;position:relative}
@@ -86,6 +86,11 @@ td.note{white-space:nowrap}
 td input{width:100%;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink)}
 .pill{display:inline-block;font-weight:700;font-size:12.5px;padding:1px 8px;border-radius:8px;border:1px solid var(--c);color:var(--c);white-space:nowrap}
 .empty{color:var(--muted);font-size:14px;padding:8px 0}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.legend figure{margin:0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:2px 4px}
+.legend svg{display:block;width:100%;height:auto}
+.legend .lw{font:22px Georgia,'Times New Roman',serif;fill:var(--ink)}
+.legend .lt{font:700 13px system-ui,sans-serif}
 .compass{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .compass label{display:flex;flex-direction:column;gap:2px;font-size:13px;font-weight:700;color:var(--muted);text-align:center}
 .compass select{font:inherit;font-size:13px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -108,7 +113,7 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
     <div class="how"><strong>Long-press a gap</strong>Hold the pen between two words to insert a word there, then write it above the blue ‸.</div>
     <div class="how"><strong>Tap a label</strong>A × appears at its end. Tap the × to remove just that mark.</div>
     <div class="how"><strong>Ticks fill themselves in</strong>Every word starts with a faint tick. When you mark a word, the words before it turn <span class="tk">✓ green</span>. Tap a tick to switch it to "not read".</div>
-    <div class="how"><strong>Draw a tall line in a gap</strong>…to show where the child stopped reading. Words after it aren't counted. Tap the line to remove it.</div>
+    <div class="how"><strong>Draw a tall line in a gap</strong>…to show where the child stopped reading. Words after it aren't counted. Added by mistake? Tap the line or its × to remove it (or Undo).</div>
   </div>
 
   <div class="grid">
@@ -122,6 +127,7 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
         <label class="tg"><input type="checkbox" id="penOnly"> Pen only (finger scrolls)</label>
         <span class="chip"><span class="dot" id="dHR"></span><span id="sHR">Handwriting reader: checking…</span></span>
       </div>
+      <div class="legend" id="legend" aria-label="What each stroke does"></div>
       <div class="stage" id="stage">
         <p class="passage" id="passage"></p>
         <canvas id="cv" aria-label="Pen area over the passage"></canvas>
@@ -324,7 +330,8 @@ function handleStroke(s) {
       selAnn = h.id; say('Tap the × to remove that mark.'); render(); return;
     }
     if (selAnn !== null) { selAnn = null; render(); }
-    if (endIdx !== null) { const eb = endBarBox(); if (eb && inBox(a, eb, 6)) { snapshot(); endIdx = null; say('Removed the end-of-reading line.'); render(); return; } }
+    if (endIdx !== null) { const eb = endBarBox(); const lab = stage.querySelector('.endbar-lab'), lb = lab && rel(lab.getBoundingClientRect());
+      if (eb && (inBox(a, eb, 6) || (lb && inBox(a, lb, 4)))) { snapshot(); endIdx = null; say('Removed the end-of-reading line.'); render(); return; } }
     const tk = hitTick(a);
     if (tk !== null) {
       snapshot();
@@ -588,7 +595,7 @@ function draw() {
     if (eb) {
       ctx.strokeStyle = colour('--ink'); ctx.lineWidth = 5; ctx.globalAlpha = .85;
       line([{ x: eb.x + 4, y: eb.y }, { x: eb.x + 4, y: eb.y + eb.h }]); ctx.globalAlpha = 1;
-      const l = document.createElement('span'); l.className = 'endbar-lab'; l.textContent = 'stopped';
+      const l = document.createElement('span'); l.className = 'endbar-lab'; l.innerHTML = 'stopped <span class="annx" aria-hidden="true">×</span>'; l.setAttribute('aria-label', 'Stopped here. Tap to remove');
       l.style.left = (eb.x + 10) + 'px'; l.style.top = (eb.y - 2) + 'px'; stage.appendChild(l);
     }
   }
@@ -684,6 +691,31 @@ $('#btnCopyRow').onclick = () => copy(sheetColumns().map(c => String(c[1]).repla
 $('#btnCopyHead').onclick = () => copy(sheetColumns().map(c => c[0]).join('\t'), 'Column headers');
 $('#btnCopyJson').onclick = () => copy($('#json').textContent, 'All data');
 
+/* ---------- stroke key: the word "word" with each stroke and its meaning at the arrow tip ---------- */
+function renderLegend() {
+  const W = 240, H = 124, cx = 120, cy = 66;
+  const fig = (inner, label) => `<figure><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${inner}</svg></figure>`;
+  const cards = ['→', '←', '↗', '↘', '↑', '↓', '↖', '↙'].map(d => {
+    const t = dirMap[d], c = `var(${VAR[t]})`;
+    const [vx, vy] = DVEC[d], n = Math.hypot(vx, vy), ux = vx / n, uy = vy / n;
+    const cx = 120 - ux * 42;                          // shift the word away from the tip so the label fits
+    const L = vy === 0 ? 36 : 30;                       // half-length of the stroke
+    const x1 = cx - ux * L, y1 = cy - 7 - uy * L, x2 = cx + ux * L, y2 = cy - 7 + uy * L;
+    const hx = -ux * 10, hy = -uy * 10, px = -uy * 6, py = ux * 6;   // arrowhead
+    const head = `M${x2 + hx + px} ${y2 + hy + py}L${x2} ${y2}L${x2 + hx - px} ${y2 + hy - py}`;
+    const tx = x2 + ux * 8, ty = y2 + uy * 8 + (uy > 0 ? 10 : uy < 0 ? -2 : 4.5);
+    const anchor = ux > 0.1 ? 'start' : ux < -0.1 ? 'end' : 'middle';
+    return fig(`<text class="lw" x="${cx}" y="${cy}" text-anchor="middle">word</text>
+      <g style="stroke:${c}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M${x1} ${y1}L${x2} ${y2}"/><path d="${head}"/></g>
+      <text class="lt" x="${tx}" y="${ty}" text-anchor="${anchor}" style="fill:${c}">${esc(t)}</text>`, `Stroke ${d} through a word: ${t}`);
+  });
+  cards.push(fig(`<text class="lw" x="${cx - 8}" y="${cy}" text-anchor="end">word</text><text class="lw" x="${cx + 8}" y="${cy}" text-anchor="start">word</text>
+    <g style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round" fill="none"><path d="M${cx} ${cy + 22}L${cx} ${cy - 40}"/><path d="M${cx - 6} ${cy - 30}L${cx} ${cy - 40}L${cx + 6} ${cy - 30}"/></g>
+    <text class="lt" x="${cx}" y="${cy - 46}" text-anchor="middle" style="fill:var(--ink)">Stopped here</text>`, 'Tall line in a gap: where the child stopped'));
+  $('#legend').innerHTML = cards.join('');
+}
+renderLegend();
+
 /* ---------- stroke direction settings ---------- */
 const POS = ['↖', '↑', '↗', '←', null, '→', '↙', '↓', '↘'];
 $('#compass').innerHTML = POS.map(d => d === null ? '<div class="mid">stroke<br>through<br>the word</div>' :
@@ -692,6 +724,7 @@ $('#compass').addEventListener('change', e => {
   const s = e.target.closest('select'); if (!s) return;
   dirMap[s.dataset.d] = s.value;
   try { localStorage.setItem('rrt-stroke-map', JSON.stringify(dirMap)); } catch { }
+  renderLegend();
 });
 new ResizeObserver(() => draw()).observe(stage);
 window.__demo = { get anns() { return anns; }, get ins() { return ins; }, summary, tokens, gapAt };
