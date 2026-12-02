@@ -152,6 +152,20 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
 .sess table td .btn{padding:4px 8px;min-height:32px;font-size:13px}
 #tableWrap td.tm{cursor:pointer;text-decoration:underline dotted}
 #sheetPrint{display:none}
+.stuRow{display:flex;gap:6px;align-items:stretch}
+.stuRow .btn{min-height:46px;text-transform:none;letter-spacing:0;font-size:14px}
+dialog{border:1px solid var(--line);border-radius:18px;padding:18px 20px;max-width:min(680px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,15,30,.45)}
+dialog h2{margin:0 0 6px}
+.fl{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px;margin:10px 0}
+.fl input,.fl textarea{font:inherit;font-weight:400;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.fl .note{font-weight:400}
+.ftree{max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.ftree details{margin:2px 0}
+.ftree summary{cursor:pointer;font-weight:700;padding:4px 0}
+.ftree .f{display:flex;align-items:center;gap:8px;padding:3px 0 3px 14px;font-size:13.5px}
+.ftree .f span{flex:1;overflow-wrap:anywhere}
+.ftree .f .btn{min-height:30px;padding:2px 10px;font-size:12.5px}
 .titlebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:6px}
 .titlebar h1{margin:0}
 .folder{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;padding:4px 4px 4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
@@ -214,6 +228,7 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
   <div class="titlebar"><h1>Reading check</h1>
     <span class="folder" id="folderBox" data-state="none">
       <span class="fdot" aria-hidden="true"></span><span id="folderText">Not saving to a folder</span>
+      <button class="btn" id="btnOpenFolder" hidden>Open folder</button>
       <button class="btn" id="btnFolder">📁 Connect folder</button>
     </span></div>
   <div class="folderMsg" id="folderMsg" role="status"></div>
@@ -221,7 +236,7 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
 
     <div class="card">
       <div class="setup">
-        <label>Student<select id="student"></select></label>
+        <label>Student<span class="stuRow"><select id="student"></select><button class="btn" id="btnStudents" title="Add or manage students">＋ Students</button></span></label>
         <label>Passage<select id="passageSel"></select></label>
         <label>Term<select id="termSel" class="sm" required><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
         <label>Week<select id="weekSel" class="sm" required><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label>
@@ -332,6 +347,27 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
   </div>
 </div>
 <div id="sheetPrint"></div>
+<dialog id="dlgStudents" aria-labelledby="dsT">
+  <h2 id="dsT">Students</h2>
+  <p class="note" id="dsInfo"></p>
+  <div id="dsAdd">
+    <label class="fl">Class <input id="newClass" list="classList" placeholder="e.g. 2B" autocomplete="off"></label>
+    <datalist id="classList"></datalist>
+    <label class="fl">Names <span class="note">one per line, e.g. “Ava Thompson” or “Thompson, Ava”, or paste First name and Surname columns from a spreadsheet</span>
+      <textarea id="newNames" rows="8" placeholder="Ava Thompson&#10;Lucas Nguyen&#10;Mia Patel"></textarea></label>
+    <div class="note" id="namesPreview"></div>
+    <div class="bar"><button class="btn pri" id="btnAddStudents" disabled>Add students</button><button class="btn" id="btnSampleStudents">Add the sample students (to try it out)</button></div>
+  </div>
+  <p class="note">The list lives in <b>Students.csv</b> in your folder. Edit it in Excel or Google Sheets at any time: fix a name, change a class, or put <b>N</b> under Active for a student who has left (their folder and readings are kept). Then press Reload.</p>
+  <div class="bar"><button class="btn" id="btnReloadStudents">Reload from Students.csv</button><span style="flex:1"></span><button class="btn" id="btnCloseStudents">Close</button></div>
+</dialog>
+<dialog id="dlgFolder" aria-labelledby="dfT">
+  <h2 id="dfT">Folder</h2>
+  <p class="note">Browsers can’t open File Explorer, so here is what’s in your folder. It’s the same folder you see in OneDrive.</p>
+  <div id="dfBody"></div>
+  <audio id="dfPlayer" controls hidden style="width:100%;margin-top:8px"></audio>
+  <div class="bar"><span style="flex:1"></span><button class="btn" id="btnCloseFolder">Close</button></div>
+</dialog>
 <script src="../vendor/lame.min.js"></script>
 <script>
 {
@@ -1082,6 +1118,7 @@ $('#btnMic').onclick = async () => {
 (async () => { try { const q = await navigator.permissions.query({ name: 'microphone' }); if (q.state === 'granted') await ensureMic(); } catch { } })();
 
 async function startReading() {
+  if (!$('#student').value) { say('Add your students first (＋ Students).'); openStudents(); return; }
   if (!$('#termSel').value || !$('#weekSel').value) {
     say('Choose the term and week first.'); ($('#termSel').value ? $('#weekSel') : $('#termSel')).focus(); return;
   }
@@ -1172,7 +1209,17 @@ new ResizeObserver(fitReader).observe($('.main'));
 $('#btnAll').onclick = () => { snapshot(); endIdx = N - 1; $('#endPrompt').hidden = true; say('Counted the whole passage as read.'); render(); };
 
 /* ---------- students and passages ---------- */
-$('#student').innerHTML = CLASSES.map(c => `<optgroup label="${esc(c.name)}">${c.students.map(n => `<option data-class="${esc(c.name)}">${esc(n)}</option>`).join('')}</optgroup>`).join('');
+let roster = CLASSES.flatMap(c => c.students.map(n => ({ name: n, cls: c.name }))), rosterSample = true;
+function renderStudents() {
+  const sel = $('#student'), keep = sel.value, by = {};
+  for (const st of roster) (by[st.cls || 'No class'] = by[st.cls || 'No class'] || []).push(st);
+  sel.innerHTML = roster.length
+    ? Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}${rosterSample ? ' (sample)' : ''}">${by[c].map(st => `<option data-class="${esc(st.cls)}">${esc(st.name)}</option>`).join('')}</optgroup>`).join('')
+    : '<option value="">No students yet: press ＋ Students</option>';
+  if (keep && roster.some(st => st.name === keep)) sel.value = keep;
+  try { renderData(); } catch { }   // not ready yet on first load
+}
+renderStudents();
 $('#passageSel').innerHTML = PASSAGES.map((p, k) => `<option value="${k}">${esc(p.title)} · ${esc(p.level)} · ${p.text.split(' ').length} words</option>`).join('');
 function className() { const o = $('#student').selectedOptions[0]; return o ? o.dataset.class : ''; }
 $('#student').addEventListener('change', () => renderData());
@@ -1321,7 +1368,7 @@ const idbGet = k => idbDo('readonly', st => st.get(k)), idbSet = (k, v) => idbDo
 async function writeFile(dir, name, data) { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(data); await w.close(); }
 async function readText(dir, name) { try { return await (await (await dir.getFileHandle(name)).getFile()).text(); } catch (e) { if (e.name === 'NotFoundError') return null; throw e; } }
 async function exists(dir, name) { try { await dir.getFileHandle(name); return true; } catch { return false; } }
-function setFolder(state, text) { $('#folderBox').dataset.state = state; $('#folderText').textContent = text; $('#btnFolder').textContent = state === 'ok' ? 'Change' : state === 'wait' ? 'Reconnect' : '📁 Connect folder'; }
+function setFolder(state, text) { $('#folderBox').dataset.state = state; $('#folderText').textContent = text; $('#btnOpenFolder').hidden = state !== 'ok'; $('#btnFolder').textContent = state === 'ok' ? 'Change' : state === 'wait' ? 'Reconnect' : '📁 Connect folder'; }
 function folderMsg(html) { $('#folderMsg').innerHTML = html; }
 function ask(html, yes, no) {
   return new Promise(done => {
@@ -1349,17 +1396,20 @@ async function useFolder(h, fresh) {
   }
   root = h;
   if (!ours) await setUp(h);
+  await loadStudents(!fresh);
   try { await idbSet('root', h); } catch { }
   setFolder('ok', `Saving to “${h.name}”`);
-  folderMsg(fresh ? (ours ? `✓ Connected to the existing reading checks in “${esc(h.name)}”.` : `✓ Set up “${esc(h.name)}” for reading checks. Each reading will save itself when you press Finish.`) : '');
+  folderMsg(fresh ? (ours ? `✓ Connected to the existing reading checks in “${esc(h.name)}”.` : `✓ Set up “${esc(h.name)}” for reading checks. Next, add your students (＋ Students).`) : '');
   if (fresh) setTimeout(() => { if (/^✓/.test($('#folderMsg').textContent)) folderMsg(''); }, 6000);
 }
 async function setUp(h) {
   await writeFile(h, MARKER, JSON.stringify({ app: 'Running Record Tracker · Reading check', version: 1, created: new Date().toISOString() }, null, 2));
   await h.getDirectoryHandle(STUDENTS, { create: true });
+  if (!(await exists(h, STU_FILE))) await writeFile(h, STU_FILE, csvFile([STU_HEAD]));
   await writeFile(h, 'READ ME.txt', [
     'Reading checks', '==============', '',
     'Made by the Reading check page (Running Record Tracker). Everything stays in this folder.', '',
+    'Students.csv   the student list (First name, Surname, Class, Active Y/N). Edit it in Excel or Google Sheets.', '',
     'Students/<name>/', '  <name> - readings.csv          one row per reading. You can edit this in Excel or Google Sheets.',
     '  <name> - <date> (T<term> W<week>) - <passage>.mp3           the recording',
     '  <name> - <date> (T<term> W<week>) - <passage> - sheet.html  the marked sheet (open in a browser; print to PDF)',
@@ -1386,6 +1436,106 @@ $('#btnFolder').onclick = async () => {
 };
 restoreFolder();
 window.__useFolder = h => useFolder(h, true);   // for testing
+
+/* ---------- the student list: Students.csv in the folder ---------- */
+const STU_FILE = 'Students.csv', STU_HEAD = ['First name', 'Surname', 'Class', 'Active (Y/N)'];
+async function readRoster() {
+  const rows = parseCsv(await readText(root, STU_FILE) || '');
+  if (!rows.length) return [];
+  const h = rows[0].map(x => x.trim().toLowerCase()), col = k => h.findIndex(x => x.startsWith(k));
+  const f = col('first'), l = col('surname') >= 0 ? col('surname') : col('last'), c = col('class'), a = col('active');
+  return rows.slice(1).map(x => ({ first: (x[f] || '').trim(), last: (x[l] || '').trim(), cls: (x[c] || '').trim(), active: !/^n/i.test((x[a] || '').trim()) }))
+    .filter(x => x.first || x.last).map(x => ({ ...x, name: safeName(`${x.first} ${x.last}`) }));
+}
+async function loadStudents(quiet) {
+  if (!root) return;
+  if (!(await exists(root, STU_FILE))) await writeFile(root, STU_FILE, csvFile([STU_HEAD]));
+  let all; try { all = await readRoster(); } catch (e) { folderMsg('Couldn’t read Students.csv. Is it open in Excel? Close it and press Reload.'); return; }
+  const act = all.filter(x => x.active), seen = {}, dup = new Set();
+  for (const x of act) { const k = x.name.toLowerCase(); if (seen[k]) dup.add(x.name); seen[k] = 1; }
+  roster = act.filter(x => !dup.has(x.name)); rosterSample = false; renderStudents();
+  // a folder for every current student, ready for their recordings
+  const sd = await root.getDirectoryHandle(STUDENTS, { create: true });
+  for (const x of roster) await sd.getDirectoryHandle(x.name, { create: true });
+  if (dup.size) folderMsg(`Two students share the name ${[...dup].map(esc).join(', ')}. Make the names different in Students.csv (e.g. add a middle initial), then press Reload in ＋ Students. They’re left out of the list until then.`);
+  else if (!roster.length && !quiet) folderMsg('No students yet. <button class="linkbtn" onclick="openStudents()">Add your students</button> to get started.');
+  $('#dsInfo').textContent = `${roster.length} current student${roster.length === 1 ? '' : 's'}${all.length > act.length ? `, ${all.length - act.length} marked as left` : ''}, in ${new Set(roster.map(x => x.cls)).size} class${new Set(roster.map(x => x.cls)).size === 1 ? '' : 'es'}.`;
+}
+// "Ava Thompson", "Thompson, Ava", or First ⇥ Surname pasted from a spreadsheet
+function parseNames(text) {
+  return text.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(x => {
+    let first, last;
+    if (x.includes('\t')) { const c = x.split('\t').map(y => y.trim()); [first, last] = c; }
+    else if (x.includes(',')) { const c = x.split(',').map(y => y.trim()); [last, first] = c; }
+    else { const w = x.split(/\s+/); last = w.length > 1 ? w.pop() : ''; first = w.join(' '); }
+    return { first: first || '', last: last || '' };
+  }).filter(x => x.first && !/^(first|given)/i.test(x.first));
+}
+function openStudents() {
+  $('#dsAdd').hidden = !root;
+  if (!root) $('#dsInfo').innerHTML = 'Connect a folder first (📁 Connect folder at the top). Until then the list holds made-up sample students.';
+  $('#classList').innerHTML = [...new Set(roster.map(x => x.cls))].map(c => `<option value="${esc(c)}">`).join('');
+  $('#dlgStudents').showModal();
+}
+window.openStudents = openStudents;
+$('#btnStudents').onclick = openStudents;
+$('#btnCloseStudents').onclick = () => $('#dlgStudents').close();
+$('#newNames').addEventListener('input', () => {
+  const n = parseNames($('#newNames').value);
+  $('#namesPreview').textContent = n.length ? `${n.length} student${n.length === 1 ? '' : 's'}: ${n.slice(0, 6).map(x => `${x.first} ${x.last}`.trim()).join(', ')}${n.length > 6 ? '…' : ''}` : '';
+  $('#btnAddStudents').disabled = !n.length;
+});
+async function addStudents(list, cls) {
+  const rows = parseCsv(await readText(root, STU_FILE) || ''); const out = rows.length ? rows : [STU_HEAD];
+  const have = new Set((await readRoster()).map(x => x.name.toLowerCase())); let added = 0;
+  for (const x of list) { const nm = safeName(`${x.first} ${x.last}`); if (have.has(nm.toLowerCase())) continue; have.add(nm.toLowerCase()); out.push([x.first, x.last, x.cls || cls, 'Y']); added++; }
+  await writeFile(root, STU_FILE, csvFile(out));
+  await loadStudents(true);
+  return added;
+}
+$('#btnAddStudents').onclick = async () => {
+  const cls = $('#newClass').value.trim();
+  if (!cls) { $('#newClass').focus(); $('#namesPreview').textContent = 'Type the class first.'; return; }
+  try {
+    const n = await addStudents(parseNames($('#newNames').value), cls);
+    $('#newNames').value = ''; $('#btnAddStudents').disabled = true; $('#namesPreview').textContent = `✓ Added ${n} student${n === 1 ? '' : 's'} to ${cls}, each with their own folder.`;
+  } catch (e) { $('#namesPreview').textContent = 'Couldn’t add them. Is Students.csv open in Excel? Close it and try again.'; }
+};
+$('#btnSampleStudents').onclick = async () => {
+  try { const n = await addStudents(CLASSES.flatMap(c => c.students.map(nm => { const w = nm.split(' '); return { first: w[0], last: w.slice(1).join(' '), cls: c.name }; })), ''); $('#namesPreview').textContent = `✓ Added ${n} sample students.`; }
+  catch { $('#namesPreview').textContent = 'Couldn’t add them. Is Students.csv open in Excel?'; }
+};
+$('#btnReloadStudents').onclick = async () => { await loadStudents(); $('#namesPreview').textContent = '✓ Reloaded.'; };
+addEventListener('focus', () => { if (root && (t0 === null || tEnd !== null)) loadStudents(true); });   // picks up edits made in Excel
+
+/* ---------- Open folder: what's in it, with open and play buttons ---------- */
+async function openFolder() {
+  if (!root) return;
+  const kids = []; let sd = null; try { sd = await root.getDirectoryHandle(STUDENTS); } catch { }
+  if (sd) for await (const [n, e] of sd.entries()) if (e.kind === 'directory') {
+    const files = []; for await (const [fn, fe] of e.entries()) if (fe.kind === 'file') files.push(fn);
+    kids.push({ n, files: files.sort() });
+  }
+  kids.sort((a, b) => a.n.localeCompare(b.n));
+  const top = []; for await (const [n, e] of root.entries()) if (e.kind === 'file' && n !== MARKER) top.push(n);
+  const btn = (path, fn) => /\.(mp3|webm|m4a)$/i.test(fn) ? `<button class="btn" data-play="${esc(path)}">▶ Play</button>`
+    : /\.html$/i.test(fn) ? `<button class="btn" data-open="${esc(path)}">Open</button>` : `<button class="btn" data-copy="${esc(path)}">⬇ Copy</button>`;
+  $('#dfT').textContent = `Folder: ${root.name}`;
+  $('#dfBody').innerHTML = `<div class="ftree">${top.sort().map(f => `<div class="f"><span>${esc(f)}</span>${btn(f, f)}</div>`).join('')}
+    <details open><summary>Students (${kids.length})</summary>${kids.map(k => `<details><summary>${esc(k.n)} <span class="note">(${k.files.filter(f => /\.(mp3|webm|m4a)$/i.test(f)).length} recordings)</span></summary>
+      ${k.files.length ? k.files.map(f => `<div class="f"><span>${esc(f)}</span>${btn(STUDENTS + '/' + k.n + '/' + f, f)}</div>`).join('') : '<div class="f note">Nothing yet</div>'}</details>`).join('')}</details></div>`;
+  $('#dfPlayer').hidden = true; $('#dlgFolder').showModal();
+}
+async function fileAt(path) { const parts = path.split('/'); let d = root; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x); return (await d.getFileHandle(parts.at(-1))).getFile(); }
+$('#dfBody').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const path = b.dataset.play || b.dataset.open || b.dataset.copy, f = await fileAt(path);
+  if (b.dataset.play) { const pl = $('#dfPlayer'); pl.hidden = false; pl.src = URL.createObjectURL(f); pl.play(); }
+  else if (b.dataset.open) window.open(URL.createObjectURL(new Blob([await f.text()], { type: 'text/html' })), '_blank');
+  else download(f, f.name);
+});
+$('#btnOpenFolder').onclick = openFolder;
+$('#btnCloseFolder').onclick = () => { $('#dfPlayer').pause(); $('#dlgFolder').close(); };
 
 // CSV with a byte-order mark so Excel reads names and dates correctly
 const csvFile = rows => '\ufeff' + csv(rows);
