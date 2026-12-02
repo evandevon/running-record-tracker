@@ -44,7 +44,7 @@ function sheetColumns() {
     ['Date', d.toLocaleDateString('en-AU')], ['Year', d.getFullYear()], ['Term', termOf()], ['Week', weekOf()],
     ['Student', curStudent()], ['Class', className()],
     ['Passage', P.title], ['Level', P.level], ['Passage words', s.passageWords],
-    ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Errors', s.errors], ['Self-corrections', s.selfCorrections],
+    ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Stopping point', endIdx === null ? 'Not marked (whole passage counted)' : endIdx >= N - 1 ? 'Read to the end' : `Stopped after word ${endIdx + 1}`], ['Errors', s.errors], ['Self-corrections', s.selfCorrections],
     ['Accuracy %', s.accuracy], ['Band', band(s.accuracy)], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? ''],
     ['Expression (1-4)', rating ?? ''], ['Note', $('#note').value.trim()]
   ];

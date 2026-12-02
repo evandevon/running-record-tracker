@@ -28,9 +28,7 @@ $('#btnMic').onclick = async () => {
 
 async function startReading() {
   if (!$('#student').value) { say('Add your students first (＋ Students).'); openStudents(); return; }
-  if (!$('#termSel').value || !$('#weekSel').value) {
-    say('Choose the term and week first.'); ($('#termSel').value ? $('#weekSel') : $('#termSel')).focus(); return;
-  }
+  if (!termConfirmed()) { openTermCheck(); return; }
   const b = $('#btnTime'); b.disabled = true; b.removeAttribute('title');
   try {
     await ensureMic();
@@ -44,7 +42,7 @@ async function startReading() {
     setMic('off', 'Not recording', 'No microphone: timing and marks only');
     say('No microphone, so this reading is timed and marked but not recorded.');
   }
-  t0 = performance.now(); tEnd = null; pausedAt = null; pausedTotal = 0; progress = [{ word: frontier(), t: 0 }];
+  t0 = performance.now(); tEnd = null; pausedAt = null; pausedTotal = 0; beeped = false; progress = [{ word: frontier(), t: 0 }];
   $('#endPrompt').hidden = true;
   b.disabled = false; b.textContent = '❚❚ Pause'; b.className = 'btn big'; $('#btnFinish').hidden = false;
   $('#student').disabled = $('#passageSel').disabled = $('#termSel').disabled = $('#weekSel').disabled = true;
@@ -103,16 +101,22 @@ function finishReading() {
     res = { id: 'R' + Date.now().toString(36).toUpperCase(), student: $('#student').value, className: className(), passage: P, when: new Date(), term: $('#termSel').value, week: $('#weekSel').value };
     session.push(res); syncRes(); renderSession();
     $('#savedMsg').className = root ? 'saved' : 'saved err'; $('#savedMsg').textContent = root ? 'Saving…' : 'Not saved: no folder is connected. Use Listen and downloads below, or connect a folder at the top.';
-    if (root) saveReading(res, { show: true });
     $('#student').disabled = $('#passageSel').disabled = $('#termSel').disabled = $('#weekSel').disabled = false;
-    renderStudents(); $('#btnShowRes').hidden = false;
-    say('Finished.'); renderData(); openResult();
+    renderStudents(); renderData();
+    if (endIdx === null) {      // the stopping point is needed before the result: save quietly now (keeps the audio safe), then ask
+      res.awaitEnd = true; if (root) saveReading(res);
+      $('#endPrompt').hidden = false; $('#endPrompt').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      say(`Finished. Now show where ${res.student.split(' ')[0]} stopped.`); updateStatus();
+    } else {
+      if (root) saveReading(res, { show: true });
+      $('#btnShowRes').hidden = false; say('Finished.'); openResult();
+    }
   };
   if (rec && rec.state !== 'inactive') { rec.onstop = done; rec.stop(); } else done();
 }
 $('#btnTime').onclick = () => { if (t0 === null) startReading(); else if (tEnd === null) (pausedAt === null ? pauseReading() : resumeReading()); };
 $('#btnFinish').onclick = () => { if (t0 !== null && tEnd === null) finishReading(); };
-$('#btnAll').onclick = () => { snapshot(); endIdx = N - 1; $('#endPrompt').hidden = true; say('Counted the whole passage as read.'); render(); };
+$('#btnAll').onclick = () => { snapshot(); endIdx = N - 1; $('#endPrompt').hidden = true; say('Counted the whole passage as read.'); render(); endResolved(); };
 
 /* ---------- students and passages ---------- */
 // students with a finished reading in this session (session lives in results.js, loaded later)
@@ -140,7 +144,7 @@ function className() { if (res) return res.className; const o = $('#student').se
 const curStudent = () => res ? res.student : $('#student').value.trim();
 // choosing another student or passage after Finish moves straight on (the finished reading is already saved)
 $('#student').addEventListener('change', () => { if (tEnd !== null) goNext($('#student').value); else renderData(); });
-$('#passageSel').addEventListener('change', () => { if (tEnd !== null) leaveResult(); P = PASSAGES[+$('#passageSel').value]; resetReading(); });
+$('#passageSel').addEventListener('change', () => { if (res && res.awaitEnd) { $('#passageSel').value = PASSAGES.indexOf(P); needEnd(); return; } if (tEnd !== null) leaveResult(); P = PASSAGES[+$('#passageSel').value]; resetReading(); });
 function resetReading() {
   TEXT = P.text; WORDS = TEXT.split(' '); N = WORDS.length;
   anns = {}; ins = {}; inks = []; over = {}; endIdx = null; progress = []; undoStack = []; pending = null; selAnn = null; closeRing();

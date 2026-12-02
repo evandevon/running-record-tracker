@@ -30,7 +30,7 @@ function id3Tag(t) {
   const body = cat(frames), n = body.length;
   return cat([Uint8Array.of(0x49, 0x44, 0x33, 3, 0, 0, n >>> 21 & 127, n >>> 14 & 127, n >>> 7 & 127, n & 127), body]);
 }
-function tick() { const s = elapsed() || 0; $('#clock').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
+function tick() { const s = elapsed() || 0; oneMinute(s); $('#clock').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 async function copy(text, label, where = '#copyMsg') {
   try { await navigator.clipboard.writeText(text); $(where).textContent = '✓ ' + label + ' copied.'; }
   catch { $(where).textContent = 'Copying is blocked here. Use the Data (CSV) download instead.'; }

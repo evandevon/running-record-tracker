@@ -67,6 +67,7 @@ $('#dlWords').onclick = () => { syncRes(); download(new Blob([wordsCsv(res)], { 
 // save the finished reading straight away (it is also saved as you go) before moving on
 function leaveResult() { if (!res) return; syncRes(); renderSession(); if (root) { clearTimeout(saveTimer); saveReading(res); } }
 function goNext(name) {
+  if (res && res.awaitEnd) { $('#student').value = res.student; needEnd(); return; }
   leaveResult();
   if (name) $('#student').value = name;
   resetReading(); $('#stage').scrollIntoView({ block: 'start', behavior: 'smooth' });
