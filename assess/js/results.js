@@ -31,7 +31,7 @@ function sheetHtml() {
   const when = res ? res.when : new Date();
   return `<div class="sheet" data-w="${Math.round(sr.width)}">
     <h1>Reading record</h1>
-    <div class="hd"><span>Student: <b>${esc($('#student').value)}</b></span><span>Class: <b>${esc(className())}</b></span><span>Date: <b>${when.toLocaleDateString('en-AU')} · Term ${esc(termOf())} Week ${esc(weekOf())}</b></span><span>Time: <b>${when.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}</b></span>
+    <div class="hd"><span>Student: <b>${esc(curStudent())}</b></span><span>Class: <b>${esc(className())}</b></span><span>Date: <b>${when.toLocaleDateString('en-AU')} · Term ${esc(termOf())} Week ${esc(weekOf())}</b></span><span>Time: <b>${when.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}</b></span>
       <span>Passage: <b>${esc(P.title)}</b></span><span>Level: <b>${esc(P.level)}</b></span><span>Words: <b>${N}</b></span><span>Reading time: <b>${s.seconds == null ? '–' : s.seconds + ' s'}</b></span></div>
     <div class="sc"><div>Words read<b>${s.wordsRead}/${N}${s.endAssumed ? '' : ''}</b></div><div>Errors<b>${s.errors}</b></div><div>Self-corrections<b>${s.selfCorrections}</b></div><div>Accuracy<b>${s.accuracy}% · ${band(s.accuracy)}</b></div><div>SC rate<b>${s.scRate}</b></div><div>WCPM<b>${s.wcpm ?? '–'}</b></div></div>
     <div class="stage sheet-stage" style="width:${Math.round(sr.width)}px;min-height:${Math.round(sr.height)}px">${pas.outerHTML}<img alt="" src="${cv.toDataURL('image/png')}" style="width:${Math.round(sr.width)}px;height:${Math.round(sr.height)}px">${labs}</div>
@@ -64,12 +64,55 @@ $('#dlAudio').onclick = e => { syncRes(); audioFile(res, e.currentTarget); };
 $('#dlSheet').onclick = () => { syncRes(); printSheet(res); };
 $('#dlData').onclick = () => { syncRes(); download(new Blob([dataCsv([res])], { type: 'text/csv' }), baseName(res) + ' - data.csv'); };
 $('#dlWords').onclick = () => { syncRes(); download(new Blob([wordsCsv(res)], { type: 'text/csv' }), baseName(res) + ' - words.csv'); };
-$('#btnNext').onclick = () => {
-  syncRes(); renderSession();
-  if (root && res) { clearTimeout(saveTimer); saveReading(res); }
-  const sel = $('#student'); if (sel.selectedIndex < sel.options.length - 1) sel.selectedIndex++;
+// save the finished reading straight away (it is also saved as you go) before moving on
+function leaveResult() { if (!res) return; syncRes(); renderSession(); if (root) { clearTimeout(saveTimer); saveReading(res); } }
+// the next student in the list without a reading this session (then wraps round); the list order is the picker's
+function nextName() {
+  const names = [...$('#student').options].map(o => o.value).filter(Boolean), done = doneNames();
+  const k = names.indexOf(res ? res.student : $('#student').value);
+  const order = [...names.slice(k + 1), ...names.slice(0, k + 1)];
+  return order.find(n => !done.has(n)) || names[k + 1] || names[0] || '';
+}
+function goNext(name) {
+  leaveResult();
+  if (name) $('#student').value = name;
   resetReading(); $('#stage').scrollIntoView({ block: 'start', behavior: 'smooth' });
-};
+}
+function setStartLabel() {
+  const b = $('#btnTime'), n = $('#student').value;
+  b.textContent = n ? '● Start: ' + n.split(' ')[0] : '● Start'; b.title = n ? 'Start recording ' + n : '';
+}
+$('#student').addEventListener('change', () => { if (t0 === null) setStartLabel(); });
+setStartLabel();
+function openResult() {
+  if (!res) return;
+  const s = summary(), nx = nextName(), all = doneNames().size >= [...$('#student').options].filter(o => o.value).length;
+  $('#resTitle').textContent = `${res.student} · ${P.title}`;
+  const tile = (k, v) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`;
+  $('#resTiles').innerHTML = tile('Accuracy', `${s.accuracy}%`) + tile('Level', band(s.accuracy)) + tile('WCPM', s.wcpm ?? '–')
+    + tile('Errors', s.errors) + tile('Self-corr.', s.selfCorrections);
+  $('#resEnd').innerHTML = endIdx === null
+    ? `Counted as reading all ${N} words${s.seconds != null ? ` in ${s.seconds} s` : ''}. Stopped early? <button class="linkbtn" id="btnMarkStop">Mark where they stopped</button>`
+    : `Read ${s.wordsRead} of ${N} words${s.seconds != null ? ` in ${s.seconds} s` : ''}.`;
+  const mk = $('#btnMarkStop'); if (mk) mk.onclick = () => { $('#result').close(); $('#endPrompt').hidden = false; say('Draw a tall line after the last word they read, then press Result.'); };
+  $('#btnNext').textContent = all ? 'Done: everyone has read ✓' : `Next: ${nx} →`;
+  $('#btnNext').disabled = all;
+  $('#btnNextTop').textContent = all ? 'Everyone done ✓' : `Next: ${nx.split(' ')[0]} →`; $('#btnNextTop').disabled = all;
+  $('#resMsg').textContent = '';
+  if (!$('#result').open) $('#result').showModal();
+  $('#btnNext').focus();
+}
+$('#btnNext').onclick = $('#btnNextTop').onclick = () => goNext(nextName());
+$('#btnShowRes').onclick = openResult;
+$('#btnFix').onclick = () => { $('#result').close(); say('Fix any marks on the passage (they save as you go), then press Next or Result.'); };
+function summaryText() {
+  const s = summary(), r = res;
+  return [`${r.student}${r.className ? ` (${r.className})` : ''}: ${P.title}${P.level ? ` (${P.level})` : ''}, ${r.when.toLocaleDateString('en-AU')}, Term ${r.term} Week ${r.week}`,
+    `Accuracy ${s.accuracy}% (${band(s.accuracy)}) · WCPM ${s.wcpm ?? '–'} · Errors ${s.errors} · Self-corrections ${s.selfCorrections}${s.selfCorrections ? ` (${s.scRate})` : ''} · Words read ${s.wordsRead}/${N}${s.seconds != null ? ` · ${s.seconds} s` : ''}`,
+    `Expression ${rating ? rating + '/4' : 'not rated'}${$('#note').value.trim() ? ` · Note: ${$('#note').value.trim()}` : ''}`].join('\n');
+}
+$('#btnCopySum').onclick = () => copy(summaryText(), 'Summary', '#resMsg');
+$('#btnCopyRow2').onclick = () => copy(sheetColumns().map(c => String(c[1]).replace(/[\t\n]/g, ' ')).join('\t'), 'Spreadsheet row (paste under the column headers)', '#resMsg');
 $('#btnRedo').onclick = async () => {
   const r = res, k = session.indexOf(r); if (k >= 0) session.splice(k, 1);
   clearTimeout(saveTimer);
@@ -83,7 +126,7 @@ $('#btnRedo').onclick = async () => {
       folderMsg('Removed that attempt from the folder.'); setTimeout(() => folderMsg(''), 4000);
     } catch (e) { folderMsg('Couldn’t remove the earlier attempt’s files (is the readings file open in Excel?). You can delete them by hand.'); }
   }
-  renderSession(); resetReading();
+  renderSession(); renderStudents(); resetReading();
 };
 $('#tableWrap').addEventListener('click', e => {
   const td = e.target.closest('td.tm'); if (!td || !audioUrl) return;
@@ -91,6 +134,7 @@ $('#tableWrap').addEventListener('click', e => {
 });
 function renderSession() {
   $('#dlClass').disabled = !session.length;
+  if (res) $('#btnShowRes').textContent = res.savedOk ? 'Result ✓ saved' : 'Result';
   $('#sessWrap').innerHTML = session.length ? `<table><thead><tr><th>Student</th><th>Passage</th><th>Acc.</th><th>WCPM</th><th></th></tr></thead><tbody>${session.map((r, k) => `<tr>
     <td>${esc(r.student)}${r.savedOk ? ' <span title="Saved to the folder" style="color:#1a7f37">✓</span>' : ''}</td><td class="note">${esc(r.passage.title)}</td><td>${r.summary ? r.summary.accuracy + '%' : ''}</td><td>${r.summary ? r.summary.wcpm ?? '–' : ''}</td>
     <td><button class="btn" data-k="${k}" data-a="audio"${r.audio ? '' : ' disabled'}>Audio</button> <button class="btn" data-k="${k}" data-a="sheet">Sheet</button> <button class="btn" data-k="${k}" data-a="data">Data</button></td></tr>`).join('')}</tbody></table>`

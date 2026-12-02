@@ -217,3 +217,10 @@ dialog h2{margin:0 0 6px}
 .fl input.colour{width:64px;height:38px;padding:2px}
 #dlForm{border:1px solid var(--line);border-radius:12px;padding:4px 12px 10px;margin-top:10px}
 #dlMsg{margin-top:6px;min-height:1em}
+/* result popup after Finish */
+dialog.result{max-width:min(720px,94vw)}
+dialog.result .tiles{margin:10px 0 6px}
+dialog.result .resbar{margin-top:12px}
+dialog.result .resbar .btn.pri{flex:1}
+dialog.result details.more{margin:8px 0}
+dialog.result details.more summary{cursor:pointer;font-weight:600;padding:4px 0}

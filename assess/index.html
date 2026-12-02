@@ -30,6 +30,8 @@
         <label>Week<select id="weekSel" class="sm" required><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label>
         <button class="btn rec big" id="btnTime">● Start</button>
         <button class="btn pri big" id="btnFinish" hidden>■ Finish</button>
+        <button class="btn pri big" id="btnNextTop" hidden>Next →</button>
+        <button class="btn big" id="btnShowRes" hidden>Result</button>
         <span class="mic" id="micbox" data-state="off" title="Microphone off">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           <span class="meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="lvl"></i></span>
@@ -89,28 +91,6 @@
         </div>
         <div class="msg" id="copyMsg" role="status"></div>
       </div>
-      <div class="card result" id="result" hidden>
-        <h2 id="resTitle">Result</h2>
-        <div class="saved" id="savedMsg" role="status"></div>
-        <audio id="player" controls></audio>
-        <div class="rate" role="radiogroup" aria-label="Expression and phrasing">
-          <span class="rl">Expression and phrasing</span>
-          <button data-r="1" role="radio" aria-checked="false"><b>1</b>Word by word</button>
-          <button data-r="2" role="radio" aria-checked="false"><b>2</b>Short, choppy phrases</button>
-          <button data-r="3" role="radio" aria-checked="false"><b>3</b>Mostly phrased, some expression</button>
-          <button data-r="4" role="radio" aria-checked="false"><b>4</b>Phrased, with expression</button>
-        </div>
-        <input class="note-in" id="note" maxlength="160" placeholder="Note (optional)" aria-label="Note">
-        <div class="dl">
-          <button class="btn" id="dlAudio">⬇ Recording (MP3)</button>
-          <button class="btn" id="dlSheet">Marked sheet (PDF)</button>
-          <button class="btn" id="dlData">⬇ Data (CSV)</button>
-          <button class="btn" id="dlWords">⬇ Word by word (CSV)</button>
-        </div>
-        <p class="note" style="margin-top:0">You can keep fixing marks and the "said" boxes; the downloads use whatever is on the sheet when you press them. For the sheet, choose <b>Save as PDF</b> in the print window. Tap a time in the table to hear that moment.</p>
-        <div class="bar"><button class="btn pri big" id="btnNext">Next student →</button><button class="btn" id="btnRedo">Redo this reading</button></div>
-        <div class="msg" id="resMsg" role="status"></div>
-      </div>
       <div class="card">  <details><summary>How to mark</summary>
   <div class="howto">
     <div class="how"><strong>Write above a word</strong>Write what the child said in the space above. It's linked to the word underneath and read automatically where this device can.</div>
@@ -135,6 +115,33 @@
   </div>
 </div>
 <div id="sheetPrint"></div>
+<dialog id="result" class="result" aria-labelledby="resTitle">
+  <h2 id="resTitle">Result</h2>
+  <div class="saved" id="savedMsg" role="status"></div>
+  <div class="tiles" id="resTiles"></div>
+  <div class="note" id="resEnd"></div>
+  <div class="rate" role="radiogroup" aria-label="Expression and phrasing">
+    <span class="rl">Expression and phrasing <span class="note">(optional)</span></span>
+    <button data-r="1" role="radio" aria-checked="false"><b>1</b>Word by word</button>
+    <button data-r="2" role="radio" aria-checked="false"><b>2</b>Short, choppy phrases</button>
+    <button data-r="3" role="radio" aria-checked="false"><b>3</b>Mostly phrased, some expression</button>
+    <button data-r="4" role="radio" aria-checked="false"><b>4</b>Phrased, with expression</button>
+  </div>
+  <input class="note-in" id="note" maxlength="160" placeholder="Note (optional)" aria-label="Note">
+  <div class="bar"><button class="btn" id="btnCopySum">Copy summary</button><button class="btn" id="btnCopyRow2">Copy spreadsheet row</button></div>
+  <details class="more"><summary>Listen and downloads</summary>
+    <audio id="player" controls></audio>
+    <div class="dl">
+      <button class="btn" id="dlAudio">⬇ Recording (MP3)</button>
+      <button class="btn" id="dlSheet">Marked sheet (PDF)</button>
+      <button class="btn" id="dlData">⬇ Data (CSV)</button>
+      <button class="btn" id="dlWords">⬇ Word by word (CSV)</button>
+    </div>
+    <p class="note" style="margin-top:0">With a folder connected you don't need these: everything is already saved there. For the sheet, choose <b>Save as PDF</b> in the print window.</p>
+  </details>
+  <div class="msg" id="resMsg" role="status"></div>
+  <div class="bar resbar"><button class="btn pri big" id="btnNext">Next student →</button><button class="btn" id="btnFix">Fix marks</button><button class="btn" id="btnRedo">Redo this reading</button></div>
+</dialog>
 <dialog id="dlgStudents" aria-labelledby="dsT">
   <h2 id="dsT">Students</h2>
   <p class="note" id="dsInfo"></p>

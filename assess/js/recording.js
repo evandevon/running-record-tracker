@@ -31,7 +31,7 @@ async function startReading() {
   if (!$('#termSel').value || !$('#weekSel').value) {
     say('Choose the term and week first.'); ($('#termSel').value ? $('#weekSel') : $('#termSel')).focus(); return;
   }
-  const b = $('#btnTime'); b.disabled = true;
+  const b = $('#btnTime'); b.disabled = true; b.removeAttribute('title');
   try {
     await ensureMic();
     const mime = pickMime(); chunks = [];
@@ -102,13 +102,11 @@ function finishReading() {
     $('#dlAudio').disabled = !audioBlob;
     res = { id: 'R' + Date.now().toString(36).toUpperCase(), student: $('#student').value, className: className(), passage: P, when: new Date(), term: $('#termSel').value, week: $('#weekSel').value };
     session.push(res); syncRes(); renderSession();
-    $('#savedMsg').className = 'saved'; $('#savedMsg').textContent = root ? 'Saving…' : 'Not saving to a folder: use the downloads below, or connect a folder at the top.';
+    $('#savedMsg').className = root ? 'saved' : 'saved err'; $('#savedMsg').textContent = root ? 'Saving…' : 'Not saved: no folder is connected. Use Listen and downloads below, or connect a folder at the top.';
     if (root) saveReading(res);
-    $('#resTitle').textContent = 'Result: ' + res.student; $('#result').hidden = false;
-    $('#resMsg').textContent = '';
-    if (endIdx === null) { $('#endPrompt').hidden = false; say('Finished. Show where they stopped, so only the words they read are counted.'); }
-    else say('Finished.');
-    renderData();
+    $('#student').disabled = $('#passageSel').disabled = $('#termSel').disabled = $('#weekSel').disabled = false;
+    renderStudents(); $('#btnNextTop').hidden = $('#btnShowRes').hidden = false;
+    say('Finished.'); renderData(); openResult();
   };
   if (rec && rec.state !== 'inactive') { rec.onstop = done; rec.stop(); } else done();
 }
@@ -117,21 +115,25 @@ $('#btnFinish').onclick = () => { if (t0 !== null && tEnd === null) finishReadin
 $('#btnAll').onclick = () => { snapshot(); endIdx = N - 1; $('#endPrompt').hidden = true; say('Counted the whole passage as read.'); render(); };
 
 /* ---------- students and passages ---------- */
+// students with a finished reading in this session (session lives in results.js, loaded later)
+const doneNames = () => { try { return new Set(session.map(r => r.student)); } catch { return new Set(); } };
 let roster = CLASSES.flatMap(c => c.students.map(n => ({ name: n, cls: c.name }))), rosterSample = true;
 function renderStudents() {
-  const sel = $('#student'), keep = sel.value, by = {};
+  const sel = $('#student'), keep = sel.value, by = {}, done = doneNames();
   for (const st of roster) (by[st.cls || 'No class'] = by[st.cls || 'No class'] || []).push(st);
   sel.innerHTML = roster.length
-    ? Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}${rosterSample ? ' (sample)' : ''}">${by[c].map(st => `<option data-class="${esc(st.cls)}">${esc(st.name)}</option>`).join('')}</optgroup>`).join('')
+    ? Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}${rosterSample ? ' (sample)' : ''}">${by[c].map(st => `<option value="${esc(st.name)}" data-class="${esc(st.cls)}">${done.has(st.name) ? '✓ ' : ''}${esc(st.name)}</option>`).join('')}</optgroup>`).join('')
     : '<option value="">No students yet: press ＋ Students</option>';
   if (keep && roster.some(st => st.name === keep)) sel.value = keep;
   try { renderData(); } catch { }   // not ready yet on first load
 }
 renderStudents();
 $('#passageSel').innerHTML = PASSAGES.map((p, k) => `<option value="${k}">${esc(p.title)} · ${esc(p.level)} · ${p.text.split(' ').length} words</option>`).join('');
-function className() { const o = $('#student').selectedOptions[0]; return o ? o.dataset.class : ''; }
-$('#student').addEventListener('change', () => renderData());
-$('#passageSel').addEventListener('change', () => { P = PASSAGES[+$('#passageSel').value]; resetReading(); });
+function className() { if (res) return res.className; const o = $('#student').selectedOptions[0]; return o ? o.dataset.class : ''; }
+const curStudent = () => res ? res.student : $('#student').value.trim();
+// choosing another student or passage after Finish moves straight on (the finished reading is already saved)
+$('#student').addEventListener('change', () => { if (tEnd !== null) goNext($('#student').value); else renderData(); });
+$('#passageSel').addEventListener('change', () => { if (tEnd !== null) leaveResult(); P = PASSAGES[+$('#passageSel').value]; resetReading(); });
 function resetReading() {
   TEXT = P.text; WORDS = TEXT.split(' '); N = WORDS.length;
   anns = {}; ins = {}; inks = []; over = {}; endIdx = null; progress = []; undoStack = []; pending = null; selAnn = null; closeRing();
@@ -141,9 +143,11 @@ function resetReading() {
   $('#btnFinish').hidden = true;
   rec = null; chunks = []; audioBlob = null; mp3Blob = null; res = null;
   if (audioUrl) { $('#player').removeAttribute('src'); audioUrl = null; }
-  $('#result').hidden = true; $('#endPrompt').hidden = true;
+  if ($('#result').open) $('#result').close();
+  $('#endPrompt').hidden = true; $('#btnNextTop').hidden = $('#btnShowRes').hidden = true;
   rating = null; $('#note').value = ''; $('.rate').querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', 'false'));
   const b = $('#btnTime'); b.hidden = false; b.disabled = false; b.textContent = '● Start'; b.className = 'btn rec big';
+  setStartLabel();
   $('#student').disabled = $('#passageSel').disabled = $('#termSel').disabled = $('#weekSel').disabled = false;
   say(''); render();
 }
