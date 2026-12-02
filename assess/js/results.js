@@ -66,13 +66,6 @@ $('#dlData').onclick = () => { syncRes(); download(new Blob([dataCsv([res])], { 
 $('#dlWords').onclick = () => { syncRes(); download(new Blob([wordsCsv(res)], { type: 'text/csv' }), baseName(res) + ' - words.csv'); };
 // save the finished reading straight away (it is also saved as you go) before moving on
 function leaveResult() { if (!res) return; syncRes(); renderSession(); if (root) { clearTimeout(saveTimer); saveReading(res); } }
-// the next student in the list without a reading this session (then wraps round); the list order is the picker's
-function nextName() {
-  const names = [...$('#student').options].map(o => o.value).filter(Boolean), done = doneNames();
-  const k = names.indexOf(res ? res.student : $('#student').value);
-  const order = [...names.slice(k + 1), ...names.slice(0, k + 1)];
-  return order.find(n => !done.has(n)) || names[k + 1] || names[0] || '';
-}
 function goNext(name) {
   leaveResult();
   if (name) $('#student').value = name;
@@ -86,7 +79,7 @@ $('#student').addEventListener('change', () => { if (t0 === null) setStartLabel(
 setStartLabel();
 function openResult() {
   if (!res) return;
-  const s = summary(), nx = nextName(), all = doneNames().size >= [...$('#student').options].filter(o => o.value).length;
+  const s = summary();
   $('#resTitle').textContent = `${res.student} · ${P.title}`;
   const tile = (k, v) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`;
   $('#resTiles').innerHTML = tile('Accuracy', `${s.accuracy}%`) + tile('Level', band(s.accuracy)) + tile('WCPM', s.wcpm ?? '–')
@@ -95,16 +88,15 @@ function openResult() {
     ? `Counted as reading all ${N} words${s.seconds != null ? ` in ${s.seconds} s` : ''}. Stopped early? <button class="linkbtn" id="btnMarkStop">Mark where they stopped</button>`
     : `Read ${s.wordsRead} of ${N} words${s.seconds != null ? ` in ${s.seconds} s` : ''}.`;
   const mk = $('#btnMarkStop'); if (mk) mk.onclick = () => { $('#result').close(); $('#endPrompt').hidden = false; say('Draw a tall line after the last word they read, then press Result.'); };
-  $('#btnNext').textContent = all ? 'Done: everyone has read ✓' : `Next: ${nx} →`;
-  $('#btnNext').disabled = all;
-  $('#btnNextTop').textContent = all ? 'Everyone done ✓' : `Next: ${nx.split(' ')[0]} →`; $('#btnNextTop').disabled = all;
+  // the teacher picks who's next; the list is the same as the picker at the top (✓ = done this session)
+  $('#nextSel').innerHTML = '<option value="">Choose…</option>' + $('#student').innerHTML; $('#nextSel').value = '';
   $('#resMsg').textContent = '';
   if (!$('#result').open) $('#result').showModal();
-  $('#btnNext').focus();
+  $('#nextSel').focus();
 }
-$('#btnNext').onclick = $('#btnNextTop').onclick = () => goNext(nextName());
+$('#nextSel').addEventListener('change', () => { if ($('#nextSel').value) goNext($('#nextSel').value); });
 $('#btnShowRes').onclick = openResult;
-$('#btnFix').onclick = () => { $('#result').close(); say('Fix any marks on the passage (they save as you go), then press Next or Result.'); };
+$('#btnFix').onclick = () => { $('#result').close(); say('Fix any marks on the passage (they save as you go), then choose the next student at the top.'); };
 function summaryText() {
   const s = summary(), r = res;
   return [`${r.student}${r.className ? ` (${r.className})` : ''}: ${P.title}${P.level ? ` (${P.level})` : ''}, ${r.when.toLocaleDateString('en-AU')}, Term ${r.term} Week ${r.week}`,

@@ -224,3 +224,6 @@ dialog.result .resbar{margin-top:12px}
 dialog.result .resbar .btn.pri{flex:1}
 dialog.result details.more{margin:8px 0}
 dialog.result details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
+dialog.result .nextpick{flex:1;display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+dialog.result .nextpick select{font:inherit;font-weight:600;min-height:46px;padding:6px 10px;border-radius:10px;border:2px solid var(--accent);background:var(--card);color:var(--ink)}
+dialog.result .resbar{align-items:flex-end}
