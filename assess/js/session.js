@@ -23,14 +23,18 @@ $('#dlgTerm').addEventListener('cancel', e => e.preventDefault());      // Esc d
 $('#dtOk').onclick = () => {
   for (const [id, v] of [['#termSel', $('#dtTerm').textContent], ['#weekSel', $('#dtWeek').textContent]]) { $(id).value = v; $(id).dispatchEvent(new Event('change')); }
   termOkDay = today(); $('#dlgTerm').close();
-  say(`Term ${$('#termSel').value}, Week ${$('#weekSel').value}. Choose a student and press Start.`); updateStatus();
+  say(`Term ${$('#termSel').value}, Week ${$('#weekSel').value}. Choose the student, then the passage, then press Start.`); updateStatus();
 };
 // changing them at the top counts as checking them
 for (const id of ['#termSel', '#weekSel']) $(id).addEventListener('change', () => { if (!$('#dlgTerm').open && $('#termSel').value && $('#weekSel').value) termOkDay = today(); });
 
 /* ---------- nudges ---------- */
 function nudge(el) { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); setTimeout(() => el.classList.remove('nudge'), 1500); }
-function needStart() { say('Press Start first. It starts the recording and the timer, then you can mark.'); nudge($('#btnTime')); }
+function needStart() {
+  if (!$('#student').value) { say('Choose the student first, then the passage, then press Start.'); nudge($('#student')); return; }
+  if ($('#passageSel').value === '') { say('Choose the passage next, then press Start.'); nudge($('#passageSel')); return; }
+  say('Press Start first. It starts the recording and the timer, then you can mark.'); nudge($('#btnTime'));
+}
 function needEnd() { say('First show where they stopped: draw a tall line after the last word they read, or press They read it all.'); $('#endPrompt').hidden = false; nudge($('#endPrompt')); }
 // the stopping point has been shown (line drawn, or "They read it all"): on to the result
 function endResolved() {

@@ -265,3 +265,8 @@ dialog.termdlg .bar{justify-content:center}
 dialog.termdlg #dtOk{min-width:200px}
 .setup label.beep{display:inline-flex;flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:600;color:var(--ink)}
 .setup label.beep input{width:18px;height:18px;margin:0}
+/* nothing to record until a student and passage are chosen */
+.btn.notready{opacity:.55}
+.prompt.choose{font-size:16px;border:2px dashed var(--accent)}
+.prompt.choose .dim{color:var(--muted)}
+.stage.unchosen .passage{opacity:.2;filter:blur(2px)}
