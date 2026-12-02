@@ -35,6 +35,11 @@ In short:
 - **Online:** open the GitHub Pages link (once enabled).
 - **Offline or locally:** download `index.html` and double-click it. It works the same way.
 
+## Demos (not part of the app yet)
+Try-outs for marking a reading with a stylus. They run on their own, save nothing, and don't use the recordings folder.
+- [Stylus marking demo](https://evandevon.github.io/running-record-tracker/demos/stylus-marking.html): mark a passage live with strokes, taps and long-presses; ticks, word lists, and spreadsheet copy.
+- [Handwriting demos](https://evandevon.github.io/running-record-tracker/demos/handwriting.html): three ways of turning pen writing into text.
+
 ## Versions
 See [CHANGELOG.md](CHANGELOG.md). The version shown in the app matches the GitHub release tag.
 
