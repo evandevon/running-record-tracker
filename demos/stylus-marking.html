@@ -44,7 +44,7 @@ h1{margin:4px 0;font-size:clamp(26px,3.6vw,36px);line-height:1.1;text-wrap:balan
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--muted)}
 .dot{width:9px;height:9px;border-radius:50%;background:#9aa1b1}.dot.on{background:#1a7f37}.dot.off{background:#c2410c}
 label.tg{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
-.stage{position:relative;user-select:none;-webkit-user-select:none}
+.stage{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* Each word is a little column: its text, then its labels stacked underneath.
    Wide labels widen the word, and more labels make the line taller. */
 .passage{font:27px/1.3 Georgia,"Times New Roman",serif;margin:0;padding:6px 16px 22px 22px}
@@ -316,6 +316,8 @@ const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX
 function setTouch() { cv.style.touchAction = $('#penOnly').checked ? 'pan-y' : 'none'; }
 $('#penOnly').onchange = setTouch; setTouch();
 let lpDot = null;
+// A long press with a pen or finger is a "sounded out" mark here, not a right-click: no menu, no callout.
+stage.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'pen') penSeen = true;
   if (e.pointerType === 'touch' && ($('#penOnly').checked || penSeen)) return; // palm or finger: ignore
