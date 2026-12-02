@@ -395,7 +395,7 @@ function handleStroke(s) {
     }
     if (selAnn !== null) { selAnn = null; render(); }
     if (endIdx !== null) { const eb = endBarBox(); const lab = stage.querySelector('.endbar-lab'), lb = lab && rel(lab.getBoundingClientRect());
-      if (eb && (inBox(a, eb, 6) || (lb && inBox(a, lb, 4)))) { snapshot(); endIdx = null; say('Removed the end-of-reading line.'); render(); return; } }
+      if (eb && (inBox(a, eb, 10) || (lb && inBox(a, lb, 6)))) { snapshot(); endIdx = null; say('Removed the end-of-reading line.'); render(); return; } }
     const tk = hitTick(a);
     if (tk !== null) {
       snapshot();
@@ -691,7 +691,10 @@ function draw() {
       ctx.strokeStyle = colour('--ink'); ctx.lineWidth = 5; ctx.globalAlpha = .85;
       line([{ x: eb.x + 4, y: eb.y }, { x: eb.x + 4, y: eb.y + eb.h }]); ctx.globalAlpha = 1;
       const l = document.createElement('span'); l.className = 'endbar-lab'; l.innerHTML = 'stopped <span class="annx" aria-hidden="true">×</span>'; l.setAttribute('aria-label', 'Stopped here. Tap to remove');
-      l.style.left = (eb.x + 10) + 'px'; l.style.top = (eb.y - 2) + 'px'; stage.appendChild(l);
+      l.style.top = (eb.y - 2) + 'px'; stage.appendChild(l);
+      // right of the line if it fits, otherwise to its left, so the × can always be reached
+      const lw = l.offsetWidth, room = stage.clientWidth - 4;
+      l.style.left = (eb.x + 10 + lw <= room ? eb.x + 10 : Math.max(2, eb.x - lw - 4)) + 'px';
     }
   }
 }
