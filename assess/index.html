@@ -133,21 +133,18 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
 .setup label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .setup select{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink);padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:46px;min-width:210px}
 .btn.big{font-size:18px;padding:12px 22px;min-height:52px;border-radius:999px}
-.micbox{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:14px;background:var(--soft);min-height:46px}
-.mictext{display:flex;flex-direction:column;line-height:1.15;min-width:150px}
-.mictext b{font-size:14px}
-.mictext small{font-size:12px;color:var(--muted)}
-.micbox .recdot{display:none}
-.micbox[data-state="rec"] .recdot{display:block}
-.micbox[data-state="rec"]{border-color:color-mix(in srgb,var(--omit) 50%,var(--line))}
-.micbox[data-state="quiet"] small{color:var(--omit);font-weight:700}
-.micbox:not([data-state="off"]) #btnMic{display:none}
-.recdot{width:12px;height:12px;border-radius:50%;background:var(--omit);animation:pulse 1.2s infinite}
-@keyframes pulse{50%{opacity:.3}}
-.meter{position:relative;width:150px;height:14px;border-radius:7px;background:var(--card);overflow:hidden;border:1px solid var(--line)}
-.meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#1a7f37 0 60%,#d4a106 60% 85%,#c81e1e 85%);background-size:150px 100%;transition:width .06s}
-.meter s{position:absolute;top:0;bottom:0;width:2px;left:0;background:var(--ink);opacity:.6}
-.micbox[data-state="off"] .meter{opacity:.4}
+.mic{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;align-self:center;opacity:.85}
+.mic .meter{position:relative;width:46px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.mic .meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:#1a7f37;transition:width .06s}
+.mic .recdot{display:none;width:8px;height:8px}
+.mic[data-state="rec"] .recdot,.mic[data-state="quiet"] .recdot{display:block}
+.mic[data-state="quiet"] small{color:var(--omit);font-weight:700}
+.mic[data-state="paused"] small{color:var(--ink);font-weight:700}
+.mic[data-state="off"] .meter{opacity:.4}
+.mic:not([data-state="off"]) .linkbtn{display:none}
+.linkbtn{font:inherit;font-size:12px;border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;padding:2px}
+#btnErase[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.stage.erasing canvas{cursor:cell}
 details.box{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--card)}
 details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
 .result audio{width:100%;margin:6px 0 10px}
@@ -201,16 +198,18 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
         <label>Student<select id="student"></select></label>
         <label>Passage<select id="passageSel"></select></label>
         <button class="btn rec big" id="btnTime">● Start</button>
-        <span class="micbox" id="micbox" data-state="off">
-          <span class="recdot" aria-hidden="true"></span>
-          <span class="mictext"><b id="recText">Microphone off</b><small id="micHint">Turn it on to check the level</small></span>
-          <span class="meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="lvl"></i><s id="peak"></s></span>
-          <button class="btn" id="btnMic">Turn on mic</button>
+        <button class="btn pri big" id="btnFinish" hidden>■ Finish</button>
+        <span class="mic" id="micbox" data-state="off" title="Microphone off">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          <span class="meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="lvl"></i></span>
+          <span class="recdot" aria-hidden="true"></span><small id="micHint"></small><span id="recText" hidden></span>
+          <button class="linkbtn" id="btnMic">Turn on mic</button>
         </span>
         <span class="clock" id="clock" aria-live="off">0:00</span>
         <span style="flex:1"></span>
         <button class="btn" id="btnUndo">Undo</button>
         <button class="btn" id="btnClear">Clear all</button>
+        <button class="btn" id="btnErase" aria-pressed="false" title="Rub out handwriting and marks (or use your pen's eraser end)">⌫ Eraser</button>
       </div>
 
 
@@ -280,6 +279,7 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
     <div class="how"><strong>Tap a word</strong>A row of marks pops up under the line. Tap the one you want, or Clear.</div>
     <div class="how"><strong>Long-press a word</strong>Hold the pen on a word to mark it <em>Sounded out</em> (it shows as c-r-e-e-k). It isn't counted as an error; add an error mark too if they still got it wrong.</div>
     <div class="how"><strong>Long-press a gap</strong>Hold the pen between two words to insert a word there, then write it above the blue ‸.</div>
+    <div class="how"><strong>Eraser</strong>Scribble back and forth over something (a tight zigzag), press ⌫ Eraser, or turn your pen around, and rub over handwriting, a stroke, a label or the stopped line. Handwriting takes its mark with it. Undo brings things back.</div>
     <div class="how"><strong>Tap a label</strong>A × appears at its end. Tap the × to remove just that mark.</div>
     <div class="how"><strong>Ticks fill themselves in</strong>Every word starts with a faint tick. When you mark a word, the words before it turn <span class="tk">✓ green</span>. Tap a tick to switch it to "not read".</div>
     <div class="how"><strong>Draw a tall line in a gap</strong>…to show where the child stopped reading. Words after it aren't counted. Added by mistake? Tap the line or its × to remove it (or Undo).</div>
@@ -335,9 +335,9 @@ const GESTURES = [
   { k: 'gap|', zone: 'gap', d: '|', name: 'Short bar in a gap' }
 ];
 const GK = Object.fromEntries(GESTURES.map(g => [g.k, g]));
-const DEFAULT_MAP = { 'through→': 'Omitted', 'through←': 'Self-corrected', 'above←': 'Repeated', 'below→': 'Mispronounced',
+const DEFAULT_MAP = { 'above→': 'Omitted', 'through←': 'Self-corrected', 'above←': 'Repeated', 'below→': 'Mispronounced',
   'through↘': 'Substituted', 'through↓': 'Told', 'through↑': 'Appealed', 'gap|': 'Hesitated' };
-const HINT = { 'through→': 'Cross it out: skipped it', 'through←': 'Back through it: fixed it', 'above←': 'Back over the top: read it again',
+const HINT = { 'above→': 'Over the top: passed over it', 'through←': 'Back through it: fixed it', 'above←': 'Back over the top: read it again',
   'below→': 'Underline it: sounded wrong', 'through↘': 'Slash it, write their word above', 'through↓': 'Down from you: you told them',
   'through↑': 'Up to you: asked for help', 'gap|': 'Short bar: a pause' };
 const $ = s => document.querySelector(s);
@@ -366,9 +366,9 @@ let dirMap = { ...DEFAULT_MAP };
 let anns = {}, ins = {}, inks = [], undoStack = [];
 let over = {}, endIdx = null, progress = [];   // tick overrides (i -> 'nr'), last word read, pace log [{word, t}]
 let seq = 1, pending = null, cur = null, inkTimer = 0, lpTimer = 0, penSeen = false, selAnn = null;
-let t0 = null, tEnd = null, clockTimer = 0;
+let t0 = null, tEnd = null, clockTimer = 0, pausedAt = null, pausedTotal = 0;
 const snapshot = () => undoStack.push(JSON.stringify({ anns, ins, inks, over, endIdx, progress }));
-const elapsed = () => t0 === null ? null : ((tEnd ?? performance.now()) - t0) / 1000;
+const elapsed = () => t0 === null ? null : ((tEnd ?? pausedAt ?? performance.now()) - t0 - pausedTotal) / 1000;   // paused time doesn't count
 const stamp = () => (t0 !== null && tEnd === null) ? Math.round(elapsed() * 10) / 10 : null;
 
 /* ---------- handwriting reader (Chrome's on-device recogniser) ---------- */
@@ -431,6 +431,10 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); closeRing(); cv.setPointerCapture(e.pointerId);
   const p = pt(e);
   if (inScrollZone(p)) { cur = { scroll: true, y: e.clientY, top: scroller.scrollTop, pts: [p] }; return; }
+  // the Eraser button, or the eraser end of a pen
+  if (erasing || (e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32)))) {
+    commitInk(); snapshot(); cur = { erase: true, pts: [p], hits: 0 }; cur.hits += eraseAt(p); draw(); return;
+  }
   clearTimeout(inkTimer);
   if (pending && farFrom(pending, p)) commitInk();
   cur = { pts: [p], ptype: e.pointerType, long: false };
@@ -453,11 +457,14 @@ function removeLp() { if (lpDot) { lpDot.remove(); lpDot = null; } }
 cv.addEventListener('pointermove', e => {
   if (!cur) return;
   if (cur.scroll) { scroller.scrollTop = cur.top - (e.clientY - cur.y); return; }
+  if (cur.erase) { for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { const q = pt(ev); cur.pts.push(q); cur.hits += eraseAt(q); } draw(); return; }
   for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) cur.pts.push(pt(ev));
   if (plen(cur.pts) >= 8) { clearTimeout(lpTimer); removeLp(); }
   draw();
 });
-const up = () => { clearTimeout(lpTimer); removeLp(); if (!cur) return; const s = cur; cur = null; if (s.scroll) return; if (!s.long) handleStroke(s); else draw(); };
+const up = () => { clearTimeout(lpTimer); removeLp(); if (!cur) return; const s = cur; cur = null; if (s.scroll) return;
+  if (s.erase) { if (!s.hits) undoStack.pop(); say(s.hits ? `Rubbed out ${s.hits} thing${s.hits === 1 ? '' : 's'}. Undo brings ${s.hits === 1 ? 'it' : 'them'} back.` : 'Nothing to rub out there.'); render(); return; }
+  if (!s.long) handleStroke(s); else draw(); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
 // Which gap (between words) is this point in? Returns g (insert before word g; N = after the last word) or null.
@@ -521,6 +528,8 @@ function handleStroke(s) {
     draw(); return;
   }
   if (pending === null && selAnn !== null) { selAnn = null; }
+  // 1b. A scribble (back and forth sideways at least 5 times, like a tight zigzag) rubs out what it covers
+  if (isScribble(pts)) { scribbleErase(pts); return; }
   // 2. A tall vertical line in a gap: where the child stopped reading
   if (straight > 0.85 && Math.abs(z.y - a.y) > Math.abs(z.x - a.x) * 2.5) {
     const mid = { x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 };
@@ -559,6 +568,33 @@ function handleStroke(s) {
   say('That stroke wasn’t on a word or in the writing space above one, so it was ignored.');
 }
 let ghosts = [];
+// count sideways passes: each change of direction must travel at least 10 px
+function isScribble(pts) {
+  let dir = 0, ext = pts[0].x, passes = 0;
+  for (const p of pts) {
+    if (!dir) { if (Math.abs(p.x - ext) >= 10) { dir = Math.sign(p.x - ext); passes = 1; ext = p.x; } }
+    else if (dir > 0) { if (p.x > ext) ext = p.x; else if (ext - p.x >= 10) { dir = -1; passes++; ext = p.x; } }
+    else { if (p.x < ext) ext = p.x; else if (p.x - ext >= 10) { dir = 1; passes++; ext = p.x; } }
+  }
+  return passes >= 5 && bbox(pts).w >= 16;
+}
+function scribbleErase(pts) {
+  commitInk(); snapshot();
+  const dense = densify(pts); let hits = 0;
+  // anything the scribble passes over (handwriting, stroke marks, labels, the stopped line)
+  cur = { erase: true, pts: dense, hits: 0 };
+  for (const q of dense) hits += eraseAt(q);
+  cur = null;
+  // and any marks on a word whose text it scribbles across
+  for (const w of words()) {
+    const inside = dense.filter(q => inBox(q, w, 2));
+    if (inside.length >= 5 && (Math.max(...inside.map(q => q.x)) - Math.min(...inside.map(q => q.x))) >= w.w * 0.4 && anns[w.idx]) {
+      for (const x of anns[w.idx].slice()) if (dropMark(x.id)) hits++;
+    }
+  }
+  if (!hits) { undoStack.pop(); ghosts.push({ pts, until: performance.now() + 700 }); setTimeout(draw, 720); say('Scribble: nothing to rub out there.'); draw(); return; }
+  say(`Scribbled out ${hits} thing${hits === 1 ? '' : 's'}. Undo brings ${hits === 1 ? 'it' : 'them'} back.`); render();
+}
 function inWritingSpace(pts) {
   const b = bbox(pts), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
   return tokens().some(w => cx > w.x - 30 && cx < w.x + w.w + 30 && cy > w.y - 54 && cy < w.y + w.h * 0.3);
@@ -778,6 +814,69 @@ function render() {
   logProgress();
   draw(); renderData();
 }
+// the tidy line drawn for a stroke mark on word box b (k = its place among the word's stroke marks)
+function gestureSeg(b, x, k) {
+  const g = GK[x.gesture];
+  if (g.zone === 'above') return [{ x: b.x - 2, y: b.y - 3 }, { x: b.x + b.w + 2, y: b.y - 3 }];
+  if (g.zone === 'below') return [{ x: b.x - 2, y: b.y + b.h }, { x: b.x + b.w + 2, y: b.y + b.h }];
+  if (g.zone === 'gap') return [{ x: b.x - 6, y: b.y + 2 }, { x: b.x - 6, y: b.y + b.h - 2 }];
+  const [dx, dy] = DVEC[g.d], cx = b.x + b.w / 2 + k * 4, cy = b.y + b.h / 2 + k * 4;
+  const hx = dx ? b.w / 2 + 6 : 0, hy = dy ? b.h / 2 + 6 : 0;
+  return [{ x: cx - dx * hx, y: cy - dy * hy }, { x: cx + dx * hx, y: cy + dy * hy }];
+}
+/* ---------- eraser ----------
+   Rubs out handwriting (and the mark it made, or the "said" it filled in), stroke marks, labels,
+   inserted words and the stopped line, wherever the eraser passes. */
+let erasing = false;
+$('#btnErase').onclick = () => setEraser(!erasing);
+function setEraser(on) { erasing = on; $('#btnErase').setAttribute('aria-pressed', on); stage.classList.toggle('erasing', on); say(on ? 'Eraser on: rub over anything to remove it. Tap Eraser again to go back to the pen.' : 'Pen.'); }
+addEventListener('keydown', e => { if (e.key === 'Escape' && erasing) setEraser(false); });
+function segDist(p, a, b) {
+  const vx = b.x - a.x, vy = b.y - a.y, L = vx * vx + vy * vy;
+  const t = L ? Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / L)) : 0;
+  return Math.hypot(p.x - a.x - t * vx, p.y - a.y - t * vy);
+}
+const nearPath = (p, pts, ox, oy, R) => pts.some((q, k) => k ? segDist(p, { x: pts[k - 1].x + ox, y: pts[k - 1].y + oy }, { x: q.x + ox, y: q.y + oy }) < R : Math.hypot(p.x - q.x - ox, p.y - q.y - oy) < R);
+function dropMark(id) {
+  for (const [i, l] of Object.entries(anns)) {
+    const k = l.findIndex(x => x.id === id);
+    if (k >= 0) { const [x] = l.splice(k, 1); if (x.inkId) inks = inks.filter(g => g.id !== x.inkId); if (!l.length) delete anns[i]; return true; }
+  }
+  for (const [g, l] of Object.entries(ins)) {
+    const k = l.findIndex(x => x.id === id);
+    if (k >= 0) {
+      const [x] = l.splice(k, 1);
+      inks = inks.filter(v => !(v.anchor.kind === 'g' && v.anchor.idx === +g && v.anchor.k === k) && v.id !== x.inkId);
+      inks.forEach(v => { if (v.anchor.kind === 'g' && v.anchor.idx === +g && v.anchor.k > k) v.anchor.k--; });
+      if (!l.length) delete ins[g]; return true;
+    }
+  }
+  return false;
+}
+function dropInk(id) {
+  inks = inks.filter(g => g.id !== id);
+  for (const [i, l] of Object.entries(anns)) {
+    for (const x of l.slice()) if (x.inkId === id) {
+      if (x.type === 'Substituted' && x.how === 'written above') l.splice(l.indexOf(x), 1);   // the writing made this mark
+      else { x.inkId = null; x.said = null; x.alts = null; }                                   // the writing only filled in "said"
+    }
+    if (!l.length) delete anns[i];
+  }
+  for (const l of Object.values(ins)) for (const x of l) if (x.inkId === id) { x.inkId = null; x.said = null; x.alts = null; }
+}
+function eraseAt(p) {
+  const R = 12; let hit = 0;
+  if (pending && pending.strokes.some(st => nearPath(p, st, 0, 0, R))) { pending = null; clearTimeout(inkTimer); hit++; }
+  for (const g of inks.slice()) { const b = anchorBox(g.anchor); if (b && g.strokes.some(st => nearPath(p, st, b.x, b.y, R))) { dropInk(g.id); hit++; } }
+  for (const [i, l] of Object.entries(anns)) {
+    const b = anchorBox({ kind: 'w', idx: +i }); if (!b) continue;
+    l.filter(x => x.gesture).forEach((x, k) => { if (nearPath(p, gestureSeg(b, x, k), 0, 0, R) && dropMark(x.id)) hit++; });
+  }
+  for (const el of passage.querySelectorAll('.ann')) if (inBox(p, rel(el.getBoundingClientRect()), 4) && dropMark(+el.dataset.a)) hit++;
+  if (endIdx !== null) { const eb = endBarBox(); if (eb && inBox(p, eb, 6)) { endIdx = null; hit++; } }
+  if (hit) { selAnn = null; render(); }
+  return hit;
+}
 function draw() {
   const r = stage.getBoundingClientRect(), d = devicePixelRatio || 1;
   if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
@@ -788,17 +887,7 @@ function draw() {
   ctx.lineWidth = 3; ctx.globalAlpha = .55;
   for (const [i, list] of Object.entries(anns)) {
     const b = anchorBox({ kind: 'w', idx: +i }); if (!b) continue;
-    list.filter(x => x.gesture).forEach((x, k) => {
-      const g = GK[x.gesture]; ctx.strokeStyle = colour(VAR[x.type]);
-      if (g.zone === 'above') line([{ x: b.x - 2, y: b.y - 3 }, { x: b.x + b.w + 2, y: b.y - 3 }]);
-      else if (g.zone === 'below') line([{ x: b.x - 2, y: b.y + b.h }, { x: b.x + b.w + 2, y: b.y + b.h }]);
-      else if (g.zone === 'gap') line([{ x: b.x - 6, y: b.y + 2 }, { x: b.x - 6, y: b.y + b.h - 2 }]);
-      else {
-        const [dx, dy] = DVEC[g.d], cx = b.x + b.w / 2 + k * 4, cy = b.y + b.h / 2 + k * 4;
-        const hx = dx ? b.w / 2 + 6 : 0, hy = dy ? b.h / 2 + 6 : 0;
-        line([{ x: cx - dx * hx, y: cy - dy * hy }, { x: cx + dx * hx, y: cy + dy * hy }]);
-      }
-    });
+    list.filter(x => x.gesture).forEach((x, k) => { ctx.strokeStyle = colour(VAR[x.type]); line(gestureSeg(b, x, k)); });
   }
   // handwriting, anchored to its word so it moves with it
   ctx.globalAlpha = 1; ctx.lineWidth = 2.6; ctx.strokeStyle = colour('--pen');
@@ -806,7 +895,8 @@ function draw() {
   if (pending) pending.strokes.forEach(s => line(s));
   const now = performance.now(); ghosts = ghosts.filter(g => g.until > now);
   if (ghosts.length) { ctx.save(); ctx.globalAlpha = .45; ctx.strokeStyle = colour('--omit'); ctx.setLineDash([4, 5]); ghosts.forEach(g => line(g.pts)); ctx.restore(); }
-  if (cur && !cur.scroll) line(cur.pts);
+  if (cur && cur.erase) { ctx.save(); ctx.globalAlpha = .18; ctx.lineWidth = 24; ctx.strokeStyle = colour('--ink'); line(cur.pts); ctx.restore(); }
+  else if (cur && !cur.scroll) line(cur.pts);
   stage.querySelectorAll('.endbar-lab').forEach(e => e.remove());
   if (endIdx !== null) {
     const eb = endBarBox();
@@ -939,8 +1029,9 @@ const pickMime = () => ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].fin
 /* ---------- microphone: one stream, metered before and during recording ---------- */
 let micState = 'off', quietSince = 0;
 function setMic(state, text, hint) {
-  micState = state; $('#micbox').dataset.state = state;
-  $('#recText').textContent = text; $('#micHint').textContent = hint;
+  micState = state; const m = $('#micbox'); m.dataset.state = state; m.title = text + (hint ? ': ' + hint : '');
+  $('#recText').textContent = text;
+  $('#micHint').textContent = { rec: 'Rec', quiet: 'Can’t hear much', paused: 'Paused' }[state] || (state === 'off' && hint.startsWith('No') ? 'No mic' : '');
 }
 async function ensureMic() {
   if (stream && stream.getAudioTracks().some(t => t.readyState === 'live')) return stream;
@@ -972,9 +1063,9 @@ async function startReading() {
     setMic('off', 'Not recording', 'No microphone: timing and marks only');
     say('No microphone, so this reading is timed and marked but not recorded.');
   }
-  t0 = performance.now(); tEnd = null; progress = [{ word: frontier(), t: 0 }];
+  t0 = performance.now(); tEnd = null; pausedAt = null; pausedTotal = 0; progress = [{ word: frontier(), t: 0 }];
   $('#endPrompt').hidden = true;
-  b.disabled = false; b.textContent = '■ Finish'; b.className = 'btn pri big';
+  b.disabled = false; b.textContent = '❚❚ Pause'; b.className = 'btn big'; $('#btnFinish').hidden = false;
   $('#student').disabled = $('#passageSel').disabled = true;
   clockTimer = setInterval(tick, 200); tick(); renderData();
   if (rec) say('Recording. Mark as they read.');
@@ -983,7 +1074,7 @@ function meter(st) {
   try {
     const ac = new AudioContext(), an = ac.createAnalyser(); an.fftSize = 512;
     ac.createMediaStreamSource(st).connect(an);
-    const d = new Float32Array(an.fftSize); let on = true, peak = 0, peakT = 0;
+    const d = new Float32Array(an.fftSize); let on = true;
     const loop = () => {
       if (!on) return;
       an.getFloatTimeDomainData(d);
@@ -991,8 +1082,7 @@ function meter(st) {
       const rms = Math.sqrt(sum / d.length), db = 20 * Math.log10(rms + 1e-8);
       const lvl = Math.max(0, Math.min(1, (db + 60) / 60));              // -60 dB .. 0 dB across the bar
       const now = performance.now();
-      if (lvl > peak || now - peakT > 1500) { peak = lvl; peakT = now; }
-      $('#lvl').style.width = (lvl * 100) + '%'; $('#peak').style.left = `calc(${peak * 100}% - 2px)`;
+      $('#lvl').style.width = (lvl * 100) + '%';
       $('.meter').setAttribute('aria-valuenow', Math.round(lvl * 100));
       // while recording, warn if nothing has been heard for a few seconds
       if (micState === 'rec' || micState === 'quiet') {
@@ -1004,9 +1094,23 @@ function meter(st) {
     loop(); return () => { on = false; ac.close(); };
   } catch { return () => { }; }
 }
+function pauseReading() {
+  pausedAt = performance.now(); clearInterval(clockTimer); tick();
+  if (rec && rec.state === 'recording') rec.pause();
+  const b = $('#btnTime'); b.textContent = '● Resume'; b.className = 'btn rec big';
+  setMic('paused', 'Paused', 'Recording paused'); say('Paused. Press Resume when they’re ready to carry on.');
+}
+function resumeReading() {
+  pausedTotal += performance.now() - pausedAt; pausedAt = null;
+  if (rec && rec.state === 'paused') rec.resume();
+  const b = $('#btnTime'); b.textContent = '❚❚ Pause'; b.className = 'btn big';
+  if (rec) { setMic('rec', 'Recording', 'Mark as they read'); quietSince = performance.now(); } else setMic('off', 'Not recording', 'No microphone');
+  clockTimer = setInterval(tick, 200); say('Carrying on.');
+}
 function finishReading() {
+  if (pausedAt !== null) { pausedTotal += performance.now() - pausedAt; pausedAt = null; }
   tEnd = performance.now(); clearInterval(clockTimer); tick();
-  $('#btnTime').hidden = true;
+  $('#btnTime').hidden = true; $('#btnFinish').hidden = true;
   if (stream) setMic('ready', 'Mic ready', 'Listening, not recording');
   const done = () => {
     audioBlob = chunks.length ? new Blob(chunks, { type: rec ? rec.mimeType : 'audio/webm' }) : null;
@@ -1025,7 +1129,8 @@ function finishReading() {
   };
   if (rec && rec.state !== 'inactive') { rec.onstop = done; rec.stop(); } else done();
 }
-$('#btnTime').onclick = () => { if (t0 === null) startReading(); else if (tEnd === null) finishReading(); };
+$('#btnTime').onclick = () => { if (t0 === null) startReading(); else if (tEnd === null) (pausedAt === null ? pauseReading() : resumeReading()); };
+$('#btnFinish').onclick = () => { if (t0 !== null && tEnd === null) finishReading(); };
 new ResizeObserver(fitReader).observe($('.main'));
 $('#btnAll').onclick = () => { snapshot(); endIdx = N - 1; $('#endPrompt').hidden = true; say('Counted the whole passage as read.'); render(); };
 
@@ -1038,7 +1143,10 @@ $('#passageSel').addEventListener('change', () => { P = PASSAGES[+$('#passageSel
 function resetReading() {
   TEXT = P.text; WORDS = TEXT.split(' '); N = WORDS.length;
   anns = {}; ins = {}; inks = []; over = {}; endIdx = null; progress = []; undoStack = []; pending = null; selAnn = null; closeRing();
-  t0 = null; tEnd = null; clearInterval(clockTimer); tick();
+  t0 = null; tEnd = null; pausedAt = null; pausedTotal = 0; clearInterval(clockTimer); tick();
+  if (rec && rec.state !== 'inactive') { rec.ondataavailable = null; rec.onstop = null; rec.stop(); }
+  if (stream) setMic('ready', 'Mic ready', 'Listening, not recording');
+  $('#btnFinish').hidden = true;
   rec = null; chunks = []; audioBlob = null; mp3Blob = null; res = null;
   if (audioUrl) { $('#player').removeAttribute('src'); audioUrl = null; }
   $('#result').hidden = true; $('#endPrompt').hidden = true;
@@ -1202,6 +1310,9 @@ function renderLegend() {
   cards.push(fig(`<text class="lw" x="${cx - 10}" y="${cy}" text-anchor="end">word</text><text class="lw" x="${cx + 10}" y="${cy}" text-anchor="start">word</text>
     <path d="M${cx} ${cy + 18}L${cx} ${cy - 38}" style="stroke:var(--ink)" stroke-width="4" stroke-linecap="round"/>
     <text class="lt" x="${cx}" y="${cy - 46}" text-anchor="middle" style="fill:var(--ink)">Stopped here</text>`, 'Tall line in a gap: where the child stopped', 'Tall bar: full stop'));
+  cards.push(fig(`<text class="lw" x="${cx}" y="${cy}" text-anchor="middle">word</text>
+    <path d="M${cx - 34} ${cy - 22}L${cx + 30} ${cy - 18}L${cx - 30} ${cy - 10}L${cx + 32} ${cy - 6}L${cx - 30} ${cy + 2}L${cx + 30} ${cy + 6}" style="stroke:var(--ink)" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".8"/>
+    <text class="lt" x="${cx}" y="${cy - 34}" text-anchor="middle" style="fill:var(--ink)">Rub out</text>`, 'Scribble over something to rub it out', 'Scribble: rubs out what it covers'));
   $('#legend').innerHTML = cards.join('');
 }
 renderLegend();
