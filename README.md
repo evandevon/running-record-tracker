@@ -35,6 +35,9 @@ In short:
 - **Online:** open the GitHub Pages link (once enabled).
 - **Offline or locally:** download `index.html` and double-click it. It works the same way.
 
+## Reading check (trial)
+[Reading check](https://evandevon.github.io/running-record-tracker/assess/) is a stripped-back page for trying the actual assessment: pick a sample student and passage, press Start, and mark with a pen while the child reads from a printout. Finish gives you the recording (MP3), a marked sheet (save as PDF from the print window) and the data (CSV). Students, passages and word lists are made-up samples for now; nothing is saved unless you download it.
+
 ## Demos (not part of the app yet)
 Try-outs for marking a reading with a stylus. They run on their own, save nothing, and don't use the recordings folder.
 - [Stylus marking demo](https://evandevon.github.io/running-record-tracker/demos/stylus-marking.html): mark a passage live with strokes, taps and long-presses; ticks, word lists, and spreadsheet copy.
