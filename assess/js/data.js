@@ -38,13 +38,14 @@ function wordTable() {
   return { head, rows: out };
 }
 // One spreadsheet row per reading: the numbers teachers normally record.
+// Stopping point = the number of the last word read (blank if not marked), beside the passage's total words.
 function sheetColumns() {
   const s = summary(), d = res ? res.when : new Date();
   return [
     ['Date', d.toLocaleDateString('en-AU')], ['Year', d.getFullYear()], ['Term', termOf()], ['Week', weekOf()],
     ['Student', curStudent()], ['Class', className()],
-    ['Passage', P.title], ['Level', P.level], ['Passage words', s.passageWords],
-    ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Stopping point', endIdx === null ? 'Not marked (whole passage counted)' : endIdx >= N - 1 ? 'Read to the end' : `Stopped after word ${endIdx + 1}`], ['Errors', s.errors], ['Self-corrections', s.selfCorrections],
+    ['Passage', P.title], ['Level', P.level],
+    ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Stopping point', endIdx === null ? '' : endIdx + 1], ['Total words in passage', s.passageWords], ['Errors', s.errors], ['Self-corrections', s.selfCorrections],
     ['Accuracy %', s.accuracy], ['Band', band(s.accuracy)], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? ''],
     ['Expression (1-4)', rating ?? ''], ['Note', $('#note').value.trim()]
   ];
