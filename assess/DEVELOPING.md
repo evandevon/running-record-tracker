@@ -19,6 +19,7 @@ everything saves into a connected folder. **Read this file first, then open only
 | `js/folder.js` | Term/week, connected folder (File System Access API: connect, set up, reconnect), saving each reading (`saveReading`), masters (`rebuildMasters`), CSV helpers, `Students.csv` (+ Students dialog), Open folder dialog | Anything about files on disk |
 | `js/mp3.js` | Decode → mono → LAME MP3 + ID3 tags (`../vendor/lame.min.js`) | Audio format |
 | `js/keys.js` | Stroke key cards, colour key, Extra marks switch, scrolling (thumb strip, pen-scroll margin), final `render()` | Key/legend, scrolling |
+| `js/pdf.js` | Marked sheet as an A4 PDF (`sheetPdf`: html2canvas at 2× then jsPDF, page breaks on blank rows; libraries in `../vendor`, loaded on first use), `downloadSheet` | Sheet PDF |
 | `js/library.js` | Passages and word lists as `.txt` files in the folder (`loadLibrary`, `setPassages`, `setLists`), the ＋ Passages dialog (add, edit, rename, remove, add samples); samples show until the folder has its own | Passages, word lists |
 
 Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorder app), `../demos/` (stylus and handwriting demos).
@@ -31,7 +32,9 @@ Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorde
   Word lists/<Name>.txt       optional `Colour: #1d4ed8` line, blank line, then words (one per line, or spaces/commas); A–Z order sets priority
   Master - all readings.csv, Master - latest per student.csv   (rebuilt from student files; never edited by hand)
   Students/<Name>/<Name> - readings.csv                          (one row per reading; teacher-editable; row matched by Reading ID)
-  Students/<Name>/<Name> - YYYY-MM-DD (T4 W08) - <Passage>.mp3 / - sheet.html / - words.csv
+  Students/<Name>/YYYY-MM-DD (T4 W08) - <Passage>/   one folder per reading, holding
+      <Name> - YYYY-MM-DD (T4 W08) - <Passage>.mp3 / - sheet.pdf / - words.csv
+  (older readings sit loose in the student folder with a sheet.html; both still open in the Folder view)
 ```
 CSVs are written with a UTF-8 BOM. Hand edits and extra columns in a student's readings file are kept.
 

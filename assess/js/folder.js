@@ -12,7 +12,8 @@ for (const id of ['#termSel', '#weekSel']) $(id).addEventListener('change', () =
      READ ME.txt, reading-checks.json (marks it as ours)
      Master - all readings.csv, Master - latest per student.csv   (rebuilt from the student files; don't edit)
      Students/<Name>/<Name> - readings.csv                          (one row per reading; teachers can edit)
-     Students/<Name>/<Name> - YYYY-MM-DD (T4 W08) - <Passage>.mp3 / - sheet.html / - words.csv */
+     Students/<Name>/YYYY-MM-DD (T4 W08) - <Passage>/<Name> - YYYY-MM-DD (T4 W08) - <Passage>.mp3 / - sheet.pdf / - words.csv
+     (readings saved before Dec 2026 sit loose in the student folder, with a sheet.html: both kinds still open) */
 const safeName = x => (x || '').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
 const MARKER = 'reading-checks.json', STUDENTS = 'Students';
 let root = null, pendingRoot = null;
@@ -70,8 +71,9 @@ async function setUp(h) {
     'Word lists/<name>.txt    one word list per file (e.g. sight words). Optional first line "Colour: #1d4ed8", then the words.',
     '                         Edit these in Notepad or TextEdit, or with "+ Passages" on the page.', '',
     'Students/<name>/', '  <name> - readings.csv          one row per reading. You can edit this in Excel or Google Sheets.',
-    '  <name> - <date> (T<term> W<week>) - <passage>.mp3           the recording',
-    '  <name> - <date> (T<term> W<week>) - <passage> - sheet.html  the marked sheet (open in a browser; print to PDF)',
+    '  <date> (T<term> W<week>) - <passage>/   one folder per reading, holding:',
+    '    <name> - <date> (T<term> W<week>) - <passage>.mp3           the recording',
+    '    <name> - <date> (T<term> W<week>) - <passage> - sheet.pdf   the marked sheet',
     '  <name> - <date> (T<term> W<week>) - <passage> - words.csv   every word and how it was read', '',
     'Dates in file names are year-month-day so each student\'s files list in order.', '',
     'Master - all readings.csv          every reading of every student (rebuilt by the page: do not edit)',
@@ -181,25 +183,31 @@ async function openFolder() {
   if (!root) return;
   const kids = []; let sd = null; try { sd = await root.getDirectoryHandle(STUDENTS); } catch { }
   if (sd) for await (const [n, e] of sd.entries()) if (e.kind === 'directory') {
-    const files = []; for await (const [fn, fe] of e.entries()) if (fe.kind === 'file') files.push(fn);
+    const files = [];
+    for await (const [fn, fe] of e.entries()) {
+      if (fe.kind === 'file') files.push(fn);
+      else for await (const [gn, ge] of fe.entries()) if (ge.kind === 'file') files.push(fn + '/' + gn);
+    }
     kids.push({ n, files: files.sort() });
   }
   kids.sort((a, b) => a.n.localeCompare(b.n));
   const top = []; for await (const [n, e] of root.entries()) if (e.kind === 'file' && n !== MARKER) top.push(n);
   const btn = (path, fn) => /\.(mp3|webm|m4a)$/i.test(fn) ? `<button class="btn" data-play="${esc(path)}">▶ Play</button>`
-    : /\.html$/i.test(fn) ? `<button class="btn" data-open="${esc(path)}">Open</button>` : `<button class="btn" data-copy="${esc(path)}">⬇ Copy</button>`;
+    : /\.(html|pdf)$/i.test(fn) ? `<button class="btn" data-open="${esc(path)}">Open</button>` : `<button class="btn" data-copy="${esc(path)}">⬇ Copy</button>`;
   $('#dfT').textContent = `Folder: ${root.name}`;
   $('#dfBody').innerHTML = `<div class="ftree">${top.sort().map(f => `<div class="f"><span>${esc(f)}</span>${btn(f, f)}</div>`).join('')}
     <details open><summary>Students (${kids.length})</summary>${kids.map(k => `<details><summary>${esc(k.n)} <span class="note">(${k.files.filter(f => /\.(mp3|webm|m4a)$/i.test(f)).length} recordings)</span></summary>
-      ${k.files.length ? k.files.map(f => `<div class="f"><span>${esc(f)}</span>${btn(STUDENTS + '/' + k.n + '/' + f, f)}</div>`).join('') : '<div class="f note">Nothing yet</div>'}</details>`).join('')}</details></div>`;
+      ${k.files.length ? k.files.map(f => `<div class="f"><span>${esc(f.includes('/') ? '📂 ' + f.split('/')[0] + ' › ' + fileKind(f) : f)}</span>${btn(STUDENTS + '/' + k.n + '/' + f, f)}</div>`).join('') : '<div class="f note">Nothing yet</div>'}</details>`).join('')}</details></div>`;
   $('#dfPlayer').hidden = true; $('#dlgFolder').showModal();
 }
+const fileKind = f => /\.(mp3|webm|m4a)$/i.test(f) ? 'Recording' : /sheet\.pdf$/i.test(f) ? 'Marked sheet (PDF)' : /sheet\.html$/i.test(f) ? 'Marked sheet' : /words\.csv$/i.test(f) ? 'Word by word (CSV)' : f.split('/').pop();
+async function dirExists(d, n) { try { await d.getDirectoryHandle(n); return true; } catch { return false; } }
 async function fileAt(path) { const parts = path.split('/'); let d = root; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x); return (await d.getFileHandle(parts.at(-1))).getFile(); }
 $('#dfBody').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const path = b.dataset.play || b.dataset.open || b.dataset.copy, f = await fileAt(path);
   if (b.dataset.play) { const pl = $('#dfPlayer'); pl.hidden = false; pl.src = URL.createObjectURL(f); pl.play(); }
-  else if (b.dataset.open) window.open(URL.createObjectURL(new Blob([await f.text()], { type: 'text/html' })), '_blank');
+  else if (b.dataset.open) window.open(URL.createObjectURL(/\.pdf$/i.test(path) ? new Blob([f], { type: 'application/pdf' }) : new Blob([await f.text()], { type: 'text/html' })), '_blank');
   else download(f, f.name);
 });
 $('#btnOpenFolder').onclick = openFolder;
@@ -235,30 +243,53 @@ function sheetPage(r) {
 :root{color-scheme:light}body{background:#fff;margin:20px}#sheetPrint{display:block!important}</style></head>
 <body><div id="sheetPrint" style="zoom:${Math.min(1, 760 / (r.sheetW || 800))}">${r.sheet}</div></body></html>`;
 }
-let saving = null, saveTimer = 0, saveAgain = false;
-function saveSoon(ms = 1200) { if (!root || !res) return; clearTimeout(saveTimer); saveTimer = setTimeout(() => saveReading(res), ms); }
-async function saveReading(r) {
+let saving = null, saveTimer = 0, saveNext = null;
+function saveSoon(ms = 1200) { if (!root || !res) return; const r = res; clearTimeout(saveTimer); saveTimer = setTimeout(() => saveReading(r), ms); }
+// The saving window: shown for the first save after Finish (the slow one: MP3 and PDF); later saves show in the result popup.
+const SAVE_STEPS = ['The recording (MP3)', 'The marked sheet (PDF)', 'The word file', 'The readings spreadsheet', 'The master spreadsheets'];
+function saveProgress(r, k, show) {
+  if (show && !$('#dlgSaving').open) {
+    $('#dsvT').textContent = `Saving ${r.student}’s reading`; $('#dsvErr').innerHTML = ''; $('#dsvClose').hidden = true;
+    $('#dsvSteps').innerHTML = SAVE_STEPS.map(t => `<li>${t}</li>`).join(''); $('#dlgSaving').showModal();
+  }
+  if ($('#dlgSaving').open) {
+    [...$('#dsvSteps').children].forEach((li, j) => li.className = j < k ? 'ok' : j === k ? 'on' : '');
+    $('#dsvBar').value = k / SAVE_STEPS.length;
+  }
+  if (r === res && k < SAVE_STEPS.length) { $('#savedMsg').className = 'saved'; $('#savedMsg').textContent = `Saving… ${SAVE_STEPS[k].toLowerCase()}`; }
+}
+async function saveReading(r, opts = {}) {
   if (!root || !r) return;
-  if (saving) { saveAgain = true; return; }
+  if (saving) { if (saving !== r || !saveNext) saveNext = r; return; }     // save it again straight after this one
   const t0s = performance.now(); let step = '';
   saving = r;
   try {
     if (r === res) syncRes();
+    saveProgress(r, 0, opts.show);
     step = 'the student folder';
     const sDir = await (await root.getDirectoryHandle(STUDENTS, { create: true })).getDirectoryHandle(safeName(r.student), { create: true });
-    if (!r.base) {      // pick a file name once, adding (2), (3)… if that day already has one
-      const stem = stemName(r); let b = stem, k = 2;
-      while (await exists(sDir, b + '.mp3') || await exists(sDir, b + ' - words.csv')) b = `${stem} (${k++})`;
-      r.base = b;
+    if (!r.base) {      // a folder for this reading, named once; (2), (3)… if that day already has one for this passage
+      const stem = stemName(r), folder = stem.slice(safeName(r.student).length + 3);
+      let b = stem, f = folder, k = 2;
+      while (await dirExists(sDir, f) || await exists(sDir, b + '.mp3')) { b = `${stem} (${k})`; f = `${folder} (${k})`; k++; }
+      r.base = b; r.dir = f;
     }
-    if (r.audio && !r.mp3Saved) { step = 'the recording'; const mp3 = await ensureMp3(r); await writeFile(sDir, r.base + (mp3 ? '.mp3' : r.audio.type.includes('mp4') ? '.m4a' : '.webm'), mp3 || r.audio); r.mp3Saved = true; }
-    step = 'the marked sheet'; await writeFile(sDir, r.base + ' - sheet.html', sheetPage(r));
-    step = 'the word file'; await writeFile(sDir, r.base + ' - words.csv', csvFile([r.words.head, ...r.words.rows]));
+    const rDir = r.dir ? await sDir.getDirectoryHandle(r.dir, { create: true }) : sDir;
+    const rel = f => (r.dir ? r.dir + '/' : '') + f;
+    if (r.audio && !r.mp3Saved) { step = 'the recording'; const mp3 = await ensureMp3(r); r.audioFile = r.base + (mp3 ? '.mp3' : r.audio.type.includes('mp4') ? '.m4a' : '.webm'); await writeFile(rDir, r.audioFile, mp3 || r.audio); r.mp3Saved = true; }
+    saveProgress(r, 1, false);
+    step = 'the marked sheet';
+    let pdf = null; try { pdf = await sheetPdf(r); } catch (e) { console.warn('PDF', e); }
+    if (pdf) await writeFile(rDir, r.base + ' - sheet.pdf', pdf);
+    else await writeFile(rDir, r.base + ' - sheet.html', sheetPage(r));      // fallback if the PDF tools can't load
+    saveProgress(r, 2, false);
+    step = 'the word file'; await writeFile(rDir, r.base + ' - words.csv', csvFile([r.words.head, ...r.words.rows]));
+    saveProgress(r, 3, false);
     step = `${r.student} - readings.csv`;
     const fname = `${safeName(r.student)} - readings.csv`;
     const old = parseCsv(await readText(sDir, fname) || '');
     const head = ['Reading ID', ...r.columns.map(c => c[0]), 'Recording'];
-    const mine = [r.id, ...r.columns.map(c => c[1]), r.audio ? r.base + '.mp3' : ''];
+    const mine = [r.id, ...r.columns.map(c => c[1]), r.audio ? rel(r.audioFile || r.base + '.mp3') : ''];
     let rows;
     if (old.length) {   // keep the teacher's own edits and column order; replace just this reading's row
       const oh = old[0], body = old.slice(1).filter(x => x[0] !== r.id);
@@ -267,20 +298,27 @@ async function saveReading(r) {
       rows = [[...oh, ...extra], ...body.map(x => [...x, ...extra.map(() => '')]), [...aligned, ...extra.map(hc => mine[head.indexOf(hc)])]];
     } else rows = [head, mine];
     await writeFile(sDir, fname, csvFile(rows));
+    saveProgress(r, 4, false);
     step = 'the master spreadsheets'; await rebuildMasters();
+    saveProgress(r, 5, false);
     const secs = ((performance.now() - t0s) / 1000).toFixed(1);
     $('#savedMsg').className = 'saved';
-    if (r === res) $('#savedMsg').textContent = `✓ Saved to ${root.name} › Students › ${safeName(r.student)} (${secs} s)`;
+    if (r === res) $('#savedMsg').textContent = `✓ Saved to ${root.name} › Students › ${safeName(r.student)} › ${r.dir || ''} (${secs} s)`;
     r.savedOk = true; renderSession();
+    if ($('#dlgSaving').open) { $('#dsvT').textContent = `✓ Saved ${r.student}’s reading`; setTimeout(() => $('#dlgSaving').open && $('#dlgSaving').close(), 700); }
   } catch (e) {
     console.warn(e);
     $('#savedMsg').className = 'saved err';
     $('#savedMsg').innerHTML = `Couldn’t save ${esc(step)}${/readings\.csv|master/.test(step) ? ' — is it open in Excel? Close it and' : '.'} <button class="linkbtn" id="btnRetrySave">try again</button>. The reading is safe on this page until you close it.`;
     $('#btnRetrySave').onclick = () => saveReading(r);
+    if ($('#dlgSaving').open) {
+      $('#dsvT').textContent = 'Not saved yet'; $('#dsvClose').hidden = false;
+      $('#dsvErr').innerHTML = `Couldn’t save ${esc(step)}${/readings\.csv|master/.test(step) ? '. Is it open in Excel? Close it.' : '.'} It will try again in a few seconds, and the reading is safe on this page until you close it.`;
+    }
     clearTimeout(saveTimer); saveTimer = setTimeout(() => saveReading(r), 8000);
   } finally {
     saving = null;
-    if (saveAgain) { saveAgain = false; saveSoon(300); }
+    if (saveNext) { const n = saveNext; saveNext = null; clearTimeout(saveTimer); saveTimer = setTimeout(() => saveReading(n), 300); }
   }
 }
 // The masters are rebuilt from every student's readings file, so they never lose anything.
