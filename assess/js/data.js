@@ -23,7 +23,7 @@ const band = a => a >= 95 ? 'Easy' : a >= 90 ? 'Instructional' : 'Hard';
 // Every word in the passage, in order, with its result. Inserted words get their own rows.
 function wordTable() {
   const last = endIdx === null ? N - 1 : endIdx, d = res ? res.when : new Date();
-  const base = [d.toLocaleDateString('en-AU'), $('#student').value.trim(), P.title];
+  const base = [d.toLocaleDateString('en-AU'), curStudent(), P.title];
   const head = ['Date', 'Student', 'Passage', 'Position', 'Word', 'List', 'Result', 'Marks', 'Said'];
   const out = [];
   const insRows = g => (ins[g] || []).forEach(x => out.push([...base, 'before ' + (g + 1), '', '', 'Inserted', 'Inserted', x.said || '']));
@@ -42,7 +42,7 @@ function sheetColumns() {
   const s = summary(), d = res ? res.when : new Date();
   return [
     ['Date', d.toLocaleDateString('en-AU')], ['Year', d.getFullYear()], ['Term', termOf()], ['Week', weekOf()],
-    ['Student', $('#student').value.trim()], ['Class', className()],
+    ['Student', curStudent()], ['Class', className()],
     ['Passage', P.title], ['Level', P.level], ['Passage words', s.passageWords],
     ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Errors', s.errors], ['Self-corrections', s.selfCorrections],
     ['Accuracy %', s.accuracy], ['Band', band(s.accuracy)], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? ''],
