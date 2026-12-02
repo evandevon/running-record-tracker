@@ -70,7 +70,6 @@ input.stu{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(
 .wt{line-height:1.25;padding:0 2px;border-radius:5px;position:relative}
 .w.m .wt{background:color-mix(in srgb,var(--c) 20%,transparent);box-shadow:inset 0 -3px 0 var(--c)}
 .w.lst .wt{color:var(--lc);font-weight:700}
-.w.omit .wt{text-decoration:line-through;text-decoration-color:var(--omit);text-decoration-thickness:3px}
 .w.ins .wt{color:var(--ins);font:italic 700 25px/1.25 Georgia,serif;background:color-mix(in srgb,var(--ins) 10%,transparent);padding:0 6px}
 .ann{display:inline-flex;align-items:center;gap:6px;font:700 12px/1.6 system-ui,sans-serif;padding:0 7px;border-radius:8px;white-space:nowrap;background:var(--card);color:var(--c);border:1px solid var(--c)}
 .ann.sel{background:var(--c);color:var(--card)}
@@ -815,8 +814,10 @@ function render() {
   draw(); renderData();
 }
 // the tidy line drawn for a stroke mark on word box b (k = its place among the word's stroke marks)
+// a mark made by tapping (no stroke) is drawn with the stroke for its type, so every mark looks the same
+const gestureOf = x => x.gesture || Object.keys(dirMap).find(k => dirMap[k] === x.type) || null;
 function gestureSeg(b, x, k) {
-  const g = GK[x.gesture];
+  const g = GK[gestureOf(x)];
   if (g.zone === 'above') return [{ x: b.x - 2, y: b.y - 3 }, { x: b.x + b.w + 2, y: b.y - 3 }];
   if (g.zone === 'below') return [{ x: b.x - 2, y: b.y + b.h }, { x: b.x + b.w + 2, y: b.y + b.h }];
   if (g.zone === 'gap') return [{ x: b.x - 6, y: b.y + 2 }, { x: b.x - 6, y: b.y + b.h - 2 }];
@@ -870,7 +871,7 @@ function eraseAt(p) {
   for (const g of inks.slice()) { const b = anchorBox(g.anchor); if (b && g.strokes.some(st => nearPath(p, st, b.x, b.y, R))) { dropInk(g.id); hit++; } }
   for (const [i, l] of Object.entries(anns)) {
     const b = anchorBox({ kind: 'w', idx: +i }); if (!b) continue;
-    l.filter(x => x.gesture).forEach((x, k) => { if (nearPath(p, gestureSeg(b, x, k), 0, 0, R) && dropMark(x.id)) hit++; });
+    l.filter(gestureOf).forEach((x, k) => { if (nearPath(p, gestureSeg(b, x, k), 0, 0, R) && dropMark(x.id)) hit++; });
   }
   for (const el of passage.querySelectorAll('.ann')) if (inBox(p, rel(el.getBoundingClientRect()), 4) && dropMark(+el.dataset.a)) hit++;
   if (endIdx !== null) { const eb = endBarBox(); if (eb && inBox(p, eb, 6)) { endIdx = null; hit++; } }
@@ -887,7 +888,7 @@ function draw() {
   ctx.lineWidth = 3; ctx.globalAlpha = .55;
   for (const [i, list] of Object.entries(anns)) {
     const b = anchorBox({ kind: 'w', idx: +i }); if (!b) continue;
-    list.filter(x => x.gesture).forEach((x, k) => { ctx.strokeStyle = colour(VAR[x.type]); line(gestureSeg(b, x, k)); });
+    list.filter(gestureOf).forEach((x, k) => { ctx.strokeStyle = colour(VAR[x.type]); line(gestureSeg(b, x, k)); });
   }
   // handwriting, anchored to its word so it moves with it
   ctx.globalAlpha = 1; ctx.lineWidth = 2.6; ctx.strokeStyle = colour('--pen');
