@@ -136,7 +136,7 @@
       <button class="btn" id="dlData">⬇ Data (CSV)</button>
       <button class="btn" id="dlWords">⬇ Word by word (CSV)</button>
     </div>
-    <p class="note" style="margin-top:0">With a folder connected you don't need these: everything is already saved there. For the sheet, choose <b>Save as PDF</b> in the print window.</p>
+    <p class="note" style="margin-top:0">With a folder connected you don't need these: everything is already saved there. </p>
   </details>
   <div class="msg" id="resMsg" role="status"></div>
   <div class="bar resbar"><label class="nextpick">Next student<select id="nextSel" aria-label="Choose the next student"></select></label><button class="btn" id="btnFix">Fix marks</button><button class="btn" id="btnRedo">Redo this reading</button></div>
@@ -172,6 +172,13 @@
   <p class="note" id="dlHelp"></p>
   <div class="bar"><button class="btn" id="dlReload">Reload from folder</button><span style="flex:1"></span><button class="btn" id="dlClose">Close</button></div>
 </dialog>
+<dialog id="dlgSaving" aria-labelledby="dsvT">
+  <h2 id="dsvT">Saving</h2>
+  <progress id="dsvBar" max="1" value="0"></progress>
+  <ol id="dsvSteps"></ol>
+  <p class="note" id="dsvErr" role="status"></p>
+  <div class="bar"><span style="flex:1"></span><button class="btn" id="dsvClose" hidden>Close</button></div>
+</dialog>
 <dialog id="dlgFolder" aria-labelledby="dfT">
   <h2 id="dfT">Folder</h2>
   <p class="note">Browsers can’t open File Explorer, so here is what’s in your folder. It’s the same folder you see in OneDrive.</p>
@@ -187,6 +194,7 @@
 <script src="js/recording.js"></script>
 <script src="js/results.js"></script>
 <script src="js/folder.js"></script>
+<script src="js/pdf.js"></script>
 <script src="js/mp3.js"></script>
 <script src="js/keys.js"></script>
 <script src="js/library.js"></script>

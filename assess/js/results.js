@@ -61,7 +61,7 @@ async function audioFile(r, btn) {
 const dataCsv = list => csv([list[0].columns.map(c => c[0]), ...list.map(r => r.columns.map(c => c[1]))]);
 const wordsCsv = r => csv([r.words.head, ...r.words.rows]);
 $('#dlAudio').onclick = e => { syncRes(); audioFile(res, e.currentTarget); };
-$('#dlSheet').onclick = () => { syncRes(); printSheet(res); };
+$('#dlSheet').onclick = e => { syncRes(); downloadSheet(res, e.currentTarget); };
 $('#dlData').onclick = () => { syncRes(); download(new Blob([dataCsv([res])], { type: 'text/csv' }), baseName(res) + ' - data.csv'); };
 $('#dlWords').onclick = () => { syncRes(); download(new Blob([wordsCsv(res)], { type: 'text/csv' }), baseName(res) + ' - words.csv'); };
 // save the finished reading straight away (it is also saved as you go) before moving on
@@ -111,7 +111,8 @@ $('#btnRedo').onclick = async () => {
   if (root && r && r.base) {     // take the abandoned attempt back out of the folder
     try {
       const sDir = await (await root.getDirectoryHandle(STUDENTS)).getDirectoryHandle(safeName(r.student));
-      for (const ext of ['.mp3', '.webm', '.m4a', ' - sheet.html', ' - words.csv']) { try { await sDir.removeEntry(r.base + ext); } catch { } }
+      if (r.dir) { try { await sDir.removeEntry(r.dir, { recursive: true }); } catch { } }
+      else for (const ext of ['.mp3', '.webm', '.m4a', ' - sheet.html', ' - sheet.pdf', ' - words.csv']) { try { await sDir.removeEntry(r.base + ext); } catch { } }
       const fname = `${safeName(r.student)} - readings.csv`, rows = parseCsv(await readText(sDir, fname) || '');
       if (rows.length) { const keep = [rows[0], ...rows.slice(1).filter(x => x[0] !== r.id)]; if (keep.length > 1) await writeFile(sDir, fname, csvFile(keep)); else await sDir.removeEntry(fname); }
       await rebuildMasters();
