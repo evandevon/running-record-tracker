@@ -16,8 +16,10 @@
   --bg:light-dark(#f5f6fa,#12151d);--card:light-dark(#fff,#1b1f2a);--ink:light-dark(#1b2130,#e8eaf0);
   --muted:light-dark(#5d6577,#a3aabb);--line:light-dark(#e3e6ee,#2d3342);--soft:light-dark(#f7f8fb,#20252f);
   --accent:light-dark(#4f46e5,#a5a1ff);--accent-bg:light-dark(#eef0ff,#262a4a);--pen:light-dark(#1e3a8a,#8fb3ff);
-  --omit:light-dark(#b42318,#ff8a80);--sub:light-dark(#c2410c,#ffab70);--mis:light-dark(#a15c07,#f2c14e);--ins:light-dark(#0369a1,#6cc4ff);
-  --told:light-dark(#be185d,#ff8cc4);--sc:light-dark(#15803d,#6fdc8c);--rep:light-dark(#6d28d9,#c4a6ff);--hes:light-dark(#475569,#b7c3d6);--app:light-dark(#0f766e,#5fd3c4)}
+  /* errors: warm colours */
+  --omit:light-dark(#c81e1e,#ff8a80);--sub:light-dark(#d4520c,#ffab70);--mis:light-dark(#a16207,#f5c542);--told:light-dark(#c0267a,#ff8cc4);--ins:light-dark(#8a4b0f,#e8a868);
+  /* not errors: cool colours */
+  --sc:light-dark(#15803d,#6fdc8c);--rep:light-dark(#6d28d9,#c4a6ff);--hes:light-dark(#475569,#b7c3d6);--app:light-dark(#0f766e,#5fd3c4);--snd:light-dark(#1d4ed8,#8fb3ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -57,7 +59,8 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var
 .prompt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:6px 0;border-radius:12px;background:var(--accent-bg);font-size:14.5px}
 input.stu{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:170px;min-height:44px}
 .wt{line-height:1.25;padding:0 2px;border-radius:5px;position:relative}
-.w.m .wt{box-shadow:inset 0 -3px 0 var(--c)}
+.w.m .wt{background:color-mix(in srgb,var(--c) 20%,transparent);box-shadow:inset 0 -3px 0 var(--c)}
+.w.lst .wt{color:var(--lc);font-weight:700}
 .w.omit .wt{text-decoration:line-through;text-decoration-color:var(--omit);text-decoration-thickness:3px}
 .w.ins .wt{color:var(--ins);font:italic 700 25px/1.25 Georgia,serif;background:color-mix(in srgb,var(--ins) 10%,transparent);padding:0 6px}
 .ann{display:inline-flex;align-items:center;gap:6px;font:700 12px/1.6 system-ui,sans-serif;padding:0 7px;border-radius:8px;white-space:nowrap;background:var(--card);color:var(--c);border:1px solid var(--c)}
@@ -80,6 +83,16 @@ td.note{white-space:nowrap}
 td input{width:100%;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink)}
 .pill{display:inline-block;font-weight:700;font-size:12.5px;padding:1px 8px;border-radius:8px;border:1px solid var(--c);color:var(--c);white-space:nowrap}
 .empty{color:var(--muted);font-size:14px;padding:8px 0}
+.ckey{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;font-size:13px;color:var(--muted)}
+.ckey b{color:var(--ink);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.ckey .sw{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}
+.ckey .sw i{width:16px;height:16px;border-radius:4px;background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 -3px 0 var(--c)}
+.ckey .lw2{font:700 15px Georgia,serif;color:var(--lc)}
+.lists .lrow{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center}
+.lists input[type=text]{font:inherit;font-weight:700;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--lc)}
+.lists input[type=color]{width:40px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
+.lists textarea{grid-column:1/-1;font:14px/1.4 system-ui,sans-serif;min-height:60px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.lists .lmeta{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
 .legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
 .legend figure{margin:0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:2px 4px}
 .legend svg{display:block;width:100%;height:auto}
@@ -88,7 +101,7 @@ td input{width:100%;font:inherit;padding:5px 8px;border:1px solid var(--line);bo
 .legend .lh{font:500 11.5px system-ui,sans-serif;fill:var(--muted)}
 .pick{position:absolute;z-index:10;display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 28px rgba(10,20,40,.22)}
 .pick::before{content:"";position:absolute;top:-7px;left:var(--ax,30px);width:12px;height:12px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
-.pick button{display:flex;flex-direction:column;align-items:center;gap:2px;width:66px;min-height:56px;padding:6px 2px 5px;border-radius:10px;border:2px solid transparent;background:none;color:var(--c);font:700 10.5px/1.1 system-ui,sans-serif;cursor:pointer}
+.pick button{display:flex;flex-direction:column;align-items:center;gap:2px;width:62px;min-height:56px;padding:6px 2px 5px;border-radius:10px;border:2px solid transparent;background:none;color:var(--c);font:700 10.5px/1.1 system-ui,sans-serif;cursor:pointer}
 .pick button:hover,.pick button:focus-visible{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--card))}
 .pick button.x{--c:var(--muted);width:48px}
 .pick button.x b{font-size:20px;line-height:18px}
@@ -115,6 +128,7 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
     <div class="how"><strong>Write above a word</strong>Write what the child said in the space above. It's linked to the word underneath and read automatically where this device can.</div>
     <div class="how"><strong>One quick straight line</strong>Where you draw it and which way you go sets the mark (see the key). <em>Through</em> the word = what happened to it; <em>above / under</em> = how it was read; left→right moves on, right←left goes back. A line across several words marks them all.</div>
     <div class="how"><strong>Tap a word</strong>A row of marks pops up under the line. Tap the one you want, or Clear.</div>
+    <div class="how"><strong>Long-press a word</strong>Hold the pen on a word to mark it <em>Sounded out</em>. It isn't counted as an error; add an error mark too if they still got it wrong.</div>
     <div class="how"><strong>Long-press a gap</strong>Hold the pen between two words to insert a word there, then write it above the blue ‸.</div>
     <div class="how"><strong>Tap a label</strong>A × appears at its end. Tap the × to remove just that mark.</div>
     <div class="how"><strong>Ticks fill themselves in</strong>Every word starts with a faint tick. When you mark a word, the words before it turn <span class="tk">✓ green</span>. Tap a tick to switch it to "not read".</div>
@@ -133,6 +147,7 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
         <span class="chip"><span class="dot" id="dHR"></span><span id="sHR">Handwriting reader: checking…</span></span>
       </div>
       <div class="legend" id="legend" aria-label="What each stroke does"></div>
+      <div class="ckey" id="ckey"></div>
       <div class="stage" id="stage">
         <p class="passage" id="passage"></p>
         <canvas id="cv" aria-label="Pen area over the passage"></canvas>
@@ -171,6 +186,12 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
         <div class="gset" id="compass"></div>
         <button class="btn" id="btnResetMap" style="margin-top:8px">Back to the defaults</button>
       </div>
+      <div class="card">
+        <h2>Word lists</h2>
+        <p class="note" style="margin-top:0">Words in a list are shown in its colour, and the spreadsheet gets separate columns for each list (so "Omitted – Tricky words" is counted apart from other omissions). A word in two lists counts for the higher one. Remembered on this device.</p>
+        <div class="lists" id="lists"></div>
+        <button class="btn" id="btnAddList">+ Add a list</button>
+      </div>
     </div>
   </div>
 </div>
@@ -180,15 +201,16 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
 const TEXT = 'On Saturday morning, Mia and her little brother walked down to the creek. The water was cold and clear, and small silver fish darted under the rocks. Mia found a smooth flat stone and skipped it three times across the water.';
 const WORDS = TEXT.split(' ');
 const N = WORDS.length;
-const TYPES = ['Omitted', 'Substituted', 'Mispronounced', 'Inserted', 'Told', 'Self-corrected', 'Repeated', 'Hesitated', 'Appealed'];
+const TYPES = ['Omitted', 'Substituted', 'Mispronounced', 'Inserted', 'Told', 'Self-corrected', 'Repeated', 'Hesitated', 'Appealed', 'Sounded out'];
 const ERRORS = new Set(['Omitted', 'Substituted', 'Mispronounced', 'Told']);
-const VAR = { Omitted: '--omit', Substituted: '--sub', Mispronounced: '--mis', Inserted: '--ins', Told: '--told', 'Self-corrected': '--sc', Repeated: '--rep', Hesitated: '--hes', Appealed: '--app' };
+const VAR = { Omitted: '--omit', Substituted: '--sub', Mispronounced: '--mis', Inserted: '--ins', Told: '--told', 'Self-corrected': '--sc', Repeated: '--rep', Hesitated: '--hes', Appealed: '--app', 'Sounded out': '--snd' };
 const ICON = {
   Omitted: '<path d="M5 12h14"/>', Substituted: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   Mispronounced: '<path d="M3 13c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/>', Inserted: '<path d="M6 16l6-8 6 8"/>',
   Told: '<path d="M5 5h14M12 5v14"/>', 'Self-corrected': '<path d="M4 5v5h5"/><path d="M5 14a7 7 0 1 0 1.5-7.5L4 9"/>',
   Repeated: '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>',
   Hesitated: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  'Sounded out': '<path d="M3 12h3M10.5 12h3M18 12h3"/><path d="M4.5 8v8M12 8v8M19.5 8v8"/>',
   Appealed: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5M12 17h0"/>'
 };
 const DIRS = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'];
@@ -212,6 +234,19 @@ const HINT = { 'through→': 'Cross it out: skipped it', 'through←': 'Back thr
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = w => w.replace(/[^A-Za-zÀ-ÿ'’-]/g, '');
+// Word lists: words in a list are shown in the list's colour, and the spreadsheet splits every mark by list.
+const DEFAULT_LISTS = [
+  { name: 'Tricky words', colour: '#7e22ce', words: 'the, was, her, little, brother, water, of, said, were, three' },
+  { name: 'Long vowels', colour: '#1d4ed8', words: 'creek, clear, three, stone, smooth, found, times, down, flat' }
+];
+let lists = DEFAULT_LISTS.map(l => ({ ...l }));
+try { const saved = JSON.parse(localStorage.getItem('rrt-word-lists') || 'null'); if (Array.isArray(saved)) lists = saved; } catch { }
+const listWords = l => new Set(l.words.split(/[\s,;]+/).map(w => clean(w).toLowerCase()).filter(Boolean));
+let listSets = [];
+const refreshListSets = () => { listSets = lists.map(listWords); };
+refreshListSets();
+// the first list a word appears in (lists higher up win), or -1
+const listOf = i => { const w = clean(WORDS[i] || '').toLowerCase(); return listSets.findIndex(set => set.has(w)); };
 const icon = t => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[t]}</svg>`;
 let dirMap = { ...DEFAULT_MAP };
 try { const saved = JSON.parse(localStorage.getItem('rrt-gesture-map') || 'null'); if (saved) dirMap = saved; } catch { }
@@ -291,6 +326,12 @@ cv.addEventListener('pointerdown', e => {
   // long-press in a gap between words = insert a word there
   clearTimeout(lpTimer);
   const g = gapAt(p);
+  const lw = g === null && !pending && hitTick(p) === null ? tokens().find(b => b.kind === 'w' && inBox(p, b, 2)) : null;
+  if (lw) {
+    lpDot = document.createElement('div'); lpDot.className = 'lp'; lpDot.style.left = p.x + 'px'; lpDot.style.top = p.y + 'px';
+    stage.appendChild(lpDot); requestAnimationFrame(() => lpDot && lpDot.classList.add('go'));
+    lpTimer = setTimeout(() => { if (cur && plen(cur.pts) < 8) { cur.long = true; removeLp(); addMark(lw.idx, 'Sounded out', 'long-press'); } }, 550);
+  }
   if (g !== null && !pending) {
     lpDot = document.createElement('div'); lpDot.className = 'lp'; lpDot.style.left = p.x + 'px'; lpDot.style.top = p.y + 'px';
     stage.appendChild(lpDot); requestAnimationFrame(() => lpDot && lpDot.classList.add('go'));
@@ -399,6 +440,12 @@ function handleStroke(s) {
   }
   // 4. Anything else is handwriting
   addInk(s);
+}
+function addMark(i, type, how) {
+  const list = anns[i] || (anns[i] = []);
+  if (list.some(x => x.type === type)) { say(`Already marked ${type}.`); return; }
+  snapshot(); list.push({ id: seq++, type, how, t: stamp() });
+  say(`${type}: “${clean(WORDS[i])}”`); render();
 }
 function applyGesture(key, targets) {
   const type = dirMap[key], g = GK[key];
@@ -529,7 +576,7 @@ function openRing(w) {
   ringFor = w.idx;
   const r = document.createElement('div'); r.className = 'pick'; r.id = 'ring';
   r.setAttribute('role', 'toolbar'); r.setAttribute('aria-label', `Marks for “${clean(WORDS[w.idx])}”`);
-  const SHORT = { 'Self-corrected': 'Self-corr.', Mispronounced: 'Mispron.', Substituted: 'Substit.', Inserted: 'Insert before' };
+  const SHORT = { 'Self-corrected': 'Self-corr.', Mispronounced: 'Mispron.', Substituted: 'Substit.', Inserted: 'Insert before', 'Sounded out': 'Sounded out' };
   r.innerHTML = TYPES.map(t => `<button style="--c:var(${VAR[t]})" data-t="${t}" aria-label="${t === 'Inserted' ? 'Inserted word before this one' : t}">${icon(t)}<span>${SHORT[t] || t}</span></button>`).join('')
     + '<button class="x" data-t="" aria-label="Clear all marks on this word"><b>×</b><span>Clear</span></button>';
   stage.appendChild(r);
@@ -596,9 +643,12 @@ function render() {
     });
     if (g === N) break;
     const list = anns[g] || [], st = wordState(g);
-    const cls = 'w' + (list.length ? ' m' : '') + (list.some(x => x.type === 'Omitted') ? ' omit' : '') + (st === 'nr' ? ' nrd' : '');
+    const li = listOf(g);
+    const cls = 'w' + (list.length ? ' m' : '') + (list.some(x => x.type === 'Omitted') ? ' omit' : '') + (st === 'nr' ? ' nrd' : '') + (li >= 0 ? ' lst' : '');
+    const main = list.find(x => ERRORS.has(x.type)) || list[0];   // an error's colour wins the highlight
+    const sty = [main ? `--c:var(${VAR[main.type]})` : '', li >= 0 ? `--lc:light-dark(${lists[li].colour},color-mix(in srgb,${lists[li].colour} 45%,white))` : ''].filter(Boolean).join(';');
     const tick = st === 'err' ? '' : `<span class="tick ${st}" title="${st === 'ok' ? 'Read correctly' : st === 'nr' ? 'Not read' : 'Not reached yet'}">${st === 'nr' ? DASH : TICK}</span>`;
-    html += `<span class="${cls}" data-kind="w" data-idx="${g}"${list.length ? ` style="--c:var(${VAR[list[0].type]})"` : ''}><span class="wt">${esc(WORDS[g])}${tick}</span>${list.map(x => annHtml(x, x.type)).join('')}</span> `;
+    html += `<span class="${cls}" data-kind="w" data-idx="${g}"${sty ? ` style="${sty}"` : ''}${li >= 0 ? ` title="${esc(lists[li].name)}"` : ''}><span class="wt">${esc(WORDS[g])}${tick}</span>${list.map(x => annHtml(x, x.type)).join('')}</span> `;
   }
   passage.innerHTML = html;
   logProgress();
@@ -667,9 +717,9 @@ function wordTable() {
   const last = endIdx === null ? N - 1 : endIdx, d = new Date();
   const base = [d.toLocaleDateString('en-AU'), $('#student').value.trim(), 'Demo passage'];
   const reached = i => { const e = progress.find(p => p.word > i || (p.word === i && (anns[i] || []).length)); return e ? e.t : ''; };
-  const head = ['Date', 'Student', 'Passage', 'Position', 'Word', 'Result', 'Error (1/0)', 'Marks', 'Said', 'Other guesses', 'Marked at (s)', 'Reached at (s)', ...TYPES.map(t => t + ' (1/0)')];
+  const head = ['Date', 'Student', 'Passage', 'Position', 'Word', 'List', 'Result', 'Error (1/0)', 'Marks', 'Said', 'Other guesses', 'Marked at (s)', 'Reached at (s)', ...TYPES.map(t => t + ' (1/0)')];
   const out = [];
-  const insRows = g => (ins[g] || []).forEach(x => out.push([...base, 'before ' + (g + 1), '', 'Inserted', 1, 'Inserted', x.said || '', (x.alts || []).join(' / '), x.t ?? '', '',
+  const insRows = g => (ins[g] || []).forEach(x => out.push([...base, 'before ' + (g + 1), '', '', 'Inserted', 1, 'Inserted', x.said || '', (x.alts || []).join(' / '), x.t ?? '', '',
     ...TYPES.map(t => t === 'Inserted' ? 1 : 0)]));
   for (let i = 0; i < N; i++) {
     insRows(i);
@@ -678,7 +728,8 @@ function wordTable() {
     const result = !read ? 'Not read' : err ? 'Error' : 'Correct';
     const said = l.map(x => x.said).filter(Boolean).join(' / '), alts = l.flatMap(x => x.alts || []).join(' / ');
     const marked = l.length ? Math.min(...l.map(x => x.t ?? Infinity)) : Infinity;
-    out.push([...base, i + 1, clean(WORDS[i]), result, read && err ? 1 : 0, [...types].join('; '), said, alts,
+    const li = listOf(i);
+    out.push([...base, i + 1, clean(WORDS[i]), li >= 0 ? lists[li].name : '', result, read && err ? 1 : 0, [...types].join('; '), said, alts,
       marked === Infinity ? '' : marked, read ? reached(i) : '', ...TYPES.map(t => types.has(t) ? 1 : 0)]);
   }
   insRows(N);
@@ -695,16 +746,26 @@ function sheetColumns() {
     ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Errors', s.errors], ['Accuracy %', s.accuracy],
     ['Self-corrections', s.selfCorrections], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? '']
   ];
-  const wt = wordTable().rows.filter(x => x[5] !== 'Inserted');
-  const correct = wt.filter(x => x[5] === 'Correct').map(x => x[4]), notRead = wt.filter(x => x[5] === 'Not read').map(x => x[4]);
-  cols.push(['Correct (count)', correct.length]);
-  for (const t of TYPES) cols.push([t + ' (count)', r.filter(x => x.type === t).length]);
-  cols.push(['Not read (count)', notRead.length]);
-  cols.push(['Correct (words)', correct.join(', ')]);
-  for (const t of TYPES) cols.push([t + ' (words)', r.filter(x => x.type === t).map(fmt).join(', ')]);
-  cols.push(['Not read (words)', notRead.join(', ')]);
-  cols.push(['Word by word', wordTable().rows.map(x => x[5] === 'Inserted' ? '+' + (x[8] || '?')
-    : x[4] + (x[5] === 'Correct' && !x[7] ? ' ✓' : x[5] === 'Not read' ? ' –' : ' [' + x[7] + (x[8] ? ': ' + x[8] : '') + ']')).join(' ')]);
+  const wt = wordTable().rows;
+  // groups: words in no list ("standard" columns), then one set of columns per word list
+  const groupOf = i => (i >= 0 && i < N) ? listOf(i) : -1;
+  const groups = [{ k: -1, tag: '' }, ...lists.map((l, k) => ({ k, tag: ' – ' + (l.name || 'List ' + (k + 1)) }))];
+  const cats = ['Correct', ...TYPES, 'Not read'];
+  const items = (cat, k) => {
+    if (cat === 'Correct' || cat === 'Not read')
+      return wt.filter(x => x[6] === cat && groupOf(+x[3] - 1) === k).map(x => x[4]);
+    return r.filter(x => x.type === cat && (x.type === 'Inserted' ? k === -1 : groupOf(x.idx) === k)).map(fmt);
+  };
+  for (const l of groups.slice(1)) {          // a short summary for each list
+    const ws = wt.filter(x => x[6] !== 'Inserted' && x[5] === lists[l.k].name && x[6] !== 'Not read');
+    const e = ws.filter(x => x[6] === 'Error').length;
+    cols.push([lists[l.k].name + ': words read', ws.length], [lists[l.k].name + ': errors', e],
+      [lists[l.k].name + ': accuracy %', ws.length ? Math.round((ws.length - e) / ws.length * 1000) / 10 : '']);
+  }
+  for (const c of cats) for (const g of groups) cols.push([c + g.tag + ' (count)', items(c, g.k).length]);
+  for (const c of cats) for (const g of groups) cols.push([c + g.tag + ' (words)', items(c, g.k).join(', ')]);
+  cols.push(['Word by word', wt.map(x => x[6] === 'Inserted' ? '+' + (x[9] || '?')
+    : x[4] + (x[6] === 'Correct' && !x[8] ? ' ✓' : x[6] === 'Not read' ? ' –' : ' [' + x[8] + (x[9] ? ': ' + x[9] : '') + ']')).join(' ')]);
   return cols;
 }
 function renderData() {
@@ -798,6 +859,46 @@ function renderLegend() {
   $('#legend').innerHTML = cards.join('');
 }
 renderLegend();
+
+/* ---------- colour key and word lists ---------- */
+function renderKey() {
+  const sw = t => `<span class="sw" style="--c:var(${VAR[t]})"><i></i>${t}</span>`;
+  $('#ckey').innerHTML = `<b>Errors</b>${TYPES.filter(t => ERRORS.has(t) || t === 'Inserted').map(sw).join('')}`
+    + `<b>Not errors</b>${TYPES.filter(t => !ERRORS.has(t) && t !== 'Inserted').map(sw).join('')}`
+    + (lists.length ? `<b>Word lists</b>${lists.map(l => `<span class="lw2" style="--lc:light-dark(${l.colour},color-mix(in srgb,${l.colour} 45%,white))">${esc(l.name || 'Untitled')}</span>`).join('')}` : '');
+}
+function renderLists() {
+  $('#lists').innerHTML = lists.map((l, k) => {
+    const n = listSets[k] ? listSets[k].size : 0, inText = [...Array(N).keys()].filter(i => listOf(i) === k).length;
+    return `<div class="lrow" data-k="${k}" style="--lc:${l.colour}">
+      <input type="text" data-f="name" value="${esc(l.name)}" aria-label="List name" placeholder="List name">
+      <input type="color" data-f="colour" value="${esc(l.colour)}" aria-label="Colour for ${esc(l.name)}">
+      <button class="btn" data-del aria-label="Remove ${esc(l.name)}">Remove</button>
+      <textarea data-f="words" aria-label="Words in ${esc(l.name)}" placeholder="Words, separated by commas or spaces">${esc(l.words)}</textarea>
+      <div class="lmeta">${n} word${n === 1 ? '' : 's'} in the list · ${inText} in this passage</div></div>`;
+  }).join('');
+}
+const saveLists = (redrawEditor) => {
+  refreshListSets();
+  try { localStorage.setItem('rrt-word-lists', JSON.stringify(lists)); } catch { }
+  if (redrawEditor) renderLists(); else $('#lists').querySelectorAll('.lrow').forEach((row, k) => {
+    const n = listSets[k].size, inText = [...Array(N).keys()].filter(i => listOf(i) === k).length;
+    row.querySelector('.lmeta').textContent = `${n} word${n === 1 ? '' : 's'} in the list · ${inText} in this passage`;
+    row.style.setProperty('--lc', lists[k].colour);
+  });
+  renderKey(); render();
+};
+$('#lists').addEventListener('input', e => {
+  const row = e.target.closest('.lrow'), f = e.target.dataset.f; if (!row || !f) return;
+  lists[+row.dataset.k][f] = e.target.value; saveLists(false);
+});
+$('#lists').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  lists.splice(+b.closest('.lrow').dataset.k, 1); saveLists(true);
+});
+const PRESETS = ['#7e22ce', '#1d4ed8', '#047857', '#9a3412', '#be185d', '#0e7490'];
+$('#btnAddList').onclick = () => { lists.push({ name: 'List ' + (lists.length + 1), colour: PRESETS[lists.length % PRESETS.length], words: '' }); saveLists(true); $('#lists .lrow:last-child input').focus(); };
+renderKey(); renderLists();
 
 /* ---------- stroke direction settings ---------- */
 function renderSettings() {
