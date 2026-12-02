@@ -19,6 +19,7 @@ everything saves into a connected folder. **Read this file first, then open only
 | `js/folder.js` | Term/week, connected folder (File System Access API: connect, set up, reconnect), saving each reading (`saveReading`), masters (`rebuildMasters`), CSV helpers, `Students.csv` (+ Students dialog), Open folder dialog | Anything about files on disk |
 | `js/mp3.js` | Decode → mono → LAME MP3 + ID3 tags (`../vendor/lame.min.js`) | Audio format |
 | `js/keys.js` | Stroke key cards, colour key, Extra marks switch, scrolling (thumb strip, pen-scroll margin), final `render()` | Key/legend, scrolling |
+| `js/library.js` | Passages and word lists as `.txt` files in the folder (`loadLibrary`, `setPassages`, `setLists`), the ＋ Passages dialog (add, edit, rename, remove, add samples); samples show until the folder has its own | Passages, word lists |
 
 Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorder app), `../demos/` (stylus and handwriting demos).
 
@@ -26,6 +27,8 @@ Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorde
 ```
 <chosen folder>/
   READ ME.txt, reading-checks.json (marker), Students.csv (First name, Surname, Class, Active Y/N)
+  Passages/<Title>.txt        optional `Level: Year 2–3` line, blank line, then the text (line breaks become spaces)
+  Word lists/<Name>.txt       optional `Colour: #1d4ed8` line, blank line, then words (one per line, or spaces/commas); A–Z order sets priority
   Master - all readings.csv, Master - latest per student.csv   (rebuilt from student files; never edited by hand)
   Students/<Name>/<Name> - readings.csv                          (one row per reading; teacher-editable; row matched by Reading ID)
   Students/<Name>/<Name> - YYYY-MM-DD (T4 W08) - <Passage>.mp3 / - sheet.html / - words.csv

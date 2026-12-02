@@ -46,11 +46,12 @@ async function useFolder(h, fresh) {
       if (!(await ask(`<b>“${esc(h.name)}” looks like your whole OneDrive.</b> Make or choose one folder just for reading checks, so this page can’t see anything else.`, 'Choose a different folder', 'Use it anyway'))) { }
       else return chooseFolder();
     }
-    if (n > 0 && !(await ask(`<b>“${esc(h.name)}” already has other things in it.</b> Set up reading checks here anyway? It adds a Students folder, two master spreadsheets and a READ ME.`, 'Set up here', 'Choose another folder'))) return chooseFolder();
+    if (n > 0 && !(await ask(`<b>“${esc(h.name)}” already has other things in it.</b> Set up reading checks here anyway? It adds Students, Passages and Word lists folders, two master spreadsheets and a READ ME.`, 'Set up here', 'Choose another folder'))) return chooseFolder();
   }
   root = h;
   if (!ours) await setUp(h);
   await loadStudents(!fresh);
+  if (typeof loadLibrary === 'function') await loadLibrary();
   try { await idbSet('root', h); } catch { }
   setFolder('ok', `Saving to “${h.name}”`);
   folderMsg(fresh ? (ours ? `✓ Connected to the existing reading checks in “${esc(h.name)}”.` : `✓ Set up “${esc(h.name)}” for reading checks. Next, add your students (＋ Students).`) : '');
@@ -59,11 +60,15 @@ async function useFolder(h, fresh) {
 async function setUp(h) {
   await writeFile(h, MARKER, JSON.stringify({ app: 'Running Record Tracker · Reading check', version: 1, created: new Date().toISOString() }, null, 2));
   await h.getDirectoryHandle(STUDENTS, { create: true });
+  for (const d of ['Passages', 'Word lists']) await h.getDirectoryHandle(d, { create: true });
   if (!(await exists(h, STU_FILE))) await writeFile(h, STU_FILE, csvFile([STU_HEAD]));
   await writeFile(h, 'READ ME.txt', [
     'Reading checks', '==============', '',
     'Made by the Reading check page (Running Record Tracker). Everything stays in this folder.', '',
     'Students.csv   the student list (First name, Surname, Class, Active Y/N). Edit it in Excel or Google Sheets.', '',
+    'Passages/<title>.txt     one reading passage per file. Optional first line "Level: Year 2-3", then a blank line, then the text.',
+    'Word lists/<name>.txt    one word list per file (e.g. sight words). Optional first line "Colour: #1d4ed8", then the words.',
+    '                         Edit these in Notepad or TextEdit, or with "+ Passages" on the page.', '',
     'Students/<name>/', '  <name> - readings.csv          one row per reading. You can edit this in Excel or Google Sheets.',
     '  <name> - <date> (T<term> W<week>) - <passage>.mp3           the recording',
     '  <name> - <date> (T<term> W<week>) - <passage> - sheet.html  the marked sheet (open in a browser; print to PDF)',
