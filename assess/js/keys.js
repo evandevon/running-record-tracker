@@ -45,7 +45,7 @@ renderKey();
 $('#extras').checked = extrasOn;
 $('#extras').addEventListener('change', e => {
   extrasOn = e.target.checked; try { localStorage.setItem('rrt-extra-marks', extrasOn ? '1' : '0'); } catch { }
-  renderLegend(); renderKey(); closeRing(); say(extrasOn ? 'Extra marks on: Mispronounced, Repeated, Hesitated, Appealed and Sounded out.' : 'Core marks only.');
+  renderLegend(); renderKey(); closeRing(); say(extrasOn ? 'Extra marks on: Mispronounced, Repeated, Hesitated and Appealed.' : 'Core marks only.');
 });
 
 new ResizeObserver(() => draw()).observe(stage);

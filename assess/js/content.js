@@ -58,8 +58,8 @@ refreshListSets();
 const listOf = i => { const w = clean(WORDS[i] || '').toLowerCase(); return listSets.findIndex(set => set.has(w)); };
 const icon = t => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[t]}</svg>`;
 let dirMap = { ...DEFAULT_MAP };
-// The five marks most worth recording live. The rest are extras a teacher can switch on.
-const CORE = ['Substituted', 'Omitted', 'Inserted', 'Told', 'Self-corrected'];
+// The marks most worth recording live. The rest are extras a teacher can switch on.
+const CORE = ['Substituted', 'Omitted', 'Inserted', 'Told', 'Self-corrected', 'Sounded out'];
 let extrasOn = false;
 try { extrasOn = localStorage.getItem('rrt-extra-marks') === '1'; } catch { }
 const isActive = t => extrasOn || CORE.includes(t);

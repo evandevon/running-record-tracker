@@ -131,7 +131,9 @@ function hitAnn(p) {
 function handleStroke(s) {
   const pts = s.pts, L = plen(pts), dur = pts[pts.length - 1].t - pts[0].t;
   const a = pts[0], z = pts[pts.length - 1];
-  const straight = L ? Math.hypot(z.x - a.x, z.y - a.y) / L : 0;
+  // ignore a little flick at either end (a quick pen lift often hooks) when judging straightness and direction
+  const core = trimEnds(densify(pts)), ca = core[0], cz = core[core.length - 1];
+  const straight = Math.max(L ? Math.hypot(z.x - a.x, z.y - a.y) / L : 0, straightness(core));
   // 0. A tiny wobble that isn't a tap (the pen resting, a palm) is ignored unless it's part of writing
   if (L < 10 && dur >= 450) { if (pending && !farFrom(pending, a)) addInk(s); else draw(); return; }
   // 1. A tap
@@ -178,14 +180,12 @@ function handleStroke(s) {
   }
   // 3. A straight stroke through, just above or just under a word: a mark, by place and direction
   if (straight > 0.8 && L >= 18) {
-    const hit = struckWords(pts, words());
+    const hit = struckWords(core, words());
     if (hit.targets.length && !(hit.zone !== 'through' && (L < 22 || (pending && !farFrom(pending, a))))) {
       commitInk();
       let key;
-      if (hit.zone === 'through') {
-        const ang = Math.atan2(-(z.y - a.y), z.x - a.x) * 180 / Math.PI;
-        key = 'through' + DIRS[((Math.round(ang / 45) % 8) + 8) % 8];
-      } else key = hit.zone + (z.x > a.x ? '→' : '←');
+      if (hit.zone === 'through') key = throughKey(cz.x - ca.x, cz.y - ca.y);
+      else key = hit.zone + (z.x > a.x ? '→' : '←');
       if (applyGesture(key, hit.targets)) return;
       say(`${GK[key].name} isn't set to a mark. Change it under Stroke settings.`); draw(); return;
     }
@@ -195,6 +195,30 @@ function handleStroke(s) {
   // 5. Anything else was probably accidental: show it briefly, then let it go
   ghosts.push({ pts, until: performance.now() + 700 }); draw(); setTimeout(draw, 720);
   say('That stroke wasn’t on a word or in the writing space above one, so it was ignored.');
+}
+// Direction of a stroke through a word. Generous bands: within 15° of flat (20° going left, so a sloppy
+// back-stroke still counts) is sideways, within 15° of upright is up/down, and everything between is a slash.
+// Any slash, whichever way it's drawn ("\" or "/", up or down), uses the slash mark unless that exact
+// diagonal has its own mark in the stroke settings.
+function throughKey(dx, dy) {
+  const ang = Math.atan2(-dy, dx) * 180 / Math.PI, slope = Math.abs(Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI);
+  if (slope < (dx < 0 ? 20 : 15)) return 'through' + (dx >= 0 ? '→' : '←');
+  if (slope > 75) return 'through' + (dy > 0 ? '↓' : '↑');
+  const k = 'through' + (dx >= 0 ? (dy > 0 ? '↘' : '↗') : (dy > 0 ? '↙' : '↖'));
+  return dirMap[k] ? k : (['through↘', 'through↙', 'through↗', 'through↖'].find(d => dirMap[d]) || k);
+}
+function straightness(p) { const l = plen(p); return l ? Math.hypot(p[p.length - 1].x - p[0].x, p[p.length - 1].y - p[0].y) / l : 0; }
+// the stroke without a little off each end: 12% of its length, or up to 10 px on a short stroke
+function trimEnds(pts) {
+  const L = plen(pts); if (pts.length < 5 || L < 20) return pts;
+  const cut = Math.max(L * 0.12, Math.min(10, L * 0.22));
+  let acc = 0, i0 = 0, i1 = pts.length - 1;
+  for (let k = 1; k < pts.length; k++) {
+    acc += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+    if (acc <= cut) i0 = k;
+    if (acc <= L - cut) i1 = k;
+  }
+  return i1 - i0 >= 2 ? pts.slice(i0, i1 + 1) : pts;
 }
 let ghosts = [];
 // A scribble goes back and forth at least 5 times along one direction: sideways, up-down or either
@@ -295,8 +319,11 @@ function struckWords(raw, ws) {
       }
     }
   }
-  const w = ws.find(b => inBox(mid, b, 5));
-  return { zone: 'through', targets: w ? [w] : [] };
+  // a slash: the word it crosses most (so a slash over "a" or "to" that runs past it still finds it)
+  let best = null, most = 0;
+  for (const b of ws) { const n = pts.filter(p => inBox(p, b, 3)).length; if (n > most) { most = n; best = b; } }
+  if (!best) best = ws.find(b => inBox(mid, b, 10));
+  return { zone: 'through', targets: best ? [best] : [] };
 }
 
 /* ---------- handwriting ---------- */
