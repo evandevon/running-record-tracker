@@ -126,18 +126,21 @@ $('#btnAll').onclick = () => { snapshot(); endIdx = N - 1; $('#endPrompt').hidde
 const doneNames = () => { try { return new Set(session.map(r => r.student)); } catch { return new Set(); } };
 // when each student last read (from the folder's master), shown quietly after their name: "· 25 Nov"
 let lastRead = {};
+// "(never)", "(today)", "(25 Nov)": shown in light grey italics after the name (plain text where the browser can't style it)
 function lastLabel(name, done) {
-  const d = done ? new Date() : lastRead[name]; if (!d) return '';
+  const d = done ? new Date() : lastRead[name]; if (!d) return 'never';
   const now = new Date(), days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
-  return '  · ' + (days <= 0 ? 'today' : days === 1 ? 'yesterday' : d.toLocaleDateString('en-AU', d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }));
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : d.toLocaleDateString('en-AU', d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 }
+// the student pickers use Chrome/Edge's customisable select, so the date can be styled apart from the name
+const RICH_SELECT = '<button><selectedcontent></selectedcontent></button>';
 let roster = CLASSES.flatMap(c => c.students.map(n => ({ name: n, cls: c.name }))), rosterSample = true;
 function renderStudents() {
   const sel = $('#student'), keep = sel.value, by = {}, done = doneNames();
   for (const st of roster) (by[st.cls || 'No class'] = by[st.cls || 'No class'] || []).push(st);
   sel.innerHTML = roster.length
-    ? '<option value="">Choose a student…</option>' + Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}${rosterSample ? ' (sample)' : ''}">${by[c].map(st => `<option value="${esc(st.name)}" data-class="${esc(st.cls)}">${done.has(st.name) ? '✓ ' : ''}${esc(st.name)}${esc(lastLabel(st.name, done.has(st.name)))}</option>`).join('')}</optgroup>`).join('')
-    : '<option value="">No students yet: press ＋ Students</option>';
+    ? RICH_SELECT + '<option value="">Choose a student…</option>' + Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}${rosterSample ? ' (sample)' : ''}">${by[c].map(st => `<option value="${esc(st.name)}" data-class="${esc(st.cls)}">${done.has(st.name) ? '✓ ' : ''}${esc(st.name)} <span class="when">(${esc(lastLabel(st.name, done.has(st.name)))})</span></option>`).join('')}</optgroup>`).join('')
+    : RICH_SELECT + '<option value="">No students yet: press ＋ Students</option>';
   sel.value = keep && roster.some(st => st.name === keep) ? keep : '';
   try { renderData(); } catch { }   // not ready yet on first load
   if (typeof setStartLabel === 'function' && t0 === null) setStartLabel();
