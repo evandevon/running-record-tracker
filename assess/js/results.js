@@ -78,6 +78,9 @@ function setStartLabel() {
   b.classList.toggle('notready', !ready);
   const cp = $('#choosePrompt');
   cp.hidden = ready || t0 !== null;
+  // a red box around the one control that needs doing next
+  $('#student').closest('label').classList.toggle('need', !n && t0 === null && roster.length > 0);
+  $('#passageSel').closest('label').classList.toggle('need', !!n && !pOk && t0 === null);
   cp.innerHTML = !n ? '<strong>1. Choose the student</strong> who is reading, <span class="dim">then 2. the passage, then 3. press Start.</span>'
     : '<span class="dim">1. ' + esc(n) + ' ✓</span> <strong>2. Now choose the passage</strong> <span class="dim">then 3. press Start.</span>';
   stage.classList.toggle('unchosen', !pOk && t0 === null);
@@ -97,7 +100,7 @@ function openResult() {
     : `Read ${s.wordsRead} of ${N} words${s.seconds != null ? ` in ${s.seconds} s` : ''}.`;
   const mk = $('#btnMarkStop'); if (mk) mk.onclick = () => { $('#result').close(); $('#endPrompt').hidden = false; say('Draw a tall line after the last word they read, then press Result.'); };
   // the teacher picks who's next; the list is the same as the picker at the top (✓ = done this session)
-  $('#nextSel').innerHTML = '<option value="">Choose…</option>' + $('#student').innerHTML.replace(/<option value="">[^<]*<\/option>/, ''); $('#nextSel').value = '';
+  $('#nextSel').innerHTML = RICH_SELECT + '<option value="">Choose…</option>' + $('#student').innerHTML.replace(RICH_SELECT, '').replace(/<option value="">[^<]*<\/option>/, ''); $('#nextSel').value = '';
   $('#resMsg').textContent = '';
   if (!$('#result').open) $('#result').showModal();
   $('#nextSel').focus();

@@ -47,7 +47,7 @@ CSVs are written with a UTF-8 BOM. Hand edits and extra columns in a student's r
 - Term and Week are confirmed in a large dialog at the start of each session (and on a new day); still no term calendar.
 - Student and Passage pickers start on "Choose…" every session; Start (and marking) only works once both are chosen, in that order (`setStartLabel` shows the step prompt and greys the passage).
 - Marking only works after Start (it starts the recording and timer). After Finish the teacher must draw the stop line or press They read it all before the result shows or they can move on; saved as `Stopping point`. Revisit: pen-only stop line vs tapping a word (Ev may drop the pen-only target).
-- Fast loop for a class: Finish → popup → choose the next student (popup or top picker); that saves and moves on. Changing passage after Finish does too. The app never picks the student for the teacher. Students done this session show ✓; each name also shows when they last read (from `Master - latest per student.csv`).
+- Fast loop for a class: Finish → popup → choose the next student (popup or top picker); that saves and moves on. Changing passage after Finish does too. The app never picks the student for the teacher. Students done this session show ✓; each name also shows when they last read, in grey italics: (never), (today), (25 Nov) — from `Master - latest per student.csv`. The student pickers use Chrome/Edge customisable select (`appearance: base-select`, `RICH_SELECT`) so that part can be styled. A red box (`.need`) marks the control the teacher must use next.
 - Commit messages end with the attribution lines from the session; push only when Ev asks.
 
 ## Testing (headless Chrome via Playwright)
