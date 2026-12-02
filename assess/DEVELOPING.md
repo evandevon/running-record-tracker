@@ -1,0 +1,50 @@
+# Reading check: developer map
+
+Live: https://evandevon.github.io/running-record-tracker/assess/  ·  Repo: evandevon/running-record-tracker (branch `main`)
+
+The Reading check is the current focus: a teacher marks a child's reading live with a pen while it records, then
+everything saves into a connected folder. **Read this file first, then open only the files you need.**
+
+## Files (loaded in this order; plain scripts sharing one global scope, no build step)
+| File | What's in it | Typical reasons to open it |
+|---|---|---|
+| `index.html` | Markup only: controls, passage area, side panel, dialogs (Students, Folder), CSP | Adding a button, panel or dialog |
+| `css/app.css` | All styles, incl. print/sheet styles and `@media print` | Look and layout |
+| `js/content.js` | Sample passages, sample classes, word lists, mark TYPES/ERRORS/colours, gesture map (DEFAULT_MAP, HINT), CORE vs extra marks, shared state (`anns`, `ins`, `inks`, `over`, `endIdx`, timing) | Changing marks, defaults, sample content |
+| `js/pen.js` | Handwriting recogniser, layout helpers (`tokens`, `words`, `gapAt`), pointer events, stroke classification (`handleStroke`: tap, scribble, gap bars, straight marks by place+direction, handwriting), insertions, tap row (`openRing`) | How strokes are recognised |
+| `js/render.js` | Ticks (`frontier`, `wordState`), `render()` and `draw()` (mark lines + arrowheads, ink, stopped bar), eraser and scribble (`eraseAt`, `isScribble`, `scribbleErase`) | What the marked passage looks like; erasing |
+| `js/data.js` | `summary()` (scores), `wordTable()`, `sheetColumns()` (the 19-column row), data panel table, Undo/Clear | What data is collected and exported |
+| `js/recording.js` | Mic (one stream, small meter), Start → Pause/Resume, Finish, student/passage pickers (`roster`, `renderStudents`), `resetReading` | Recording flow |
+| `js/results.js` | Result panel: expression rating, note, downloads, marked sheet HTML (`sheetHtml`, print), session list, Next/Redo | After-Finish experience |
+| `js/folder.js` | Term/week, connected folder (File System Access API: connect, set up, reconnect), saving each reading (`saveReading`), masters (`rebuildMasters`), CSV helpers, `Students.csv` (+ Students dialog), Open folder dialog | Anything about files on disk |
+| `js/mp3.js` | Decode → mono → LAME MP3 + ID3 tags (`../vendor/lame.min.js`) | Audio format |
+| `js/keys.js` | Stroke key cards, colour key, Extra marks switch, scrolling (thumb strip, pen-scroll margin), final `render()` | Key/legend, scrolling |
+
+Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorder app), `../demos/` (stylus and handwriting demos).
+
+## Folder the app writes (connected folder)
+```
+<chosen folder>/
+  READ ME.txt, reading-checks.json (marker), Students.csv (First name, Surname, Class, Active Y/N)
+  Master - all readings.csv, Master - latest per student.csv   (rebuilt from student files; never edited by hand)
+  Students/<Name>/<Name> - readings.csv                          (one row per reading; teacher-editable; row matched by Reading ID)
+  Students/<Name>/<Name> - YYYY-MM-DD (T4 W08) - <Passage>.mp3 / - sheet.html / - words.csv
+```
+CSVs are written with a UTF-8 BOM. Hand edits and extra columns in a student's readings file are kept.
+
+## Rules to keep
+- Privacy: CSP blocks all network requests (`connect-src 'none'`); nothing is uploaded. Student data stays in the chosen folder.
+- One file per student; masters are derived, so several devices sharing a OneDrive folder don't conflict.
+- Australian dates on screen and in data (`02/12/2026`); year-first only in file names, so files sort.
+- Data minimalism: core marks only by default (Substituted, Omitted, Inserted, Told, Self-corrected); extras are switchable.
+- Teachers choose Term and Week before Start (no term calendar).
+- Commit messages end with the attribution lines from the session; push only when Ev asks.
+
+## Testing (headless Chrome via Playwright)
+- Serve the repo: `python3 -m http.server 8800 -d <repo>` → `http://localhost:8800/assess/`
+- Chrome: `/usr/bin/google-chrome`, args `--no-sandbox --use-fake-ui-for-media-stream --use-fake-device-for-media-stream`
+- Fake folder: `(await navigator.storage.getDirectory()).getDirectoryHandle('Reading checks',{create:true})` then `window.__useFolder(handle)`
+- Test hooks: `window.__demo` (`anns`, `inks`, `ins`, `session`, `summary()`, `tokens()`, `gapAt()`)
+- Before Start: choose `#termSel`/`#weekSel`; with a folder connected, add students first (`#btnStudents` → `#btnSampleStudents`).
+- Draw with `page.mouse` on the stage; word boxes from `__demo.tokens()` (relative to `#stage`).
+- Mouse only: real pen behaviour (pressure, eraser end, palm) still needs testing by Ev.

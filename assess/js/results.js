@@ -1,0 +1,107 @@
+/* Reading check · results.js — Result panel: rating, note, downloads, marked sheet (print), session list.
+   Loaded in order by assess/index.html; all files share one global scope. */
+/* ---------- results, downloads and the marked sheet ---------- */
+const session = [];
+let rating = null;
+$('.rate').addEventListener('click', e => {
+  const b = e.target.closest('button[data-r]'); if (!b) return;
+  rating = rating === +b.dataset.r ? null : +b.dataset.r;
+  $('.rate').querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', +x.dataset.r === rating));
+  syncRes(); renderSession(); saveSoon(200);
+});
+$('#note').addEventListener('change', () => { syncRes(); saveSoon(200); });
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// e.g. "Ava Thompson - 2026-12-02 (T4 W08) - The lost hat": the year-first date keeps a student's files in order
+const stemName = r => safeName(`${r.student} - ${ymd(r.when)} (T${r.term || '?'} W${String(r.week || '?').padStart(2, '0')}) - ${r.passage.title}`);
+const baseName = r => r.base || stemName(r);
+const csvCell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const csv = rows => rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+// copy the current sheet, data and audio into the session record
+function syncRes() {
+  if (!res) return;
+  res.columns = sheetColumns(); res.words = wordTable(); res.summary = summary();
+  res.audio = audioBlob; res.sheet = sheetHtml(); res.mp3 = res.mp3 || mp3Blob; res.sheetW = stage.getBoundingClientRect().width;
+}
+function sheetHtml() {
+  const s = summary(), sr = stage.getBoundingClientRect();
+  const pas = passage.cloneNode(true); pas.removeAttribute('id'); pas.querySelectorAll('.pick').forEach(e => e.remove());
+  const labs = [...stage.querySelectorAll('.endbar-lab')].map(e => e.outerHTML).join('');
+  const marks = rows().map(x => `<tr><td>${esc(x.word)}</td><td>${esc(x.type)}</td><td>${esc(x.ref.said || '')}</td><td>${x.ref.t == null ? '' : x.ref.t + ' s'}</td></tr>`).join('');
+  const when = res ? res.when : new Date();
+  return `<div class="sheet" data-w="${Math.round(sr.width)}">
+    <h1>Reading record</h1>
+    <div class="hd"><span>Student: <b>${esc($('#student').value)}</b></span><span>Class: <b>${esc(className())}</b></span><span>Date: <b>${when.toLocaleDateString('en-AU')} · Term ${esc(termOf())} Week ${esc(weekOf())}</b></span><span>Time: <b>${when.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}</b></span>
+      <span>Passage: <b>${esc(P.title)}</b></span><span>Level: <b>${esc(P.level)}</b></span><span>Words: <b>${N}</b></span><span>Reading time: <b>${s.seconds == null ? '–' : s.seconds + ' s'}</b></span></div>
+    <div class="sc"><div>Words read<b>${s.wordsRead}/${N}${s.endAssumed ? '' : ''}</b></div><div>Errors<b>${s.errors}</b></div><div>Self-corrections<b>${s.selfCorrections}</b></div><div>Accuracy<b>${s.accuracy}% · ${band(s.accuracy)}</b></div><div>SC rate<b>${s.scRate}</b></div><div>WCPM<b>${s.wcpm ?? '–'}</b></div></div>
+    <div class="stage sheet-stage" style="width:${Math.round(sr.width)}px;min-height:${Math.round(sr.height)}px">${pas.outerHTML}<img alt="" src="${cv.toDataURL('image/png')}" style="width:${Math.round(sr.width)}px;height:${Math.round(sr.height)}px">${labs}</div>
+    <p>Expression and phrasing: <b>${rating ? rating + ' / 4' : 'not rated'}</b>${$('#note').value.trim() ? ` · Note: ${esc($('#note').value.trim())}` : ''}</p>
+    ${marks ? `<table><thead><tr><th>Word</th><th>Mark</th><th>Said</th><th>Time</th></tr></thead><tbody>${marks}</tbody></table>` : '<p>No marks: every word read correctly.</p>'}
+    <div class="foot">Running Record Tracker trial · ${s.endAssumed ? 'whole passage counted as read' : 'stopped after word ' + (endIdx + 1)} · ${audioBlob ? 'audio recorded' : 'no audio'}</div></div>`;
+}
+function printSheet(r) {
+  const box = $('#sheetPrint'); box.innerHTML = r.sheet;
+  const w = +box.firstElementChild.dataset.w || 800; box.style.zoom = Math.min(1, 700 / w);
+  const old = document.title; document.title = baseName(r);
+  addEventListener('afterprint', () => { document.title = old; }, { once: true });
+  print();
+}
+async function audioFile(r, btn) {
+  if (!r.audio) return;
+  if (!r.mp3 && typeof lamejs !== 'undefined') {
+    const was = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = 'Converting to MP3…'; }
+    try {
+      await ensureMp3(r);
+    } catch (e) { $('#resMsg').textContent = 'Couldn’t make an MP3 (' + e.message + '), so here is the original recording.'; }
+    if (btn) { btn.disabled = false; btn.textContent = was; }
+  }
+  if (r.mp3) download(r.mp3, baseName(r) + '.mp3');
+  else download(r.audio, baseName(r) + (r.audio.type.includes('mp4') ? '.m4a' : '.webm'));
+}
+const dataCsv = list => csv([list[0].columns.map(c => c[0]), ...list.map(r => r.columns.map(c => c[1]))]);
+const wordsCsv = r => csv([r.words.head, ...r.words.rows]);
+$('#dlAudio').onclick = e => { syncRes(); audioFile(res, e.currentTarget); };
+$('#dlSheet').onclick = () => { syncRes(); printSheet(res); };
+$('#dlData').onclick = () => { syncRes(); download(new Blob([dataCsv([res])], { type: 'text/csv' }), baseName(res) + ' - data.csv'); };
+$('#dlWords').onclick = () => { syncRes(); download(new Blob([wordsCsv(res)], { type: 'text/csv' }), baseName(res) + ' - words.csv'); };
+$('#btnNext').onclick = () => {
+  syncRes(); renderSession();
+  if (root && res) { clearTimeout(saveTimer); saveReading(res); }
+  const sel = $('#student'); if (sel.selectedIndex < sel.options.length - 1) sel.selectedIndex++;
+  resetReading(); $('#stage').scrollIntoView({ block: 'start', behavior: 'smooth' });
+};
+$('#btnRedo').onclick = async () => {
+  const r = res, k = session.indexOf(r); if (k >= 0) session.splice(k, 1);
+  clearTimeout(saveTimer);
+  if (root && r && r.base) {     // take the abandoned attempt back out of the folder
+    try {
+      const sDir = await (await root.getDirectoryHandle(STUDENTS)).getDirectoryHandle(safeName(r.student));
+      for (const ext of ['.mp3', '.webm', '.m4a', ' - sheet.html', ' - words.csv']) { try { await sDir.removeEntry(r.base + ext); } catch { } }
+      const fname = `${safeName(r.student)} - readings.csv`, rows = parseCsv(await readText(sDir, fname) || '');
+      if (rows.length) { const keep = [rows[0], ...rows.slice(1).filter(x => x[0] !== r.id)]; if (keep.length > 1) await writeFile(sDir, fname, csvFile(keep)); else await sDir.removeEntry(fname); }
+      await rebuildMasters();
+      folderMsg('Removed that attempt from the folder.'); setTimeout(() => folderMsg(''), 4000);
+    } catch (e) { folderMsg('Couldn’t remove the earlier attempt’s files (is the readings file open in Excel?). You can delete them by hand.'); }
+  }
+  renderSession(); resetReading();
+};
+$('#tableWrap').addEventListener('click', e => {
+  const td = e.target.closest('td.tm'); if (!td || !audioUrl) return;
+  const p = $('#player'); p.currentTime = Math.max(0, +td.dataset.t - 1.5); p.play();
+});
+function renderSession() {
+  $('#dlClass').disabled = !session.length;
+  $('#sessWrap').innerHTML = session.length ? `<table><thead><tr><th>Student</th><th>Passage</th><th>Acc.</th><th>WCPM</th><th></th></tr></thead><tbody>${session.map((r, k) => `<tr>
+    <td>${esc(r.student)}${r.savedOk ? ' <span title="Saved to the folder" style="color:#1a7f37">✓</span>' : ''}</td><td class="note">${esc(r.passage.title)}</td><td>${r.summary ? r.summary.accuracy + '%' : ''}</td><td>${r.summary ? r.summary.wcpm ?? '–' : ''}</td>
+    <td><button class="btn" data-k="${k}" data-a="audio"${r.audio ? '' : ' disabled'}>Audio</button> <button class="btn" data-k="${k}" data-a="sheet">Sheet</button> <button class="btn" data-k="${k}" data-a="data">Data</button></td></tr>`).join('')}</tbody></table>`
+    : '<div class="empty">Finished readings appear here, so you can download them again later in this session.</div>';
+}
+$('#sessWrap').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const r = session[+b.dataset.k]; if (r === res) syncRes();
+  if (b.dataset.a === 'audio') audioFile(r, b);
+  if (b.dataset.a === 'sheet') printSheet(r);
+  if (b.dataset.a === 'data') download(new Blob([dataCsv([r]), '\r\n', wordsCsv(r)], { type: 'text/csv' }), baseName(r) + ' - data.csv');
+});
+$('#btnRebuild').onclick = async () => { if (!root) { folderMsg('Connect a folder first.'); return; } try { await rebuildMasters(); folderMsg('✓ Master spreadsheets rebuilt.'); setTimeout(() => folderMsg(''), 4000); } catch (e) { folderMsg('Couldn’t rebuild the masters. Is one open in Excel? Close it and try again.'); } };
+$('#dlClass').onclick = () => { if (res) syncRes(); download(new Blob([dataCsv(session)], { type: 'text/csv' }), `Reading checks - ${ymd(new Date())}.csv`); };
