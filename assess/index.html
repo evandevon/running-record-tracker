@@ -278,7 +278,7 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
     <div class="how"><strong>Tap a word</strong>A row of marks pops up under the line. Tap the one you want, or Clear.</div>
     <div class="how"><strong>Long-press a word</strong>Hold the pen on a word to mark it <em>Sounded out</em> (it shows as c-r-e-e-k). It isn't counted as an error; add an error mark too if they still got it wrong.</div>
     <div class="how"><strong>Long-press a gap</strong>Hold the pen between two words to insert a word there, then write it above the blue ‸.</div>
-    <div class="how"><strong>Eraser</strong>Scribble back and forth over something (a tight zigzag), press ⌫ Eraser, or turn your pen around, and rub over handwriting, a stroke, a label or the stopped line. Handwriting takes its mark with it. Undo brings things back.</div>
+    <div class="how"><strong>Eraser</strong>Scribble back and forth over something (any direction), press ⌫ Eraser, or turn your pen around, and rub over handwriting, a stroke, a label or the stopped line. Handwriting takes its mark with it. Undo brings things back.</div>
     <div class="how"><strong>Tap a label</strong>A × appears at its end. Tap the × to remove just that mark.</div>
     <div class="how"><strong>Ticks fill themselves in</strong>Every word starts with a faint tick. When you mark a word, the words before it turn <span class="tk">✓ green</span>. Tap a tick to switch it to "not read".</div>
     <div class="how"><strong>Draw a tall line in a gap</strong>…to show where the child stopped reading. Words after it aren't counted. Added by mistake? Tap the line or its × to remove it (or Undo).</div>
@@ -528,7 +528,7 @@ function handleStroke(s) {
   }
   if (pending === null && selAnn !== null) { selAnn = null; }
   // 1b. A scribble (back and forth sideways at least 5 times, like a tight zigzag) rubs out what it covers
-  if (isScribble(pts)) { scribbleErase(pts); return; }
+  if (isScribble(pts) && scribbleErase(pts)) return;   // a scribble over nothing carries on as an ordinary stroke (e.g. writing "mum")
   // 2. A tall vertical line in a gap: where the child stopped reading
   if (straight > 0.85 && Math.abs(z.y - a.y) > Math.abs(z.x - a.x) * 2.5) {
     const mid = { x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 };
@@ -567,18 +567,30 @@ function handleStroke(s) {
   say('That stroke wasn’t on a word or in the writing space above one, so it was ignored.');
 }
 let ghosts = [];
-// count sideways passes: each change of direction must travel at least 10 px
+// A scribble goes back and forth at least 5 times along one direction: sideways, up-down or either
+// diagonal (and the direction the points spread most). Each pass must cover a third of the scribble's
+// length along that direction, and at least 12 px.
 function isScribble(pts) {
-  let dir = 0, ext = pts[0].x, passes = 0;
-  for (const p of pts) {
-    if (!dir) { if (Math.abs(p.x - ext) >= 10) { dir = Math.sign(p.x - ext); passes = 1; ext = p.x; } }
-    else if (dir > 0) { if (p.x > ext) ext = p.x; else if (ext - p.x >= 10) { dir = -1; passes++; ext = p.x; } }
-    else { if (p.x < ext) ext = p.x; else if (p.x - ext >= 10) { dir = 1; passes++; ext = p.x; } }
-  }
-  return passes >= 5 && bbox(pts).w >= 16;
+  if (pts.length < 8) return false;
+  const n = pts.length, mx = pts.reduce((t, p) => t + p.x, 0) / n, my = pts.reduce((t, p) => t + p.y, 0) / n;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (const p of pts) { const dx = p.x - mx, dy = p.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+  const angles = [0, Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4, 0.5 * Math.atan2(2 * sxy, sxx - syy)];
+  return angles.some(th => {
+    const ux = Math.cos(th), uy = Math.sin(th), proj = pts.map(p => p.x * ux + p.y * uy);
+    const extent = Math.max(...proj) - Math.min(...proj); if (extent < 16) return false;
+    const step = Math.max(12, extent * 0.35);
+    let dir = 0, ext = proj[0], passes = 0;
+    for (const v of proj) {
+      if (!dir) { if (Math.abs(v - ext) >= step) { dir = Math.sign(v - ext); passes = 1; ext = v; } }
+      else if (dir > 0) { if (v > ext) ext = v; else if (ext - v >= step) { dir = -1; passes++; ext = v; } }
+      else { if (v < ext) ext = v; else if (v - ext >= step) { dir = 1; passes++; ext = v; } }
+    }
+    return passes >= 5;
+  });
 }
 function scribbleErase(pts) {
-  commitInk(); snapshot();
+  snapshot();
   const dense = densify(pts); let hits = 0;
   // anything the scribble passes over (handwriting, stroke marks, labels, the stopped line)
   cur = { erase: true, pts: dense, hits: 0 };
@@ -591,8 +603,9 @@ function scribbleErase(pts) {
       for (const x of anns[w.idx].slice()) if (dropMark(x.id)) hits++;
     }
   }
-  if (!hits) { undoStack.pop(); ghosts.push({ pts, until: performance.now() + 700 }); setTimeout(draw, 720); say('Scribble: nothing to rub out there.'); draw(); return; }
+  if (!hits) { undoStack.pop(); return 0; }
   say(`Scribbled out ${hits} thing${hits === 1 ? '' : 's'}. Undo brings ${hits === 1 ? 'it' : 'them'} back.`); render();
+  return hits;
 }
 function inWritingSpace(pts) {
   const b = bbox(pts), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
@@ -883,12 +896,20 @@ function draw() {
   if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
   ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
   ctx.lineCap = ctx.lineJoin = 'round';
+  const arrowHead = (a, z) => {
+    const ang = Math.atan2(z.y - a.y, z.x - a.x), L = 7, w = 0.5;
+    ctx.beginPath(); ctx.moveTo(z.x - L * Math.cos(ang - w), z.y - L * Math.sin(ang - w)); ctx.lineTo(z.x, z.y);
+    ctx.lineTo(z.x - L * Math.cos(ang + w), z.y - L * Math.sin(ang + w)); ctx.stroke();
+  };
   const line = (pts, ox = 0, oy = 0) => { ctx.beginPath(); pts.forEach((p, k) => k ? ctx.lineTo(p.x + ox, p.y + oy) : ctx.moveTo(p.x + ox, p.y + oy)); ctx.stroke(); };
   // stroke marks, redrawn across each word's current position so they follow any reflow
   ctx.lineWidth = 3; ctx.globalAlpha = .55;
   for (const [i, list] of Object.entries(anns)) {
     const b = anchorBox({ kind: 'w', idx: +i }); if (!b) continue;
-    list.filter(gestureOf).forEach((x, k) => { ctx.strokeStyle = colour(VAR[x.type]); line(gestureSeg(b, x, k)); });
+    list.filter(gestureOf).forEach((x, k) => {
+      const seg = gestureSeg(b, x, k); ctx.strokeStyle = colour(VAR[x.type]); line(seg);
+      if (GK[gestureOf(x)].zone !== 'gap') arrowHead(seg[0], seg[1]);   // a tiny head shows which way it was drawn
+    });
   }
   // handwriting, anchored to its word so it moves with it
   ctx.globalAlpha = 1; ctx.lineWidth = 2.6; ctx.strokeStyle = colour('--pen');
@@ -1359,7 +1380,7 @@ thumb.addEventListener('keydown', e => {
 });
 // Pen scrolling: a stroke that starts in the dashed margin on the right scrolls instead of drawing.
 function inScrollZone(p) { return p.x > stage.clientWidth - 58; }
-window.__demo = { get anns() { return anns; }, get ins() { return ins; }, get session() { return session; }, summary, tokens, gapAt };
+window.__demo = { get anns() { return anns; }, get inks() { return inks; }, get ins() { return ins; }, get session() { return session; }, summary, tokens, gapAt };
 render();
 }
 </script>
