@@ -209,3 +209,11 @@ dialog h2{margin:0 0 6px}
 .sheet th,.sheet td{text-align:left;border-bottom:1px solid #e3e6ee;padding:3px 6px}
 .sheet .annx{display:none}
 .sheet .foot{margin-top:8px;color:#5d6577;font-size:11px}
+/* Passages and word lists dialog */
+.tabs{display:flex;gap:6px;margin:6px 0 4px}
+.tabs .btn[aria-selected="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.ldot{width:14px;height:14px;border-radius:50%;flex:none}
+.btn.danger{background:#b42318;color:#fff;border-color:#b42318}
+.fl input.colour{width:64px;height:38px;padding:2px}
+#dlForm{border:1px solid var(--line);border-radius:12px;padding:4px 12px 10px;margin-top:10px}
+#dlMsg{margin-top:6px;min-height:1em}

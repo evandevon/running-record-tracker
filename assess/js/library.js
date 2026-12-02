@@ -1,0 +1,154 @@
+/* Reading check · library.js — Passages and word lists kept as plain text files in the connected folder, plus their dialog.
+   Loaded in order by assess/index.html (after folder.js); all files share one global scope.
+     Passages/<Title>.txt     optional "Level: Year 2–3" line, a blank line, then the passage text
+     Word lists/<Name>.txt    optional "Colour: #1d4ed8" line, a blank line, then the words (one per line, or spaces/commas)
+   With no files of its own the folder shows the made-up samples, marked (sample). */
+const PASS_DIR = 'Passages', LIST_DIR = 'Word lists';
+const SAMPLE_PASSAGES = PASSAGES.map(p => ({ ...p })), SAMPLE_LISTS = lists.map(l => ({ ...l }));
+const LIST_COLOURS = ['#1d4ed8', '#7e22ce', '#b45309', '#0f766e', '#be185d', '#4d7c0f', '#9f1239', '#0369a1'];
+let passSample = true, listSample = true, libTab = 'p', libEdit = null, libSure = null;
+const oneLine = s => String(s || '').replace(/\s+/g, ' ').trim();
+
+// "Level: Year 2" / "Colour: #123456" lines at the top, then the body
+function parseTxt(text) {
+  const lines = (text || '').replace(/^﻿/, '').split(/\r?\n/), head = {};
+  let k = 0;
+  for (; k < lines.length; k++) {
+    const m = /^\s*(title|level|colour|color)\s*:\s*(.*)$/i.exec(lines[k]);
+    if (!m) break;
+    head[m[1].toLowerCase().replace('color', 'colour')] = m[2].trim();
+  }
+  return { head, body: lines.slice(k).join('\n') };
+}
+const passTxt = p => (p.level ? `Level: ${oneLine(p.level)}\r\n\r\n` : '') + p.text + '\r\n';
+const listTxt = l => `Colour: ${l.colour}\r\n\r\n` + listWordArr(l.words).join('\r\n') + '\r\n';
+const listWordArr = w => [...new Set(String(w || '').split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
+
+async function txtFiles(dirName) {
+  const d = await root.getDirectoryHandle(dirName, { create: true }), out = [];
+  for await (const [n, e] of d.entries()) if (e.kind === 'file' && /\.txt$/i.test(n) && !n.startsWith('~$')) out.push({ file: n, text: await (await e.getFile()).text() });
+  return out.sort((a, b) => a.file.localeCompare(b.file, 'en', { numeric: true }));
+}
+async function loadLibrary() {
+  if (!root) return;
+  let ps, ls;
+  try { ps = await txtFiles(PASS_DIR); ls = await txtFiles(LIST_DIR); } catch (e) { console.warn(e); folderMsg('Couldn’t read the Passages or Word lists folder.'); return; }
+  const mine = ps.map(f => { const { head, body } = parseTxt(f.text); const stem = f.file.replace(/\.txt$/i, '');
+    return { id: 'F:' + f.file, file: f.file, title: head.title || stem, level: head.level || '', text: oneLine(body) }; }).filter(p => p.text);
+  passSample = !mine.length;
+  setPassages(passSample ? SAMPLE_PASSAGES : mine);
+  const myLists = ls.map((f, k) => { const { head, body } = parseTxt(f.text);
+    return { file: f.file, name: f.file.replace(/\.txt$/i, ''), colour: isHex(head.colour) ? head.colour : LIST_COLOURS[k % LIST_COLOURS.length], words: listWordArr(body).join(' ') }; });
+  listSample = !myLists.length;
+  setLists(listSample ? SAMPLE_LISTS : myLists);
+  if ($('#dlgLibrary').open) renderLibrary();
+}
+function setPassages(arr) {
+  const keep = P && P.title;
+  PASSAGES.splice(0, PASSAGES.length, ...arr);
+  $('#passageSel').innerHTML = PASSAGES.map((p, k) => `<option value="${k}">${esc(p.title)}${p.level ? ' · ' + esc(p.level) : ''} · ${p.text.split(' ').length} words${passSample ? ' (sample)' : ''}</option>`).join('');
+  const k = Math.max(0, PASSAGES.findIndex(p => p.title === keep)), np = PASSAGES[k];
+  $('#passageSel').value = k;
+  if (!np || np === P || t0 !== null) return;      // never swap the passage under a reading in progress
+  const same = np.text === P.text && np.title === P.title && np.level === P.level;
+  const untouched = !Object.keys(anns).length && !Object.keys(ins).length && !inks.length;
+  if (same) P = np;
+  else if (untouched) { P = np; resetReading(); }
+}
+function setLists(arr) {
+  lists.splice(0, lists.length, ...arr);
+  refreshListSets(); renderKey(); render();
+}
+
+/* ---------- the dialog ---------- */
+function openLibrary(tab) {
+  if (tab) libTab = tab;
+  libEdit = null; libSure = null; renderLibrary(); $('#dlgLibrary').showModal();
+}
+function renderLibrary() {
+  const isP = libTab === 'p', items = isP ? PASSAGES : lists, sample = isP ? passSample : listSample;
+  for (const b of document.querySelectorAll('#dlgLibrary [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === libTab));
+  const where = isP ? PASS_DIR : LIST_DIR;
+  $('#dlInfo').innerHTML = !root ? 'Connect a folder first (📁 Connect folder at the top) to add your own. Until then these are made-up samples.'
+    : sample ? `Your <b>${where}</b> folder is empty, so these made-up samples are showing. Add your own and the samples disappear.`
+    : `${items.length} ${isP ? 'passage' : 'word list'}${items.length === 1 ? '' : 's'} in <b>${esc(root.name)} › ${where}</b>.`;
+  const row = (x, k) => {
+    const sub = isP ? `${esc(x.level || 'No level')} · ${x.text.split(' ').length} words` : `${listWordArr(x.words).length} words`;
+    const dot = isP ? '' : `<i class="ldot" style="background:${esc(x.colour)}"></i>`;
+    const acts = !root || sample ? '' : `<button class="btn" data-edit="${k}">Edit</button><button class="btn${libSure === k ? ' danger' : ''}" data-del="${k}">${libSure === k ? 'Sure? Remove' : 'Remove'}</button>`;
+    return `<div class="f">${dot}<span><b>${esc(isP ? x.title : x.name)}</b> <span class="note">${sub}${sample ? ' (sample)' : ''}</span></span>${acts}</div>`;
+  };
+  $('#dlList').innerHTML = `<div class="ftree">${items.map(row).join('') || '<div class="f note">None yet</div>'}</div>`
+    + (root ? `<div class="bar">${libEdit ? '' : `<button class="btn pri" id="dlNew">＋ New ${isP ? 'passage' : 'word list'}</button>`}${sample ? `<button class="btn" id="dlSamples">Add the sample ${isP ? 'passages' : 'word lists'} (to edit them)</button>` : ''}</div>` : '');
+  $('#dlForm').hidden = !libEdit;
+  $('#dlHelp').innerHTML = isP
+    ? 'Each passage is a plain text file in the <b>Passages</b> folder. You can also add or edit them in Notepad or TextEdit: the file name is the title, an optional first line <code>Level: Year 2–3</code>, then the text.'
+    : 'Each list is a plain text file in the <b>Word lists</b> folder: the file name is the list name, then the words. Words in a list show in its colour, and the data splits every mark by list. If a word is in two lists, the first list (A–Z) wins.';
+  if (libEdit) fillForm();
+}
+function fillForm() {
+  const isP = libTab === 'p', x = libEdit.item || {};
+  $('#dlNameLbl').textContent = isP ? 'Title' : 'List name';
+  $('#dlLevelL').hidden = !isP; $('#dlColourL').hidden = isP;
+  $('#dlTextLbl').textContent = isP ? 'Passage' : 'Words';
+  $('#dlTextNote').textContent = isP ? 'type or paste it in; line breaks become spaces' : 'one per line, or separated by spaces or commas';
+  if (!libEdit.filled) {
+    $('#dlName').value = isP ? x.title || '' : x.name || '';
+    $('#dlLevel').value = x.level || '';
+    $('#dlColour').value = isHex(x.colour) ? x.colour : LIST_COLOURS[lists.length % LIST_COLOURS.length];
+    $('#dlText').value = isP ? x.text || '' : listWordArr(x.words).join('\n');
+    libEdit.filled = true;
+  }
+  previewForm();
+}
+function previewForm() {
+  const isP = libTab === 'p', t = $('#dlText').value, n = isP ? (oneLine(t) ? oneLine(t).split(' ').length : 0) : listWordArr(t).length;
+  $('#dlPreview').textContent = n ? `${n} word${n === 1 ? '' : 's'}` : '';
+  $('#dlSave').disabled = !n || !safeName($('#dlName').value);
+}
+async function saveItem() {
+  const isP = libTab === 'p', name = safeName($('#dlName').value), dir = await root.getDirectoryHandle(isP ? PASS_DIR : LIST_DIR, { create: true });
+  const file = name + '.txt', old = libEdit.item && libEdit.item.file;
+  if (file.toLowerCase() !== (old || '').toLowerCase() && await exists(dir, file)) { $('#dlPreview').textContent = `There’s already one called “${name}”. Choose another name.`; return; }
+  const data = isP ? passTxt({ level: $('#dlLevel').value, text: oneLine($('#dlText').value) }) : listTxt({ colour: $('#dlColour').value, words: $('#dlText').value });
+  try {
+    await writeFile(dir, file, data);
+    if (old && old !== file) { try { await dir.removeEntry(old); } catch { } }
+  } catch (e) { console.warn(e); $('#dlPreview').textContent = 'Couldn’t save it. Is the file open in another program? Close it and try again.'; return; }
+  libEdit = null; await loadLibrary(); renderLibrary();
+  $('#dlMsg').textContent = `✓ Saved “${name}” to ${isP ? PASS_DIR : LIST_DIR}.`;
+}
+async function addSamples() {
+  const isP = libTab === 'p', dir = await root.getDirectoryHandle(isP ? PASS_DIR : LIST_DIR, { create: true });
+  for (const x of isP ? SAMPLE_PASSAGES : SAMPLE_LISTS) {
+    const file = safeName(isP ? x.title : x.name) + '.txt';
+    if (!(await exists(dir, file))) await writeFile(dir, file, isP ? passTxt(x) : listTxt(x));
+  }
+  await loadLibrary(); renderLibrary();
+  $('#dlMsg').textContent = `✓ Added the sample ${isP ? 'passages' : 'word lists'}. Edit or remove them as you like.`;
+}
+$('#dlgLibrary').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const isP = libTab === 'p', items = isP ? PASSAGES : lists;
+  if (b.dataset.tab) { libTab = b.dataset.tab; libEdit = null; libSure = null; $('#dlMsg').textContent = ''; renderLibrary(); }
+  else if (b.id === 'dlNew') { libEdit = { item: null }; libSure = null; renderLibrary(); $('#dlName').focus(); }
+  else if (b.dataset.edit) { libEdit = { item: items[+b.dataset.edit] }; libSure = null; renderLibrary(); $('#dlName').focus(); }
+  else if (b.dataset.del) {
+    const k = +b.dataset.del;
+    if (libSure !== k) { libSure = k; renderLibrary(); return; }
+    try { await (await root.getDirectoryHandle(isP ? PASS_DIR : LIST_DIR)).removeEntry(items[k].file); } catch (err) { console.warn(err); }
+    const nm = isP ? items[k].title : items[k].name;
+    libSure = null; libEdit = null; await loadLibrary(); renderLibrary(); $('#dlMsg').textContent = `Removed “${nm}”.`;
+  }
+  else if (b.id === 'dlSamples') addSamples();
+  else if (b.id === 'dlSave') saveItem();
+  else if (b.id === 'dlCancel') { libEdit = null; renderLibrary(); }
+  else if (b.id === 'dlReload') { await loadLibrary(); renderLibrary(); $('#dlMsg').textContent = root ? '✓ Reloaded.' : ''; }
+  else if (b.id === 'dlClose') $('#dlgLibrary').close();
+});
+for (const id of ['#dlName', '#dlText']) $(id).addEventListener('input', previewForm);
+$('#btnLibrary').onclick = () => openLibrary();
+window.openLibrary = openLibrary;
+addEventListener('focus', () => { if (root && t0 === null) loadLibrary(); });   // picks up edits made in Notepad
+setPassages([...PASSAGES]);   // adds "(sample)" to the starting list
