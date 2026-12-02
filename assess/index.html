@@ -133,11 +133,21 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
 .setup label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .setup select{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink);padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:46px;min-width:210px}
 .btn.big{font-size:18px;padding:12px 22px;min-height:52px;border-radius:999px}
-.recbar{display:flex;align-items:center;gap:10px;font-weight:700}
+.micbox{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:14px;background:var(--soft);min-height:46px}
+.mictext{display:flex;flex-direction:column;line-height:1.15;min-width:150px}
+.mictext b{font-size:14px}
+.mictext small{font-size:12px;color:var(--muted)}
+.micbox .recdot{display:none}
+.micbox[data-state="rec"] .recdot{display:block}
+.micbox[data-state="rec"]{border-color:color-mix(in srgb,var(--omit) 50%,var(--line))}
+.micbox[data-state="quiet"] small{color:var(--omit);font-weight:700}
+.micbox:not([data-state="off"]) #btnMic{display:none}
 .recdot{width:12px;height:12px;border-radius:50%;background:var(--omit);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.3}}
-.meter{width:90px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
-.meter i{display:block;height:100%;width:0;background:#1a7f37;transition:width .08s}
+.meter{position:relative;width:150px;height:14px;border-radius:7px;background:var(--card);overflow:hidden;border:1px solid var(--line)}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#1a7f37 0 60%,#d4a106 60% 85%,#c81e1e 85%);background-size:150px 100%;transition:width .06s}
+.meter s{position:absolute;top:0;bottom:0;width:2px;left:0;background:var(--ink);opacity:.6}
+.micbox[data-state="off"] .meter{opacity:.4}
 details.box{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--card)}
 details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
 .result audio{width:100%;margin:6px 0 10px}
@@ -191,7 +201,12 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
         <label>Student<select id="student"></select></label>
         <label>Passage<select id="passageSel"></select></label>
         <button class="btn rec big" id="btnTime">● Start</button>
-        <span class="recbar" id="recbar" hidden><span class="recdot"></span><span id="recText">Recording</span><span class="meter"><i id="lvl"></i></span></span>
+        <span class="micbox" id="micbox" data-state="off">
+          <span class="recdot" aria-hidden="true"></span>
+          <span class="mictext"><b id="recText">Microphone off</b><small id="micHint">Turn it on to check the level</small></span>
+          <span class="meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="lvl"></i><s id="peak"></s></span>
+          <button class="btn" id="btnMic">Turn on mic</button>
+        </span>
         <span class="clock" id="clock" aria-live="off">0:00</span>
         <span style="flex:1"></span>
         <button class="btn" id="btnUndo">Undo</button>
@@ -921,23 +936,44 @@ $('#btnClear').onclick = () => { snapshot(); anns = {}; ins = {}; inks = []; ove
 /* ---------- recording ---------- */
 let rec = null, chunks = [], stream = null, audioBlob = null, audioUrl = null, mp3Blob = null, meterStop = null, res = null;
 const pickMime = () => ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+/* ---------- microphone: one stream, metered before and during recording ---------- */
+let micState = 'off', quietSince = 0;
+function setMic(state, text, hint) {
+  micState = state; $('#micbox').dataset.state = state;
+  $('#recText').textContent = text; $('#micHint').textContent = hint;
+}
+async function ensureMic() {
+  if (stream && stream.getAudioTracks().some(t => t.readyState === 'live')) return stream;
+  stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  if (meterStop) meterStop();
+  meterStop = meter(stream);
+  stream.getAudioTracks()[0].addEventListener('ended', () => { stream = null; setMic('off', 'Microphone off', 'It was disconnected. Turn it on again.'); });
+  if (t0 === null || tEnd !== null) setMic('ready', 'Mic ready', 'Listening, not recording');
+  return stream;
+}
+$('#btnMic').onclick = async () => {
+  try { await ensureMic(); }
+  catch { setMic('off', 'No microphone', 'Allow the microphone in the address bar, then try again'); }
+};
+// if the microphone was already allowed for this page, start the meter straight away
+(async () => { try { const q = await navigator.permissions.query({ name: 'microphone' }); if (q.state === 'granted') await ensureMic(); } catch { } })();
+
 async function startReading() {
   const b = $('#btnTime'); b.disabled = true;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    await ensureMic();
     const mime = pickMime(); chunks = [];
     rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.start(1000);
-    meterStop = meter(stream);
-    $('#recText').textContent = 'Recording';
+    setMic('rec', 'Recording', 'Mark as they read'); quietSince = performance.now();
   } catch (e) {
-    rec = null; stream = null;
-    $('#recText').textContent = 'Not recording (no microphone)';
+    rec = null;
+    setMic('off', 'Not recording', 'No microphone: timing and marks only');
     say('No microphone, so this reading is timed and marked but not recorded.');
   }
   t0 = performance.now(); tEnd = null; progress = [{ word: frontier(), t: 0 }];
-  $('#endPrompt').hidden = true; $('#recbar').hidden = false;
+  $('#endPrompt').hidden = true;
   b.disabled = false; b.textContent = '■ Finish'; b.className = 'btn pri big';
   $('#student').disabled = $('#passageSel').disabled = true;
   clockTimer = setInterval(tick, 200); tick(); renderData();
@@ -947,17 +983,32 @@ function meter(st) {
   try {
     const ac = new AudioContext(), an = ac.createAnalyser(); an.fftSize = 512;
     ac.createMediaStreamSource(st).connect(an);
-    const d = new Uint8Array(an.fftSize); let on = true;
-    const loop = () => { if (!on) return; an.getByteTimeDomainData(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v - 128)); $('#lvl').style.width = Math.min(100, m / 128 * 260) + '%'; requestAnimationFrame(loop); };
+    const d = new Float32Array(an.fftSize); let on = true, peak = 0, peakT = 0;
+    const loop = () => {
+      if (!on) return;
+      an.getFloatTimeDomainData(d);
+      let sum = 0; for (const v of d) sum += v * v;
+      const rms = Math.sqrt(sum / d.length), db = 20 * Math.log10(rms + 1e-8);
+      const lvl = Math.max(0, Math.min(1, (db + 60) / 60));              // -60 dB .. 0 dB across the bar
+      const now = performance.now();
+      if (lvl > peak || now - peakT > 1500) { peak = lvl; peakT = now; }
+      $('#lvl').style.width = (lvl * 100) + '%'; $('#peak').style.left = `calc(${peak * 100}% - 2px)`;
+      $('.meter').setAttribute('aria-valuenow', Math.round(lvl * 100));
+      // while recording, warn if nothing has been heard for a few seconds
+      if (micState === 'rec' || micState === 'quiet') {
+        if (lvl > 0.35) { quietSince = now; if (micState === 'quiet') setMic('rec', 'Recording', 'Mark as they read'); }
+        else if (now - quietSince > 4000 && micState === 'rec') setMic('quiet', 'Recording', 'Can’t hear much. Check the mic?');
+      }
+      requestAnimationFrame(loop);
+    };
     loop(); return () => { on = false; ac.close(); };
   } catch { return () => { }; }
 }
 function finishReading() {
   tEnd = performance.now(); clearInterval(clockTimer); tick();
-  $('#btnTime').hidden = true; $('#recbar').hidden = true;
-  if (meterStop) meterStop();
+  $('#btnTime').hidden = true;
+  if (stream) setMic('ready', 'Mic ready', 'Listening, not recording');
   const done = () => {
-    if (stream) stream.getTracks().forEach(t => t.stop());
     audioBlob = chunks.length ? new Blob(chunks, { type: rec ? rec.mimeType : 'audio/webm' }) : null;
     mp3Blob = null;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -990,7 +1041,7 @@ function resetReading() {
   t0 = null; tEnd = null; clearInterval(clockTimer); tick();
   rec = null; chunks = []; audioBlob = null; mp3Blob = null; res = null;
   if (audioUrl) { $('#player').removeAttribute('src'); audioUrl = null; }
-  $('#result').hidden = true; $('#endPrompt').hidden = true; $('#recbar').hidden = true;
+  $('#result').hidden = true; $('#endPrompt').hidden = true;
   const b = $('#btnTime'); b.hidden = false; b.disabled = false; b.textContent = '● Start'; b.className = 'btn rec big';
   $('#student').disabled = $('#passageSel').disabled = false;
   say(''); render();
