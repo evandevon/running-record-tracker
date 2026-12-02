@@ -45,11 +45,13 @@ async function loadLibrary() {
   if ($('#dlgLibrary').open) renderLibrary();
 }
 function setPassages(arr) {
-  const keep = P && P.title;
+  const keep = $('#passageSel').value === '' ? null : P && P.title;
   PASSAGES.splice(0, PASSAGES.length, ...arr);
-  $('#passageSel').innerHTML = PASSAGES.map((p, k) => `<option value="${k}">${esc(p.title)}${p.level ? ' · ' + esc(p.level) : ''} · ${p.text.split(' ').length} words${passSample ? ' (sample)' : ''}</option>`).join('');
-  const k = Math.max(0, PASSAGES.findIndex(p => p.title === keep)), np = PASSAGES[k];
-  $('#passageSel').value = k;
+  $('#passageSel').innerHTML = '<option value="">Choose a passage…</option>' + PASSAGES.map((p, k) => `<option value="${k}">${esc(p.title)}${p.level ? ' · ' + esc(p.level) : ''} · ${p.text.split(' ').length} words${passSample ? ' (sample)' : ''}</option>`).join('');
+  const k = keep === null ? -1 : PASSAGES.findIndex(p => p.title === keep), np = PASSAGES[k];
+  $('#passageSel').value = k < 0 ? '' : k;
+  if (typeof setStartLabel === 'function' && t0 === null) setStartLabel();
+  if (k < 0) return;
   if (!np || np === P || t0 !== null) return;      // never swap the passage under a reading in progress
   const same = np.text === P.text && np.title === P.title && np.level === P.level;
   const untouched = !Object.keys(anns).length && !Object.keys(ins).length && !inks.length;

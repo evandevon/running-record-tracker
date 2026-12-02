@@ -27,7 +27,10 @@ $('#btnMic').onclick = async () => {
 (async () => { try { const q = await navigator.permissions.query({ name: 'microphone' }); if (q.state === 'granted') await ensureMic(); } catch { } })();
 
 async function startReading() {
-  if (!$('#student').value) { say('Add your students first (＋ Students).'); openStudents(); return; }
+  // fool-proof order: a student, then a passage, then the term and week, then record
+  if (!roster.length) { say('Add your students first (＋ Students).'); openStudents(); return; }
+  if (!$('#student').value) { say('Choose the student who is reading first.'); nudge($('#student')); $('#student').focus(); return; }
+  if ($('#passageSel').value === '') { say('Now choose the passage they will read.'); nudge($('#passageSel')); $('#passageSel').focus(); return; }
   if (!termConfirmed()) { openTermCheck(); return; }
   const b = $('#btnTime'); b.disabled = true; b.removeAttribute('title');
   try {
@@ -133,18 +136,20 @@ function renderStudents() {
   const sel = $('#student'), keep = sel.value, by = {}, done = doneNames();
   for (const st of roster) (by[st.cls || 'No class'] = by[st.cls || 'No class'] || []).push(st);
   sel.innerHTML = roster.length
-    ? Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}${rosterSample ? ' (sample)' : ''}">${by[c].map(st => `<option value="${esc(st.name)}" data-class="${esc(st.cls)}">${done.has(st.name) ? '✓ ' : ''}${esc(st.name)}${esc(lastLabel(st.name, done.has(st.name)))}</option>`).join('')}</optgroup>`).join('')
+    ? '<option value="">Choose a student…</option>' + Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}${rosterSample ? ' (sample)' : ''}">${by[c].map(st => `<option value="${esc(st.name)}" data-class="${esc(st.cls)}">${done.has(st.name) ? '✓ ' : ''}${esc(st.name)}${esc(lastLabel(st.name, done.has(st.name)))}</option>`).join('')}</optgroup>`).join('')
     : '<option value="">No students yet: press ＋ Students</option>';
-  if (keep && roster.some(st => st.name === keep)) sel.value = keep;
+  sel.value = keep && roster.some(st => st.name === keep) ? keep : '';
   try { renderData(); } catch { }   // not ready yet on first load
+  if (typeof setStartLabel === 'function' && t0 === null) setStartLabel();
 }
 renderStudents();
-$('#passageSel').innerHTML = PASSAGES.map((p, k) => `<option value="${k}">${esc(p.title)} · ${esc(p.level)} · ${p.text.split(' ').length} words</option>`).join('');
+$('#passageSel').innerHTML = '<option value="">Choose a passage…</option>' + PASSAGES.map((p, k) => `<option value="${k}">${esc(p.title)} · ${esc(p.level)} · ${p.text.split(' ').length} words</option>`).join('');
 function className() { if (res) return res.className; const o = $('#student').selectedOptions[0]; return o ? o.dataset.class : ''; }
 const curStudent = () => res ? res.student : $('#student').value.trim();
 // choosing another student or passage after Finish moves straight on (the finished reading is already saved)
 $('#student').addEventListener('change', () => { if (tEnd !== null) goNext($('#student').value); else renderData(); });
-$('#passageSel').addEventListener('change', () => { if (res && res.awaitEnd) { $('#passageSel').value = PASSAGES.indexOf(P); needEnd(); return; } if (tEnd !== null) leaveResult(); P = PASSAGES[+$('#passageSel').value]; resetReading(); });
+$('#passageSel').addEventListener('change', () => { if (res && res.awaitEnd) { $('#passageSel').value = PASSAGES.indexOf(P); needEnd(); return; } if ($('#passageSel').value === '') { if (tEnd !== null) { leaveResult(); resetReading(); } else setStartLabel(); return; }
+  if (tEnd !== null) leaveResult(); P = PASSAGES[+$('#passageSel').value]; resetReading(); });
 function resetReading() {
   TEXT = P.text; WORDS = TEXT.split(' '); N = WORDS.length;
   anns = {}; ins = {}; inks = []; over = {}; endIdx = null; progress = []; undoStack = []; pending = null; selAnn = null; closeRing();
