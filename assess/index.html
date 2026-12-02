@@ -267,7 +267,7 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
     <div class="how"><strong>Draw a tall line in a gap</strong>…to show where the child stopped reading. Words after it aren't counted. Added by mistake? Tap the line or its × to remove it (or Undo).</div>
   </div>
   </details></div>
-      <div class="card"><div class="bar" style="margin:0 0 8px"><label class="tg"><input type="checkbox" id="penOnly"> Pen only (finger scrolls)</label>
+      <div class="card"><div class="bar" style="margin:0 0 8px"><label class="tg"><input type="checkbox" id="penOnly"> Pen only (ignore fingers)</label>
         <span class="chip"><span class="dot" id="dHR"></span><span id="sHR">Handwriting reader: checking…</span></span></div><p class="note">Sample passages, students and word lists are made up for this trial. Nothing leaves this device: the recording and data stay in this tab until you download them, and are gone when you close it.</p></div>
       <div class="card sess">
         <h2>This session</h2>
@@ -402,15 +402,14 @@ function farFrom(group, p) { const b = bbox(group.strokes.flat()); return p.x < 
 
 /* ---------- pen input ---------- */
 const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
-function setTouch() { cv.style.touchAction = ($('#penOnly').checked || penSeen) ? 'pan-y' : 'none'; }
+function setTouch() { cv.style.touchAction = 'none'; }
 $('#penOnly').onchange = setTouch; setTouch();
 let lpDot = null;
 // A long press with a pen or finger is a "sounded out" mark here, not a right-click: no menu, no callout.
 stage.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'pen') penSeen = true;
-  if (e.pointerType === 'touch' && ($('#penOnly').checked || penSeen)) return; // palm or finger: ignore (and let it scroll)
-  if (e.pointerType === 'pen') setTouch();
+  if (e.pointerType === 'touch' && ($('#penOnly').checked || penSeen)) return; // palm or finger: ignore
   e.preventDefault(); closeRing(); cv.setPointerCapture(e.pointerId);
   const p = pt(e);
   if (inScrollZone(p)) { cur = { scroll: true, y: e.clientY, top: scroller.scrollTop, pts: [p] }; return; }
@@ -1186,22 +1185,19 @@ fitReader();
 // thumb strip: drag up or down anywhere on it (finger, pen or mouse); the text follows your thumb
 let tDrag = null;
 thumb.addEventListener('pointerdown', e => { e.preventDefault(); thumb.setPointerCapture(e.pointerId); tDrag = { y: e.clientY, top: scroller.scrollTop }; thumb.classList.add('drag'); });
-thumb.addEventListener('pointermove', e => { if (tDrag) scroller.scrollTop = tDrag.top - (e.clientY - tDrag.y) * 1.6; });
+thumb.addEventListener('pointermove', e => {
+  if (!tDrag) return;
+  const track = thumb.clientHeight - 60, k = knob.offsetHeight, range = scroller.scrollHeight - scroller.clientHeight;
+  scroller.scrollTop = tDrag.top + (e.clientY - tDrag.y) * (range / Math.max(1, track - k));
+});
 const tEndDrag = () => { tDrag = null; thumb.classList.remove('drag'); };
 thumb.addEventListener('pointerup', tEndDrag); thumb.addEventListener('pointercancel', tEndDrag);
 thumb.addEventListener('keydown', e => {
   const d = { ArrowUp: -60, ArrowDown: 60, PageUp: -scroller.clientHeight * .8, PageDown: scroller.clientHeight * .8 }[e.key];
   if (d) { e.preventDefault(); scroller.scrollBy({ top: d }); }
 });
-// Pen scrolling: a stroke that starts where there is no text (the dashed margin on the right, or empty
-// space beside or below the lines) scrolls instead of drawing.
-function inScrollZone(p) {
-  if (p.x > stage.clientWidth - 58) return true;
-  const band = tokens().filter(b => p.y >= b.y - 52 && p.y <= b.y + b.h + 30);
-  if (!band.length) return true;
-  const minX = Math.min(...band.map(b => b.x)), maxX = Math.max(...band.map(b => b.x + b.w));
-  return p.x < minX - 16 || p.x > maxX + 34;
-}
+// Pen scrolling: a stroke that starts in the dashed margin on the right scrolls instead of drawing.
+function inScrollZone(p) { return p.x > stage.clientWidth - 58; }
 window.__demo = { get anns() { return anns; }, get ins() { return ins; }, get session() { return session; }, summary, tokens, gapAt };
 render();
 }
