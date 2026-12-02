@@ -112,13 +112,22 @@ async function loadStudents(quiet) {
   let all; try { all = await readRoster(); } catch (e) { folderMsg('Couldn’t read Students.csv. Is it open in Excel? Close it and press Reload.'); return; }
   const act = all.filter(x => x.active), seen = {}, dup = new Set();
   for (const x of act) { const k = x.name.toLowerCase(); if (seen[k]) dup.add(x.name); seen[k] = 1; }
-  roster = act.filter(x => !dup.has(x.name)); rosterSample = false; renderStudents();
+  roster = act.filter(x => !dup.has(x.name)); rosterSample = false; await loadLastRead(); renderStudents();
   // a folder for every current student, ready for their recordings
   const sd = await root.getDirectoryHandle(STUDENTS, { create: true });
   for (const x of roster) await sd.getDirectoryHandle(x.name, { create: true });
   if (dup.size) folderMsg(`Two students share the name ${[...dup].map(esc).join(', ')}. Make the names different in Students.csv (e.g. add a middle initial), then press Reload in ＋ Students. They’re left out of the list until then.`);
   else if (!roster.length && !quiet) folderMsg('No students yet. <button class="linkbtn" onclick="openStudents()">Add your students</button> to get started.');
   $('#dsInfo').textContent = `${roster.length} current student${roster.length === 1 ? '' : 's'}${all.length > act.length ? `, ${all.length - act.length} marked as left` : ''}, in ${new Set(roster.map(x => x.cls)).size} class${new Set(roster.map(x => x.cls)).size === 1 ? '' : 'es'}.`;
+}
+// last reading date per student, from the master the page rebuilds after every save
+async function loadLastRead() {
+  lastRead = {};
+  try {
+    const rows = parseCsv(await readText(root, 'Master - latest per student.csv') || ''); if (rows.length < 2) return;
+    const s = rows[0].indexOf('Student'), d = rows[0].indexOf('Latest date');
+    for (const x of rows.slice(1)) { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x[d] || ''); if (m) lastRead[x[s]] = new Date(+m[3], m[2] - 1, +m[1]); }
+  } catch { }
 }
 // "Ava Thompson", "Thompson, Ava", or First ⇥ Surname pasted from a spreadsheet
 function parseNames(text) {
