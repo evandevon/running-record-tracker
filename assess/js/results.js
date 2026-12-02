@@ -96,7 +96,7 @@ function openResult() {
 }
 $('#nextSel').addEventListener('change', () => { if ($('#nextSel').value) goNext($('#nextSel').value); });
 $('#btnShowRes').onclick = openResult;
-$('#btnFix').onclick = () => { $('#result').close(); say('Fix any marks on the passage (they save as you go), then choose the next student at the top.'); };
+$('#btnFix').onclick = () => { $('#result').close(); say('Change any annotations on the passage (they save as you go), then choose the next student at the top.'); };
 function summaryText() {
   const s = summary(), r = res;
   return [`${r.student}${r.className ? ` (${r.className})` : ''}: ${P.title}${P.level ? ` (${P.level})` : ''}, ${r.when.toLocaleDateString('en-AU')}, Term ${r.term} Week ${r.week}`,
