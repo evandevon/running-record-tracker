@@ -152,6 +152,12 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
 .sess table td .btn{padding:4px 8px;min-height:32px;font-size:13px}
 #tableWrap td.tm{cursor:pointer;text-decoration:underline dotted}
 #sheetPrint{display:none}
+.rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 8px}
+.rate .rl{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--muted)}
+.rate button{font:600 11.5px/1.2 system-ui,sans-serif;padding:6px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:52px}
+.rate button b{display:block;font-size:17px}
+.rate button[aria-checked="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.note-in{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:10px}
 .reader{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;flex:1;min-height:0}
 .scroller{overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:14px;scrollbar-width:thin}
 .thumb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 0;border-radius:16px;background:var(--soft);border:1px solid var(--line);touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;color:var(--muted);font-size:14px}
@@ -237,6 +243,7 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
       <div class="card keycard"><h2>Stroke key</h2>
       <div class="legend" id="legend" aria-label="What each stroke does"></div>
       <div class="ckey" id="ckey"></div>
+      <label class="tg" style="margin-top:10px"><input type="checkbox" id="extras"> Extra marks <span class="note">(Mispronounced, Repeated, Hesitated, Appealed, Sounded out)</span></label>
       </div>
 
       <div class="card">
@@ -252,15 +259,21 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
         <div class="bar" style="margin-top:10px">
           <button class="btn pri" id="btnCopyRow">Copy spreadsheet row</button>
           <button class="btn" id="btnCopyHead">Copy column headers</button>
-          <button class="btn" id="btnCopyWords">Copy word-by-word table</button>
-          <button class="btn" id="btnCopyJson">Copy all data</button>
+
         </div>
         <div class="msg" id="copyMsg" role="status"></div>
-        <details id="rawData"><summary class="note">Raw data</summary><pre id="json"></pre></details>
       </div>
       <div class="card result" id="result" hidden>
         <h2 id="resTitle">Result</h2>
         <audio id="player" controls></audio>
+        <div class="rate" role="radiogroup" aria-label="Expression and phrasing">
+          <span class="rl">Expression and phrasing</span>
+          <button data-r="1" role="radio" aria-checked="false"><b>1</b>Word by word</button>
+          <button data-r="2" role="radio" aria-checked="false"><b>2</b>Short, choppy phrases</button>
+          <button data-r="3" role="radio" aria-checked="false"><b>3</b>Mostly phrased, some expression</button>
+          <button data-r="4" role="radio" aria-checked="false"><b>4</b>Phrased, with expression</button>
+        </div>
+        <input class="note-in" id="note" maxlength="160" placeholder="Note (optional)" aria-label="Note">
         <div class="dl">
           <button class="btn" id="dlAudio">⬇ Recording (MP3)</button>
           <button class="btn" id="dlSheet">Marked sheet (PDF)</button>
@@ -276,7 +289,7 @@ details.box>summary{cursor:pointer;font-weight:700;padding:4px 0}
     <div class="how"><strong>Write above a word</strong>Write what the child said in the space above. It's linked to the word underneath and read automatically where this device can.</div>
     <div class="how"><strong>One quick straight line</strong>Where you draw it and which way you go sets the mark (see the key). <em>Through</em> the word = what happened to it; <em>above / under</em> = how it was read; left→right moves on, right←left goes back. A line across several words marks them all.</div>
     <div class="how"><strong>Tap a word</strong>A row of marks pops up under the line. Tap the one you want, or Clear.</div>
-    <div class="how"><strong>Long-press a word</strong>Hold the pen on a word to mark it <em>Sounded out</em> (it shows as c-r-e-e-k). It isn't counted as an error; add an error mark too if they still got it wrong.</div>
+    <div class="how"><strong>Long-press a word</strong>With Extra marks on, hold the pen on a word to mark it <em>Sounded out</em> (it shows as c-r-e-e-k). It isn't counted as an error; add an error mark too if they still got it wrong.</div>
     <div class="how"><strong>Long-press a gap</strong>Hold the pen between two words to insert a word there, then write it above the blue ‸.</div>
     <div class="how"><strong>Eraser</strong>Scribble back and forth over something (any direction), press ⌫ Eraser, or turn your pen around, and rub over handwriting, a stroke, a label or the stopped line. Handwriting takes its mark with it. Undo brings things back.</div>
     <div class="how"><strong>Tap a label</strong>A × appears at its end. Tap the × to remove just that mark.</div>
@@ -356,6 +369,11 @@ refreshListSets();
 const listOf = i => { const w = clean(WORDS[i] || '').toLowerCase(); return listSets.findIndex(set => set.has(w)); };
 const icon = t => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[t]}</svg>`;
 let dirMap = { ...DEFAULT_MAP };
+// The five marks most worth recording live. The rest are extras a teacher can switch on.
+const CORE = ['Substituted', 'Omitted', 'Inserted', 'Told', 'Self-corrected'];
+let extrasOn = false;
+try { extrasOn = localStorage.getItem('rrt-extra-marks') === '1'; } catch { }
+const isActive = t => extrasOn || CORE.includes(t);
 
 
 /* ---------- state ----------
@@ -440,7 +458,7 @@ cv.addEventListener('pointerdown', e => {
   // long-press in a gap between words = insert a word there
   clearTimeout(lpTimer);
   const g = gapAt(p);
-  const lw = g === null && !pending && hitTick(p) === null ? tokens().find(b => b.kind === 'w' && inBox(p, b, 2)) : null;
+  const lw = isActive('Sounded out') && g === null && !pending && hitTick(p) === null ? tokens().find(b => b.kind === 'w' && inBox(p, b, 2)) : null;
   if (lw) {
     lpDot = document.createElement('div'); lpDot.className = 'lp'; lpDot.style.left = p.x + 'px'; lpDot.style.top = p.y + 'px';
     stage.appendChild(lpDot); requestAnimationFrame(() => lpDot && lpDot.classList.add('go'));
@@ -622,6 +640,7 @@ function addMark(i, type, how) {
 function applyGesture(key, targets) {
   const type = dirMap[key], g = GK[key];
   if (!type) return false;
+  if (!isActive(type)) { say(`That stroke is for ${type}, an extra mark. Turn on “Extra marks” in the side panel to use it.`); draw(); return true; }
   snapshot();
   const added = [];
   for (const w of targets) {
@@ -749,7 +768,7 @@ function openRing(w) {
   const r = document.createElement('div'); r.className = 'pick'; r.id = 'ring';
   r.setAttribute('role', 'toolbar'); r.setAttribute('aria-label', `Marks for “${clean(WORDS[w.idx])}”`);
   const SHORT = { 'Self-corrected': 'Self-corr.', Mispronounced: 'Mispron.', Substituted: 'Substit.', Inserted: 'Insert before', 'Sounded out': 'Sounded out' };
-  r.innerHTML = TYPES.map(t => `<button style="--c:var(${VAR[t]})" data-t="${t}" aria-label="${t === 'Inserted' ? 'Inserted word before this one' : t}">${icon(t)}<span>${SHORT[t] || t}</span></button>`).join('')
+  r.innerHTML = TYPES.filter(isActive).map(t => `<button style="--c:var(${VAR[t]})" data-t="${t}" aria-label="${t === 'Inserted' ? 'Inserted word before this one' : t}">${icon(t)}<span>${SHORT[t] || t}</span></button>`).join('')
     + '<button class="x" data-t="" aria-label="Clear all marks on this word"><b>×</b><span>Clear</span></button>';
   stage.appendChild(r);
   // under the word's line of text, kept inside the passage area, with a pointer up to the word
@@ -953,61 +972,34 @@ function summary() {
   const wcpm = (tEnd !== null && secs > 0) ? Math.round(Math.max(0, read - errors) / (secs / 60)) : null;
   return { passageWords: N, wordsRead: read, endAssumed: endIdx === null, errors, selfCorrections: sc, accuracy: Math.round(acc * 1000) / 10, scRate: sc ? '1:' + Math.round((errors + sc) / sc) : '–', seconds: secs === null ? null : Math.round(secs * 10) / 10, wcpm };
 }
-// Every word in the passage, in order, with its result. Insertions get their own rows.
+const band = a => a >= 95 ? 'Easy' : a >= 90 ? 'Instructional' : 'Hard';
+// Every word in the passage, in order, with its result. Inserted words get their own rows.
 function wordTable() {
-  const last = endIdx === null ? N - 1 : endIdx, d = new Date();
+  const last = endIdx === null ? N - 1 : endIdx, d = res ? res.when : new Date();
   const base = [d.toLocaleDateString('en-AU'), $('#student').value.trim(), P.title];
-  const reached = i => { const e = progress.find(p => p.word > i || (p.word === i && (anns[i] || []).length)); return e ? e.t : ''; };
-  const head = ['Date', 'Student', 'Passage', 'Position', 'Word', 'List', 'Result', 'Error (1/0)', 'Marks', 'Said', 'Other guesses', 'Marked at (s)', 'Reached at (s)', ...TYPES.map(t => t + ' (1/0)')];
+  const head = ['Date', 'Student', 'Passage', 'Position', 'Word', 'List', 'Result', 'Marks', 'Said'];
   const out = [];
-  const insRows = g => (ins[g] || []).forEach(x => out.push([...base, 'before ' + (g + 1), '', '', 'Inserted', 1, 'Inserted', x.said || '', (x.alts || []).join(' / '), x.t ?? '', '',
-    ...TYPES.map(t => t === 'Inserted' ? 1 : 0)]));
+  const insRows = g => (ins[g] || []).forEach(x => out.push([...base, 'before ' + (g + 1), '', '', 'Inserted', 'Inserted', x.said || '']));
   for (let i = 0; i < N; i++) {
     insRows(i);
-    const l = anns[i] || [], types = new Set(l.map(x => x.type));
-    const read = i <= last && over[i] !== 'nr', err = l.some(x => ERRORS.has(x.type));
-    const result = !read ? 'Not read' : err ? 'Error' : 'Correct';
-    const said = l.map(x => x.said).filter(Boolean).join(' / '), alts = l.flatMap(x => x.alts || []).join(' / ');
-    const marked = l.length ? Math.min(...l.map(x => x.t ?? Infinity)) : Infinity;
+    const l = anns[i] || [], read = i <= last && over[i] !== 'nr', err = l.some(x => ERRORS.has(x.type));
     const li = listOf(i);
-    out.push([...base, i + 1, clean(WORDS[i]), li >= 0 ? lists[li].name : '', result, read && err ? 1 : 0, [...types].join('; '), said, alts,
-      marked === Infinity ? '' : marked, read ? reached(i) : '', ...TYPES.map(t => types.has(t) ? 1 : 0)]);
+    out.push([...base, i + 1, clean(WORDS[i]), li >= 0 ? lists[li].name : '', !read ? 'Not read' : err ? 'Error' : 'Correct',
+      [...new Set(l.map(x => x.type))].join('; '), l.map(x => x.said).filter(Boolean).join(' / ')]);
   }
   insRows(N);
   return { head, rows: out };
 }
-// One spreadsheet row: summary columns, then a count and a word list for each type of mark.
+// One spreadsheet row per reading: the numbers teachers normally record.
 function sheetColumns() {
-  const s = summary(), r = rows(), d = new Date();
-  const fmt = x => x.type === 'Inserted' ? '+' + (x.ref.said || '?') + (x.idx < N ? ' before ' + clean(WORDS[x.idx]) : ' at end')
-    : x.word + (x.ref.said ? ' → ' + x.ref.said : '');
-  const cols = [
-    ['Date', d.toLocaleDateString('en-AU')], ['Time', d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })],
-    ['Student', $('#student').value.trim()], ['Class', className()], ['Passage', P.title], ['Level', P.level], ['Passage words', s.passageWords],
-    ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Errors', s.errors], ['Accuracy %', s.accuracy],
-    ['Self-corrections', s.selfCorrections], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? '']
+  const s = summary(), d = res ? res.when : new Date();
+  return [
+    ['Date', d.toLocaleDateString('en-AU')], ['Student', $('#student').value.trim()], ['Class', className()],
+    ['Passage', P.title], ['Level', P.level], ['Passage words', s.passageWords],
+    ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Errors', s.errors], ['Self-corrections', s.selfCorrections],
+    ['Accuracy %', s.accuracy], ['Band', band(s.accuracy)], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? ''],
+    ['Expression (1-4)', rating ?? ''], ['Note', $('#note').value.trim()]
   ];
-  const wt = wordTable().rows;
-  // groups: every word ("all" columns), then the same columns for each word list
-  const groupOf = i => (i >= 0 && i < N) ? listOf(i) : -1;
-  const groups = [{ k: 'all', tag: '' }, ...lists.map((l, k) => ({ k, tag: ' – ' + (l.name || 'List ' + (k + 1)) }))];
-  const cats = ['Correct', ...TYPES, 'Not read'];
-  const items = (cat, k) => {
-    if (cat === 'Correct' || cat === 'Not read')
-      return wt.filter(x => x[6] === cat && (k === 'all' || groupOf(+x[3] - 1) === k)).map(x => x[4]);
-    return r.filter(x => x.type === cat && (k === 'all' || (x.type !== 'Inserted' && groupOf(x.idx) === k))).map(fmt);
-  };
-  for (const l of groups.slice(1)) {          // a short summary for each list
-    const ws = wt.filter(x => x[6] !== 'Inserted' && x[5] === lists[l.k].name && x[6] !== 'Not read');
-    const e = ws.filter(x => x[6] === 'Error').length;
-    cols.push([lists[l.k].name + ': words read', ws.length], [lists[l.k].name + ': errors', e],
-      [lists[l.k].name + ': accuracy %', ws.length ? Math.round((ws.length - e) / ws.length * 1000) / 10 : '']);
-  }
-  for (const c of cats) for (const g of groups) cols.push([c + g.tag + ' (count)', items(c, g.k).length]);
-  for (const c of cats) for (const g of groups) cols.push([c + g.tag + ' (words)', items(c, g.k).join(', ')]);
-  cols.push(['Word by word', wt.map(x => x[6] === 'Inserted' ? '+' + (x[9] || '?')
-    : x[4] + (x[6] === 'Correct' && !x[8] ? ' ✓' : x[6] === 'Not read' ? ' –' : ' [' + x[8] + (x[9] ? ': ' + x[9] : '') + ']')).join(' ')]);
-  return cols;
 }
 function renderData() {
   const r = rows(), s = summary();
@@ -1016,21 +1008,13 @@ function renderData() {
   $('#tAcc').textContent = s.accuracy + '%'; $('#tWcpm').textContent = s.wcpm ?? '–';
   const wrap = $('#tableWrap');
   if (!wrap.contains(document.activeElement)) {
-    wrap.innerHTML = r.length ? `<table><thead><tr><th>Word</th><th>Mark</th><th>Said</th><th>How</th><th>Time</th></tr></thead><tbody>${r.map((x, k) => `<tr>
+    wrap.innerHTML = r.length ? `<table><thead><tr><th>Word</th><th>Mark</th><th>Said</th><th>Time</th></tr></thead><tbody>${r.map((x, k) => `<tr>
       <td>${esc(x.word)}</td><td><span class="pill" style="--c:var(${VAR[x.type]})">${esc(x.type)}</span></td>
       <td>${['Substituted', 'Inserted', 'Mispronounced'].includes(x.type) || x.ref.said ? `<input data-k="${k}" value="${esc(x.ref.said || '')}" placeholder="${x.ref.inkId ? 'ink kept; type if wanted' : 'optional'}" aria-label="What was said for ${esc(x.word)}">` : ''}</td>
-      <td class="note">${esc(x.ref.how || '')}</td><td class="note${x.ref.t == null ? '' : ' tm'}" data-t="${x.ref.t ?? ''}">${x.ref.t == null ? '' : x.ref.t + ' s'}</td></tr>`).join('')}</tbody></table>`
+      <td class="note${x.ref.t == null ? '' : ' tm'}" data-t="${x.ref.t ?? ''}">${x.ref.t == null ? '' : x.ref.t + ' s'}</td></tr>`).join('')}</tbody></table>`
       : '<div class="empty">Nothing marked yet. Try writing above a word, stroking through one, tapping one, or long-pressing a gap.</div>';
   }
-  $('#json').textContent = JSON.stringify({ student: $('#student').value.trim(), className: className(), passage: { id: P.id, title: P.title, level: P.level, text: TEXT }, summary: s,
-    lastWordRead: endIdx === null ? null : { index: endIdx, word: clean(WORDS[endIdx]) },
-    notRead: Object.keys(over).filter(i => over[i] === 'nr').map(i => clean(WORDS[i])),
-    progress, columns: Object.fromEntries(sheetColumns()),
-    words: (t => t.rows.map(r => Object.fromEntries(t.head.map((h, k) => [h, r[k]]))))(wordTable()), marks: r.map(x => ({
-    type: x.type, word: x.type === 'Inserted' ? undefined : x.word, wordIndex: x.type === 'Inserted' ? undefined : x.idx,
-    insertedBefore: x.type === 'Inserted' ? (x.idx < N ? clean(WORDS[x.idx]) : '(end)') : undefined,
-    said: x.ref.said || null, otherGuesses: x.ref.alts && x.ref.alts.length ? x.ref.alts : undefined, how: x.ref.how, time: x.ref.t ?? null, inkKept: x.ref.inkId ? true : undefined
-  })) }, null, 2);
+
 }
 $('#tableWrap').addEventListener('change', e => {
   const inp = e.target.closest('input[data-k]'); if (!inp) return;
@@ -1172,6 +1156,7 @@ function resetReading() {
   rec = null; chunks = []; audioBlob = null; mp3Blob = null; res = null;
   if (audioUrl) { $('#player').removeAttribute('src'); audioUrl = null; }
   $('#result').hidden = true; $('#endPrompt').hidden = true;
+  rating = null; $('#note').value = ''; $('.rate').querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', 'false'));
   const b = $('#btnTime'); b.hidden = false; b.disabled = false; b.textContent = '● Start'; b.className = 'btn rec big';
   $('#student').disabled = $('#passageSel').disabled = false;
   say(''); render();
@@ -1179,6 +1164,14 @@ function resetReading() {
 
 /* ---------- results, downloads and the marked sheet ---------- */
 const session = [];
+let rating = null;
+$('.rate').addEventListener('click', e => {
+  const b = e.target.closest('button[data-r]'); if (!b) return;
+  rating = rating === +b.dataset.r ? null : +b.dataset.r;
+  $('.rate').querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', +x.dataset.r === rating));
+  syncRes(); renderSession();
+});
+$('#note').addEventListener('change', () => { syncRes(); });
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const baseName = r => `${r.student} - ${ymd(r.when)} - ${r.passage.title}`.replace(/[\\/:*?"<>|]/g, '');
 const csvCell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -1195,15 +1188,14 @@ function sheetHtml() {
   const pas = passage.cloneNode(true); pas.removeAttribute('id'); pas.querySelectorAll('.pick').forEach(e => e.remove());
   const labs = [...stage.querySelectorAll('.endbar-lab')].map(e => e.outerHTML).join('');
   const marks = rows().map(x => `<tr><td>${esc(x.word)}</td><td>${esc(x.type)}</td><td>${esc(x.ref.said || '')}</td><td>${x.ref.t == null ? '' : x.ref.t + ' s'}</td></tr>`).join('');
-  const lsum = sheetColumns().filter(c => / (words read|errors|accuracy %)$/.test(c[0]) && c[0].includes(':'));
   const when = res ? res.when : new Date();
   return `<div class="sheet" data-w="${Math.round(sr.width)}">
     <h1>Reading record</h1>
     <div class="hd"><span>Student: <b>${esc($('#student').value)}</b></span><span>Class: <b>${esc(className())}</b></span><span>Date: <b>${when.toLocaleDateString('en-AU')}</b></span><span>Time: <b>${when.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}</b></span>
       <span>Passage: <b>${esc(P.title)}</b></span><span>Level: <b>${esc(P.level)}</b></span><span>Words: <b>${N}</b></span><span>Reading time: <b>${s.seconds == null ? '–' : s.seconds + ' s'}</b></span></div>
-    <div class="sc"><div>Words read<b>${s.wordsRead}/${N}${s.endAssumed ? '' : ''}</b></div><div>Errors<b>${s.errors}</b></div><div>Self-corrections<b>${s.selfCorrections}</b></div><div>Accuracy<b>${s.accuracy}%</b></div><div>SC rate<b>${s.scRate}</b></div><div>WCPM<b>${s.wcpm ?? '–'}</b></div></div>
+    <div class="sc"><div>Words read<b>${s.wordsRead}/${N}${s.endAssumed ? '' : ''}</b></div><div>Errors<b>${s.errors}</b></div><div>Self-corrections<b>${s.selfCorrections}</b></div><div>Accuracy<b>${s.accuracy}% · ${band(s.accuracy)}</b></div><div>SC rate<b>${s.scRate}</b></div><div>WCPM<b>${s.wcpm ?? '–'}</b></div></div>
     <div class="stage sheet-stage" style="width:${Math.round(sr.width)}px;min-height:${Math.round(sr.height)}px">${pas.outerHTML}<img alt="" src="${cv.toDataURL('image/png')}" style="width:${Math.round(sr.width)}px;height:${Math.round(sr.height)}px">${labs}</div>
-    ${lsum.length ? `<p>${lsum.map(c => `${esc(c[0])}: <b>${esc(c[1])}</b>`).join(' · ')}</p>` : ''}
+    <p>Expression and phrasing: <b>${rating ? rating + ' / 4' : 'not rated'}</b>${$('#note').value.trim() ? ` · Note: ${esc($('#note').value.trim())}` : ''}</p>
     ${marks ? `<table><thead><tr><th>Word</th><th>Mark</th><th>Said</th><th>Time</th></tr></thead><tbody>${marks}</tbody></table>` : '<p>No marks: every word read correctly.</p>'}
     <div class="foot">Running Record Tracker trial · ${s.endAssumed ? 'whole passage counted as read' : 'stopped after word ' + (endIdx + 1)} · ${audioBlob ? 'audio recorded' : 'no audio'}</div></div>`;
 }
@@ -1295,21 +1287,17 @@ function id3Tag(t) {
 function tick() { const s = elapsed() || 0; $('#clock').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 async function copy(text, label) {
   try { await navigator.clipboard.writeText(text); $('#copyMsg').textContent = label + ' copied.'; }
-  catch { $('#copyMsg').textContent = 'Copying is blocked here. Open "Raw data" below and select the text instead.'; $('#rawData').open = true; }
+  catch { $('#copyMsg').textContent = 'Copying is blocked here. Use the Data (CSV) download instead.'; }
 }
 $('#btnCopyRow').onclick = () => copy(sheetColumns().map(c => String(c[1]).replace(/[\t\n]/g, ' ')).join('\t'), 'Spreadsheet row (' + sheetColumns().length + ' columns)');
 $('#btnCopyHead').onclick = () => copy(sheetColumns().map(c => c[0]).join('\t'), 'Column headers');
-$('#btnCopyWords').onclick = () => {
-  const { head, rows } = wordTable(), cell = v => String(v).replace(/[\t\n]/g, ' ');
-  copy([head, ...rows].map(r => r.map(cell).join('\t')).join('\n'), `Word-by-word table (headers + ${rows.length} rows)`);
-};
-$('#btnCopyJson').onclick = () => copy($('#json').textContent, 'All data');
+
 
 /* ---------- stroke key: the word "word" with each stroke and its meaning at the arrow tip ---------- */
 function renderLegend() {
   const W = 240, H = 136, cx = 120, cy = 70;
   const fig = (inner, label, hint) => `<figure><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${inner}<text class="lh" x="${W / 2}" y="${H - 9}" text-anchor="middle">${esc(hint)}</text></svg></figure>`;
-  const used = GESTURES.filter(g => dirMap[g.k]).sort((p, q) => TYPES.indexOf(dirMap[p.k]) - TYPES.indexOf(dirMap[q.k]));
+  const used = GESTURES.filter(g => dirMap[g.k] && isActive(dirMap[g.k])).sort((p, q) => TYPES.indexOf(dirMap[p.k]) - TYPES.indexOf(dirMap[q.k]));
   const cards = used.map(g => {
     const t = dirMap[g.k], c = `var(${VAR[t]})`, hint = dirMap[g.k] === DEFAULT_MAP[g.k] && HINT[g.k] ? HINT[g.k] : g.name;
     const label = `${g.name}: ${t}`;
@@ -1342,11 +1330,16 @@ renderLegend();
 /* ---------- colour key and word lists ---------- */
 function renderKey() {
   const sw = t => `<span class="sw" style="--c:var(${VAR[t]})"><i></i>${t}</span>`;
-  $('#ckey').innerHTML = `<b>Errors</b>${TYPES.filter(t => ERRORS.has(t) || t === 'Inserted').map(sw).join('')}`
-    + `<b>Not errors</b>${TYPES.filter(t => !ERRORS.has(t) && t !== 'Inserted').map(sw).join('')}`
+  $('#ckey').innerHTML = `<b>Errors</b>${TYPES.filter(t => isActive(t) && (ERRORS.has(t) || t === 'Inserted')).map(sw).join('')}`
+    + `<b>Not errors</b>${TYPES.filter(t => isActive(t) && !ERRORS.has(t) && t !== 'Inserted').map(sw).join('')}`
     + (lists.length ? `<b>Word lists</b>${lists.map(l => `<span class="lw2" style="--lc:light-dark(${l.colour},color-mix(in srgb,${l.colour} 45%,white))">${esc(l.name || 'Untitled')}</span>`).join('')}` : '');
 }
 renderKey();
+$('#extras').checked = extrasOn;
+$('#extras').addEventListener('change', e => {
+  extrasOn = e.target.checked; try { localStorage.setItem('rrt-extra-marks', extrasOn ? '1' : '0'); } catch { }
+  renderLegend(); renderKey(); closeRing(); say(extrasOn ? 'Extra marks on: Mispronounced, Repeated, Hesitated, Appealed and Sounded out.' : 'Core marks only.');
+});
 
 new ResizeObserver(() => draw()).observe(stage);
 
