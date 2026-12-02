@@ -20,6 +20,7 @@ everything saves into a connected folder. **Read this file first, then open only
 | `js/mp3.js` | Decode → mono → LAME MP3 + ID3 tags (`../vendor/lame.min.js`) | Audio format |
 | `js/keys.js` | Stroke key cards, colour key, Extra marks switch, scrolling (thumb strip, pen-scroll margin), final `render()` | Key/legend, scrolling |
 | `js/pdf.js` | Marked sheet as an A4 PDF (`sheetPdf`: html2canvas at 2× then jsPDF, page breaks on blank rows; libraries in `../vendor`, loaded on first use), `downloadSheet` | Sheet PDF |
+| `js/session.js` | Term/week check dialog (once per session or new day; `termConfirmed`, `openTermCheck`), no marking before Start (`needStart`), stopping point required after Finish (`awaitEnd`, `needEnd`, `endResolved`), one-minute beep (`oneMinute`, tickbox remembered), status pill (`updateStatus`: Ready / Recording / Paused / show where they stopped / Saving… / ✓ All saved / ⚠ Not saved) | Session guard rails, status |
 | `js/library.js` | Passages and word lists as `.txt` files in the folder (`loadLibrary`, `setPassages`, `setLists`), the ＋ Passages dialog (add, edit, rename, remove, add samples); samples show until the folder has its own | Passages, word lists |
 
 Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorder app), `../demos/` (stylus and handwriting demos).
@@ -43,7 +44,8 @@ CSVs are written with a UTF-8 BOM. Hand edits and extra columns in a student's r
 - One file per student; masters are derived, so several devices sharing a OneDrive folder don't conflict.
 - Australian dates on screen and in data (`02/12/2026`); year-first only in file names, so files sort.
 - Data minimalism: core marks only by default (Substituted, Omitted, Inserted, Told, Self-corrected, Sounded out by long-press); extras are switchable.
-- Teachers choose Term and Week before Start (no term calendar).
+- Term and Week are confirmed in a large dialog at the start of each session (and on a new day); still no term calendar.
+- Marking only works after Start (it starts the recording and timer). After Finish the teacher must draw the stop line or press They read it all before the result shows or they can move on; saved as `Stopping point`. Revisit: pen-only stop line vs tapping a word (Ev may drop the pen-only target).
 - Fast loop for a class: Finish → popup → choose the next student (popup or top picker); that saves and moves on. Changing passage after Finish does too. The app never picks the student for the teacher. Students done this session show ✓; each name also shows when they last read (from `Master - latest per student.csv`).
 - Commit messages end with the attribution lines from the session; push only when Ev asks.
 

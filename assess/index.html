@@ -31,6 +31,7 @@
         <button class="btn rec big" id="btnTime">● Start</button>
         <button class="btn pri big" id="btnFinish" hidden>■ Finish</button>
         <button class="btn big" id="btnShowRes" hidden>Result</button>
+        <button class="status" id="status" data-s="idle" title="What the page is doing">Ready</button>
         <span class="mic" id="micbox" data-state="off" title="Microphone off">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           <span class="meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="lvl"></i></span>
@@ -38,6 +39,7 @@
           <button class="linkbtn" id="btnMic">Turn on mic</button>
         </span>
         <span class="clock" id="clock" aria-live="off">0:00</span>
+        <label class="tg beep" title="A soft beep when the reading reaches one minute (it carries on recording)"><input type="checkbox" id="beepOn" checked> Beep at 1:00</label>
         <span style="flex:1"></span>
         <button class="btn" id="btnUndo">Undo</button>
         <button class="btn" id="btnClear">Clear all</button>
@@ -45,8 +47,8 @@
       </div>
 
 
-      <div class="prompt" id="endPrompt" hidden>
-        <strong>Where did they stop?</strong> Draw a tall line after the last word they read, or
+      <div class="prompt must" id="endPrompt" hidden>
+        <strong>Where did they stop?</strong> Draw a tall line after the last word they read. If they read every word, press
         <button class="btn pri" id="btnAll">They read it all</button>
       </div>
       <div class="msg" id="msg" role="status"></div>
@@ -172,6 +174,16 @@
   <p class="note" id="dlHelp"></p>
   <div class="bar"><button class="btn" id="dlReload">Reload from folder</button><span style="flex:1"></span><button class="btn" id="dlClose">Close</button></div>
 </dialog>
+<dialog id="dlgTerm" class="termdlg" aria-labelledby="dtT">
+  <h2 id="dtT">Before you start</h2>
+  <p>Is this the right school term and week? Every reading this session is saved with it.</p>
+  <p class="note" id="dtToday"></p>
+  <div class="steppers">
+    <div class="stepper" data-f="term" data-min="1" data-max="4"><span class="sl">Term</span><button class="btn" data-d="1" aria-label="Next term">▲</button><b id="dtTerm">–</b><button class="btn" data-d="-1" aria-label="Previous term">▼</button></div>
+    <div class="stepper" data-f="week" data-min="1" data-max="11"><span class="sl">Week</span><button class="btn" data-d="1" aria-label="Next week">▲</button><b id="dtWeek">–</b><button class="btn" data-d="-1" aria-label="Previous week">▼</button></div>
+  </div>
+  <div class="bar"><button class="btn pri big" id="dtOk">Confirm</button></div>
+</dialog>
 <dialog id="dlgSaving" aria-labelledby="dsvT">
   <h2 id="dsvT">Saving</h2>
   <progress id="dsvBar" max="1" value="0"></progress>
@@ -198,5 +210,6 @@
 <script src="js/mp3.js"></script>
 <script src="js/keys.js"></script>
 <script src="js/library.js"></script>
+<script src="js/session.js"></script>
 </body>
 </html>

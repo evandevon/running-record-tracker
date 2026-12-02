@@ -238,3 +238,30 @@ dialog.result .resbar{align-items:flex-end}
 #dlgSaving li.ok::before{content:"✓ ";color:#15803d}
 #dlgSaving li.on::before{content:"… "}
 #dlgSaving progress{width:100%;height:10px}
+/* status indicator */
+.status{font:600 14px/1.2 system-ui,sans-serif;border-radius:999px;padding:8px 14px;border:1.5px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer;white-space:nowrap;min-height:40px}
+.status[data-s="rec"]{background:light-dark(#fde8e8,#3a1d1d);border-color:var(--omit);color:var(--omit)}
+.status[data-s="paused"]{color:var(--ink)}
+.status[data-s="ask"],.status[data-s="busy"]{background:light-dark(#fff4dc,#3a2f14);border-color:#b7791f;color:light-dark(#8a5a00,#f5c542)}
+.status[data-s="ok"]{background:light-dark(#e7f6ec,#163322);border-color:var(--sc);color:var(--sc)}
+.status[data-s="err"]{background:light-dark(#fde8e8,#3a1d1d);border-color:var(--omit);color:var(--omit)}
+/* beep tickbox by the clock */
+.tg.beep{font-size:13.5px;margin:0 4px}
+/* the stopping-point question after Finish: hard to miss */
+.prompt.must{background:light-dark(#fff4dc,#3a2f14);border:2px solid #b7791f;font-size:16px}
+/* a gentle shake when something needs doing first */
+@keyframes nudge{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.nudge{animation:nudge .45s ease;outline:3px solid #b7791f;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.nudge{animation:none}}
+/* term and week check */
+dialog.termdlg{max-width:520px;text-align:center}
+dialog.termdlg h2{font-size:24px}
+.steppers{display:flex;gap:28px;justify-content:center;margin:14px 0 18px}
+.stepper{display:flex;flex-direction:column;align-items:center;gap:6px}
+.stepper .sl{font-weight:700;font-size:16px}
+.stepper b{font-size:44px;line-height:1.1;min-width:2ch;font-variant-numeric:tabular-nums}
+.stepper .btn{min-width:72px;min-height:52px;font-size:22px}
+dialog.termdlg .bar{justify-content:center}
+dialog.termdlg #dtOk{min-width:200px}
+.setup label.beep{display:inline-flex;flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:600;color:var(--ink)}
+.setup label.beep input{width:18px;height:18px;margin:0}

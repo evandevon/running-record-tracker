@@ -60,6 +60,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); closeRing(); cv.setPointerCapture(e.pointerId);
   const p = pt(e);
   if (inScrollZone(p)) { cur = { scroll: true, y: e.clientY, top: scroller.scrollTop, pts: [p] }; return; }
+  if (t0 === null) { needStart(); return; }      // marks only once the reading (and its timer) has started
   // the Eraser button, or the eraser end of a pen
   if (erasing || (e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32)))) {
     commitInk(); snapshot(); cur = { erase: true, pts: [p], hits: 0 }; cur.hits += eraseAt(p); draw(); return;
@@ -175,7 +176,7 @@ function handleStroke(s) {
       endIdx = g - 1;
       $('#endPrompt').hidden = true;
       say(`Stopped after “${clean(WORDS[endIdx])}”. ${N - 1 - endIdx} word${N - 1 - endIdx === 1 ? '' : 's'} after it won't be counted.`);
-      render(); return;
+      render(); endResolved(); return;
     }
   }
   // 3. A straight stroke through, just above or just under a word: a mark, by place and direction

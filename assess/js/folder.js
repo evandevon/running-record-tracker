@@ -244,7 +244,7 @@ function sheetPage(r) {
 <body><div id="sheetPrint" style="zoom:${Math.min(1, 760 / (r.sheetW || 800))}">${r.sheet}</div></body></html>`;
 }
 let saving = null, saveTimer = 0, saveNext = null;
-function saveSoon(ms = 1200) { if (!root || !res) return; const r = res; clearTimeout(saveTimer); saveTimer = setTimeout(() => saveReading(r), ms); }
+function saveSoon(ms = 1200) { if (!root || !res) return; const r = res; r.dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(() => saveReading(r), ms); }
 // The saving window: shown for the first save after Finish (the slow one: MP3 and PDF); later saves show in the result popup.
 const SAVE_STEPS = ['The recording (MP3)', 'The marked sheet (PDF)', 'The word file', 'The readings spreadsheet', 'The master spreadsheets'];
 function saveProgress(r, k, show) {
@@ -260,9 +260,9 @@ function saveProgress(r, k, show) {
 }
 async function saveReading(r, opts = {}) {
   if (!root || !r) return;
-  if (saving) { if (saving !== r || !saveNext) saveNext = r; return; }     // save it again straight after this one
+  if (saving) { r.dirty = true; if (saving !== r || !saveNext) saveNext = r; return; }     // save it again straight after this one
   const t0s = performance.now(); let step = '';
-  saving = r;
+  saving = r; r.dirty = false;      // a change made while this runs marks it dirty again
   try {
     if (r === res) syncRes();
     saveProgress(r, 0, opts.show);
@@ -304,11 +304,11 @@ async function saveReading(r, opts = {}) {
     const secs = ((performance.now() - t0s) / 1000).toFixed(1);
     $('#savedMsg').className = 'saved';
     if (r === res) $('#savedMsg').textContent = `✓ Saved to ${root.name} › Students › ${safeName(r.student)} › ${r.dir || ''} (${secs} s)`;
-    r.savedOk = true; renderSession();
+    r.savedOk = true; r.saveErr = false; lastSavedAt = new Date(); renderSession();
     if ($('#dlgSaving').open) { $('#dsvT').textContent = `✓ Saved ${r.student}’s reading`; setTimeout(() => $('#dlgSaving').open && $('#dlgSaving').close(), 700); }
   } catch (e) {
     console.warn(e);
-    $('#savedMsg').className = 'saved err';
+    r.saveErr = true; $('#savedMsg').className = 'saved err';
     $('#savedMsg').innerHTML = `Couldn’t save ${esc(step)}${/readings\.csv|master/.test(step) ? ' — is it open in Excel? Close it and' : '.'} <button class="linkbtn" id="btnRetrySave">try again</button>. The reading is safe on this page until you close it.`;
     $('#btnRetrySave').onclick = () => saveReading(r);
     if ($('#dlgSaving').open) {
