@@ -49,7 +49,8 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var
    Wide labels widen the word, and more labels make the line taller. */
 .passage{font:27px/1.3 Georgia,"Times New Roman",serif;margin:0;padding:6px 16px 22px 22px}
 .w{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;margin:44px 0 4px;vertical-align:baseline;position:relative}
-.tick{position:absolute;right:-8px;top:-15px;width:18px;height:18px;pointer-events:none}
+.tick{position:absolute;left:50%;transform:translateX(-50%);top:-19px;width:18px;height:18px;pointer-events:none}
+.w.okw .wt{background:color-mix(in srgb,#1a7f37 16%,transparent)}
 .tick svg{display:block}
 .tick.pend{color:var(--muted);opacity:.35}
 .tick.ok{color:#1a7f37;opacity:1}
@@ -128,7 +129,7 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
     <div class="how"><strong>Write above a word</strong>Write what the child said in the space above. It's linked to the word underneath and read automatically where this device can.</div>
     <div class="how"><strong>One quick straight line</strong>Where you draw it and which way you go sets the mark (see the key). <em>Through</em> the word = what happened to it; <em>above / under</em> = how it was read; left→right moves on, right←left goes back. A line across several words marks them all.</div>
     <div class="how"><strong>Tap a word</strong>A row of marks pops up under the line. Tap the one you want, or Clear.</div>
-    <div class="how"><strong>Long-press a word</strong>Hold the pen on a word to mark it <em>Sounded out</em>. It isn't counted as an error; add an error mark too if they still got it wrong.</div>
+    <div class="how"><strong>Long-press a word</strong>Hold the pen on a word to mark it <em>Sounded out</em> (it shows as c-r-e-e-k). It isn't counted as an error; add an error mark too if they still got it wrong.</div>
     <div class="how"><strong>Long-press a gap</strong>Hold the pen between two words to insert a word there, then write it above the blue ‸.</div>
     <div class="how"><strong>Tap a label</strong>A × appears at its end. Tap the × to remove just that mark.</div>
     <div class="how"><strong>Ticks fill themselves in</strong>Every word starts with a faint tick. When you mark a word, the words before it turn <span class="tk">✓ green</span>. Tap a tick to switch it to "not read".</div>
@@ -188,7 +189,7 @@ pre{margin:8px 0 0;background:var(--soft);border:1px solid var(--line);border-ra
       </div>
       <div class="card">
         <h2>Word lists</h2>
-        <p class="note" style="margin-top:0">Words in a list are shown in its colour, and the spreadsheet gets separate columns for each list (so "Omitted – Tricky words" is counted apart from other omissions). A word in two lists counts for the higher one. Remembered on this device.</p>
+        <p class="note" style="margin-top:0">Words in a list are shown in its colour, and the spreadsheet adds columns for each list after the "all words" ones (e.g. "Omitted" for every omission, then "Omitted – Tricky words"). A word in two lists counts for the higher one. Remembered on this device.</p>
         <div class="lists" id="lists"></div>
         <button class="btn" id="btnAddList">+ Add a list</button>
       </div>
@@ -236,8 +237,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const clean = w => w.replace(/[^A-Za-zÀ-ÿ'’-]/g, '');
 // Word lists: words in a list are shown in the list's colour, and the spreadsheet splits every mark by list.
 const DEFAULT_LISTS = [
-  { name: 'Tricky words', colour: '#7e22ce', words: 'the, was, her, little, brother, water, of, said, were, three' },
-  { name: 'Long vowels', colour: '#1d4ed8', words: 'creek, clear, three, stone, smooth, found, times, down, flat' }
+  { name: 'Sight words', colour: '#1d4ed8', words: 'on, and, her, to, the, was, a, it, down, under, found, little, three, times' },
+  { name: 'Tricky words', colour: '#7e22ce', words: 'Saturday, morning, brother, water, smooth, skipped, across, darted' }
 ];
 let lists = DEFAULT_LISTS.map(l => ({ ...l }));
 try { const saved = JSON.parse(localStorage.getItem('rrt-word-lists') || 'null'); if (Array.isArray(saved)) lists = saved; } catch { }
@@ -441,6 +442,8 @@ function handleStroke(s) {
   // 4. Anything else is handwriting
   addInk(s);
 }
+// "creek." -> "c-r-e-e-k." (letters only; punctuation stays where it is)
+const soundOut = w => w.replace(/([A-Za-zÀ-ÿ])(?=[A-Za-zÀ-ÿ])/g, '$1-');
 function addMark(i, type, how) {
   const list = anns[i] || (anns[i] = []);
   if (list.some(x => x.type === type)) { say(`Already marked ${type}.`); return; }
@@ -644,11 +647,11 @@ function render() {
     if (g === N) break;
     const list = anns[g] || [], st = wordState(g);
     const li = listOf(g);
-    const cls = 'w' + (list.length ? ' m' : '') + (list.some(x => x.type === 'Omitted') ? ' omit' : '') + (st === 'nr' ? ' nrd' : '') + (li >= 0 ? ' lst' : '');
+    const cls = 'w' + (list.length ? ' m' : '') + (list.some(x => x.type === 'Omitted') ? ' omit' : '') + (st === 'nr' ? ' nrd' : '') + (li >= 0 ? ' lst' : '') + (st === 'ok' && !list.length ? ' okw' : '');
     const main = list.find(x => ERRORS.has(x.type)) || list[0];   // an error's colour wins the highlight
     const sty = [main ? `--c:var(${VAR[main.type]})` : '', li >= 0 ? `--lc:light-dark(${lists[li].colour},color-mix(in srgb,${lists[li].colour} 45%,white))` : ''].filter(Boolean).join(';');
     const tick = st === 'err' ? '' : `<span class="tick ${st}" title="${st === 'ok' ? 'Read correctly' : st === 'nr' ? 'Not read' : 'Not reached yet'}">${st === 'nr' ? DASH : TICK}</span>`;
-    html += `<span class="${cls}" data-kind="w" data-idx="${g}"${sty ? ` style="${sty}"` : ''}${li >= 0 ? ` title="${esc(lists[li].name)}"` : ''}><span class="wt">${esc(WORDS[g])}${tick}</span>${list.map(x => annHtml(x, x.type)).join('')}</span> `;
+    html += `<span class="${cls}" data-kind="w" data-idx="${g}"${sty ? ` style="${sty}"` : ''}${li >= 0 ? ` title="${esc(lists[li].name)}"` : ''}><span class="wt">${esc(list.some(x => x.type === 'Sounded out') ? soundOut(WORDS[g]) : WORDS[g])}${tick}</span>${list.map(x => annHtml(x, x.type)).join('')}</span> `;
   }
   passage.innerHTML = html;
   logProgress();
@@ -747,14 +750,14 @@ function sheetColumns() {
     ['Self-corrections', s.selfCorrections], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? '']
   ];
   const wt = wordTable().rows;
-  // groups: words in no list ("standard" columns), then one set of columns per word list
+  // groups: every word ("all" columns), then the same columns for each word list
   const groupOf = i => (i >= 0 && i < N) ? listOf(i) : -1;
-  const groups = [{ k: -1, tag: '' }, ...lists.map((l, k) => ({ k, tag: ' – ' + (l.name || 'List ' + (k + 1)) }))];
+  const groups = [{ k: 'all', tag: '' }, ...lists.map((l, k) => ({ k, tag: ' – ' + (l.name || 'List ' + (k + 1)) }))];
   const cats = ['Correct', ...TYPES, 'Not read'];
   const items = (cat, k) => {
     if (cat === 'Correct' || cat === 'Not read')
-      return wt.filter(x => x[6] === cat && groupOf(+x[3] - 1) === k).map(x => x[4]);
-    return r.filter(x => x.type === cat && (x.type === 'Inserted' ? k === -1 : groupOf(x.idx) === k)).map(fmt);
+      return wt.filter(x => x[6] === cat && (k === 'all' || groupOf(+x[3] - 1) === k)).map(x => x[4]);
+    return r.filter(x => x.type === cat && (k === 'all' || (x.type !== 'Inserted' && groupOf(x.idx) === k))).map(fmt);
   };
   for (const l of groups.slice(1)) {          // a short summary for each list
     const ws = wt.filter(x => x[6] !== 'Inserted' && x[5] === lists[l.k].name && x[6] !== 'Not read');
