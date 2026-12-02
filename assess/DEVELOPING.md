@@ -15,7 +15,7 @@ everything saves into a connected folder. **Read this file first, then open only
 | `js/render.js` | Ticks (`frontier`, `wordState`), `render()` and `draw()` (mark lines + arrowheads, ink, stopped bar), eraser and scribble (`eraseAt`, `isScribble`, `scribbleErase`) | What the marked passage looks like; erasing |
 | `js/data.js` | `summary()` (scores), `wordTable()`, `sheetColumns()` (the 19-column row), data panel table, Undo/Clear | What data is collected and exported |
 | `js/recording.js` | Mic (one stream, small meter), Start → Pause/Resume, Finish, student/passage pickers (`roster`, `renderStudents`), `resetReading` | Recording flow |
-| `js/results.js` | Result popup after Finish (`openResult`: saved status, tiles, rating, note, Copy summary/row, downloads tucked away), Next (`nextName` skips students done this session, `goNext`, `leaveResult` saves first), Start label, marked sheet HTML (`sheetHtml`, print), session list, Redo | After-Finish experience |
+| `js/results.js` | Result popup after Finish (`openResult`: saved status, tiles, rating, note, Copy summary/row, downloads tucked away), next-student dropdown (`goNext`, `leaveResult` saves first), Start label, marked sheet HTML (`sheetHtml`, print), session list, Redo | After-Finish experience |
 | `js/folder.js` | Term/week, connected folder (File System Access API: connect, set up, reconnect), saving each reading (`saveReading`), masters (`rebuildMasters`), CSV helpers, `Students.csv` (+ Students dialog), Open folder dialog | Anything about files on disk |
 | `js/mp3.js` | Decode → mono → LAME MP3 + ID3 tags (`../vendor/lame.min.js`) | Audio format |
 | `js/keys.js` | Stroke key cards, colour key, Extra marks switch, scrolling (thumb strip, pen-scroll margin), final `render()` | Key/legend, scrolling |
@@ -41,7 +41,7 @@ CSVs are written with a UTF-8 BOM. Hand edits and extra columns in a student's r
 - Australian dates on screen and in data (`02/12/2026`); year-first only in file names, so files sort.
 - Data minimalism: core marks only by default (Substituted, Omitted, Inserted, Told, Self-corrected); extras are switchable.
 - Teachers choose Term and Week before Start (no term calendar).
-- Fast loop for a class: Finish → popup → one tap Next. Pickers stay usable after Finish; changing student or passage then saves and moves on. Students done this session show ✓.
+- Fast loop for a class: Finish → popup → choose the next student (popup or top picker); that saves and moves on. Changing passage after Finish does too. The app never picks the student for the teacher. Students done this session show ✓.
 - Commit messages end with the attribution lines from the session; push only when Ev asks.
 
 ## Testing (headless Chrome via Playwright)

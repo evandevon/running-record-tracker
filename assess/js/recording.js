@@ -105,7 +105,7 @@ function finishReading() {
     $('#savedMsg').className = root ? 'saved' : 'saved err'; $('#savedMsg').textContent = root ? 'Saving…' : 'Not saved: no folder is connected. Use Listen and downloads below, or connect a folder at the top.';
     if (root) saveReading(res);
     $('#student').disabled = $('#passageSel').disabled = $('#termSel').disabled = $('#weekSel').disabled = false;
-    renderStudents(); $('#btnNextTop').hidden = $('#btnShowRes').hidden = false;
+    renderStudents(); $('#btnShowRes').hidden = false;
     say('Finished.'); renderData(); openResult();
   };
   if (rec && rec.state !== 'inactive') { rec.onstop = done; rec.stop(); } else done();
@@ -144,7 +144,7 @@ function resetReading() {
   rec = null; chunks = []; audioBlob = null; mp3Blob = null; res = null;
   if (audioUrl) { $('#player').removeAttribute('src'); audioUrl = null; }
   if ($('#result').open) $('#result').close();
-  $('#endPrompt').hidden = true; $('#btnNextTop').hidden = $('#btnShowRes').hidden = true;
+  $('#endPrompt').hidden = true; $('#btnShowRes').hidden = true;
   rating = null; $('#note').value = ''; $('.rate').querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', 'false'));
   const b = $('#btnTime'); b.hidden = false; b.disabled = false; b.textContent = '● Start'; b.className = 'btn rec big';
   setStartLabel();

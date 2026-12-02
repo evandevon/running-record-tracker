@@ -30,7 +30,6 @@
         <label>Week<select id="weekSel" class="sm" required><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label>
         <button class="btn rec big" id="btnTime">● Start</button>
         <button class="btn pri big" id="btnFinish" hidden>■ Finish</button>
-        <button class="btn pri big" id="btnNextTop" hidden>Next →</button>
         <button class="btn big" id="btnShowRes" hidden>Result</button>
         <span class="mic" id="micbox" data-state="off" title="Microphone off">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
@@ -140,7 +139,7 @@
     <p class="note" style="margin-top:0">With a folder connected you don't need these: everything is already saved there. For the sheet, choose <b>Save as PDF</b> in the print window.</p>
   </details>
   <div class="msg" id="resMsg" role="status"></div>
-  <div class="bar resbar"><button class="btn pri big" id="btnNext">Next student →</button><button class="btn" id="btnFix">Fix marks</button><button class="btn" id="btnRedo">Redo this reading</button></div>
+  <div class="bar resbar"><label class="nextpick">Next student<select id="nextSel" aria-label="Choose the next student"></select></label><button class="btn" id="btnFix">Fix marks</button><button class="btn" id="btnRedo">Redo this reading</button></div>
 </dialog>
 <dialog id="dlgStudents" aria-labelledby="dsT">
   <h2 id="dsT">Students</h2>
