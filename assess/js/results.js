@@ -70,7 +70,8 @@ function goNext(name) {
   if (res && res.awaitEnd) { $('#student').value = res.student; needEnd(); return; }
   leaveResult();
   if (name) $('#student').value = name;
-  resetReading(); $('#stage').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  resetReading();
+  if (name && root) loadStuLists(name).then(applyLists); else applyLists(); $('#stage').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function setStartLabel() {
   const b = $('#btnTime'), n = $('#student').value, pOk = $('#passageSel').value !== '', ready = !!n && pOk;

@@ -21,6 +21,7 @@ everything saves into a connected folder. **Read this file first, then open only
 | `js/keys.js` | Stroke key cards, colour key, Extra marks switch, scrolling (thumb strip, pen-scroll margin), final `render()` | Key/legend, scrolling |
 | `js/pdf.js` | Marked sheet as an A4 PDF (`sheetPdf`: html2canvas at 2× then jsPDF, page breaks on blank rows; libraries in `../vendor`, loaded on first use), `downloadSheet` | Sheet PDF |
 | `js/session.js` | Term/week check dialog (once per session or new day; `termConfirmed`, `openTermCheck`), no marking before Start (`needStart`), stopping point required after Finish (`awaitEnd`, `needEnd`, `endResolved`), one-minute beep (`oneMinute`, tickbox remembered), status pill (`updateStatus`: Ready / Recording / Paused / show where they stopped / Saving… / ✓ All saved / ⚠ Not saved) | Session guard rails, status |
+| `js/stulists.js` | Each student's own word lists (`Students/<Name>/<Name> - word lists.csv`: List, Colour, Word, Status Learning/Known, Date changed): `loadStuLists`, `saveStuLists`, `applyLists` (student's lists, else the library `libLists`), dialog: add from library, tap word = known, edit words, remove, copy to students | Per-student lists |
 | `js/library.js` | Passages and word lists as `.txt` files in the folder (`loadLibrary`, `setPassages`, `setLists`), the ＋ Passages dialog (add, edit, rename, remove, add samples); samples show until the folder has its own | Passages, word lists |
 
 Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorder app), `../demos/` (stylus and handwriting demos).
@@ -28,11 +29,12 @@ Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorde
 ## Folder the app writes (connected folder)
 ```
 <chosen folder>/
-  READ ME.txt, reading-checks.json (marker), Students.csv (First name, Surname, Class, Active Y/N)
-  Passages/<Title>.txt        optional `Level: Year 2–3` line, blank line, then the text (line breaks become spaces)
-  Word lists/<Name>.txt       optional `Colour: #1d4ed8` line, blank line, then words (one per line, or spaces/commas); A–Z order sets priority
+  READ ME.txt, reading-checks.json (marker), Students.csv (First name, Surname, Class, Year group, Groups `;`-separated, Active Y/N; older files are upgraded in place, Year group guessed from Class)
+  Passages/<Title>.txt        optional `Level: 32` (1–100 shared scale), `Scheme: Pip and Tim`, `Label: Stage 4-2-3`, blank line, then the text; an old text `Level:` becomes the label. Readings save Level (label), Level number, Scheme
+  Word lists/<Name>.txt       the shared library; optional `Colour: #1d4ed8` line, blank line, then words (one per line, or spaces/commas); A–Z order sets priority
   Master - all readings.csv, Master - latest per student.csv   (rebuilt from student files; never edited by hand)
   Students/<Name>/<Name> - readings.csv                          (one row per reading; teacher-editable; row matched by Reading ID)
+  Students/<Name>/<Name> - word lists.csv   this student's own lists (see stulists.js)
   Students/<Name>/YYYY-MM-DD (T4 W08) - <Passage>/   one folder per reading, holding
       <Name> - YYYY-MM-DD (T4 W08) - <Passage>.mp3 / - sheet.pdf / - words.csv
   (older readings sit loose in the student folder with a sheet.html; both still open in the Folder view)
@@ -58,3 +60,6 @@ CSVs are written with a UTF-8 BOM. Hand edits and extra columns in a student's r
 - Before Start: choose `#termSel`/`#weekSel`; with a folder connected, add students first (`#btnStudents` → `#btnSampleStudents`).
 - Draw with `page.mouse` on the stage; word boxes from `__demo.tokens()` (relative to `#stage`).
 - Mouse only: real pen behaviour (pressure, eraser end, palm) still needs testing by Ev.
+
+## Roadmap
+Staged plan (per-student lists, levelling, summaries) is in the project doc `claude/reading-recorder-roadmap.md`. Stage 1 (data structure) done 3 Dec 2026.
