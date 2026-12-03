@@ -82,9 +82,14 @@ function setLists(arr) {
 /* ---------- the dialog ---------- */
 function openLibrary(tab) {
   if (tab) libTab = tab;
-  libEdit = null; libSure = null; renderLibrary(); $('#dlgLibrary').showModal();
+  libEdit = null; libSure = null; schEdit = null; if (libTab === 'd' || libTab === 's') libTab = 'p'; renderLibrary(); $('#dlgLibrary').showModal(); loadSchemes();
 }
 function renderLibrary() {
+  if (libTab === 'd' || libTab === 's') {       // Difficulty ladder and Schemes live in levels.js
+    for (const b of document.querySelectorAll('#dlgLibrary [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === libTab));
+    $('#dlForm').hidden = true; libEdit = null;
+    return libTab === 'd' ? renderLadder() : renderSchemes();
+  }
   const isP = libTab === 'p', items = isP ? PASSAGES : libLists, sample = isP ? passSample : listSample;
   for (const b of document.querySelectorAll('#dlgLibrary [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === libTab));
   const where = isP ? PASS_DIR : LIST_DIR;
@@ -151,7 +156,13 @@ async function addSamples() {
 $('#dlgLibrary').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const isP = libTab === 'p', items = isP ? PASSAGES : libLists;
-  if (b.dataset.tab) { libTab = b.dataset.tab; libEdit = null; libSure = null; $('#dlMsg').textContent = ''; renderLibrary(); }
+  if (b.dataset.tab) {
+    libTab = b.dataset.tab; libEdit = null; libSure = null; schEdit = null; $('#dlMsg').textContent = '';
+    if (libTab === 'd' || libTab === 's') { $('#dlList').innerHTML = '<p class="note">Loading…</p>'; await loadSchemes(); if (libTab === 'd') await loadReadingStats(); }
+    renderLibrary(); return;
+  }
+  if (libTab === 's' && await schemeClick(b)) return;
+  if (libTab === 'd' && await ladderClick(b)) return;
   else if (b.id === 'dlNew') { libEdit = { item: null }; libSure = null; renderLibrary(); $('#dlName').focus(); }
   else if (b.dataset.edit) { libEdit = { item: items[+b.dataset.edit] }; libSure = null; renderLibrary(); $('#dlName').focus(); }
   else if (b.dataset.del) {
