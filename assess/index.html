@@ -10,6 +10,7 @@
 </head>
 <body>
 <div class="wrap">
+  <nav class="views" aria-label="View"><button class="btn" data-view="record" aria-pressed="true">● Record</button><button class="btn" data-view="sum" aria-pressed="false">📈 Summaries</button></nav>
   <div class="grid">
     <div class="main">
     <div class="eyebrow">Running Record Tracker · trial</div>
@@ -117,6 +118,10 @@
   </div>
 </div>
 <div id="sheetPrint"></div>
+<section id="sumView" class="sumView" hidden aria-label="Summaries">
+  <div class="sumBar"><label>Student<select id="sumStudent"></select></label><span style="flex:1"></span><button class="btn" id="sumPrint">🖨 Print or save as PDF</button></div>
+  <div id="sumBody"></div>
+</section>
 <dialog id="result" class="result" aria-labelledby="resTitle">
   <h2 id="resTitle">Result</h2>
   <div class="saved" id="savedMsg" role="status"></div>
@@ -238,5 +243,6 @@
 <script src="js/levels.js"></script>
 <script src="js/stulists.js"></script>
 <script src="js/session.js"></script>
+<script src="js/summary.js"></script>
 </body>
 </html>
