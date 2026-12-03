@@ -150,8 +150,7 @@
   <div id="dsAdd">
     <div class="row3">
       <label class="fl">Class <input id="newClass" list="classList" placeholder="e.g. 2B" autocomplete="off"></label>
-      <label class="fl">Year group <input id="newYear" placeholder="e.g. 2" autocomplete="off" size="4"></label>
-      <label class="fl">Groups <span class="note">optional; separate with ;</span><input id="newGroups" list="groupList" placeholder="e.g. Reading group A" autocomplete="off"></label>
+      <label class="fl">Groups <span class="note">optional; separate with ;</span><input id="newGroups" list="groupList" placeholder="e.g. Year 2; Reading group A" autocomplete="off"></label>
     </div>
     <datalist id="classList"></datalist><datalist id="groupList"></datalist>
     <label class="fl">Names <span class="note">one per line, e.g. “Ava Thompson” or “Thompson, Ava”, or paste First name and Surname columns from a spreadsheet</span>
@@ -159,12 +158,12 @@
     <div class="note" id="namesPreview"></div>
     <div class="bar"><button class="btn pri" id="btnAddStudents" disabled>Add students</button><button class="btn" id="btnSampleStudents">Add the sample students (to try it out)</button></div>
   </div>
-  <details id="dsEditWrap"><summary>Year group and groups for each student</summary>
-    <p class="note">Groups are used for the summaries. A student can be in several: separate them with <b>;</b></p>
+  <details id="dsEditWrap"><summary>Groups for each student</summary>
+    <p class="note">Groups are used for the summaries (e.g. <b>Year 2</b>, <b>Reading group A</b>, <b>EAL/D</b>). A student can be in several: separate them with <b>;</b></p>
     <div id="dsEdit"></div>
     <div class="bar"><button class="btn pri" id="btnSaveYG">Save changes</button><span class="note" id="dsEditMsg" role="status"></span></div>
   </details>
-  <p class="note">The list lives in <b>Students.csv</b> in your folder. Edit it in Excel or Google Sheets at any time: fix a name, change a class, year group or groups, or put <b>N</b> under Active for a student who has left (their folder and readings are kept). Then press Reload.</p>
+  <p class="note">The list lives in <b>Students.csv</b> in your folder. Edit it in Excel or Google Sheets at any time: fix a name, change a class or groups, or put <b>N</b> under Active for a student who has left (their folder and readings are kept). Then press Reload.</p>
   <div class="bar"><button class="btn" id="btnReloadStudents">Reload from Students.csv</button><span style="flex:1"></span><button class="btn" id="btnCloseStudents">Close</button></div>
 </dialog>
 <dialog id="dlgStuLists" class="wide" aria-labelledby="dwT">
@@ -187,7 +186,7 @@
   <div id="dlForm" hidden>
     <label class="fl"><span id="dlNameLbl">Title</span><input id="dlName" autocomplete="off"></label>
     <div class="row3" id="dlLevelL">
-      <label class="fl">Level number <span class="note">1–100</span><input id="dlLevel" type="number" min="1" max="100" inputmode="numeric" placeholder="e.g. 32"></label>
+      <label class="fl">Difficulty <span class="note">1–100, shared scale</span><input id="dlLevel" type="number" min="1" max="100" inputmode="numeric" placeholder="e.g. 32"></label>
       <label class="fl">Scheme <span class="note">optional</span><input id="dlScheme" list="schemeList" placeholder="e.g. Pip and Tim" autocomplete="off"></label>
       <label class="fl">Label <span class="note">optional</span><input id="dlLabel" placeholder="e.g. Stage 4-2-3" autocomplete="off"></label>
     </div><datalist id="schemeList"></datalist>

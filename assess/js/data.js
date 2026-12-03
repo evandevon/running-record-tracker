@@ -44,7 +44,7 @@ function sheetColumns() {
   return [
     ['Date', d.toLocaleDateString('en-AU')], ['Year', d.getFullYear()], ['Term', termOf()], ['Week', weekOf()],
     ['Student', curStudent()], ['Class', className()],
-    ['Passage', P.title], ['Level', P.label || P.level || ''], ['Level number', P.num ?? ''], ['Scheme', P.scheme || ''],
+    ['Passage', P.title], ['Level', P.label != null ? P.label : P.level || ''], ['Difficulty (1-100)', P.num ?? ''], ['Scheme', P.scheme || ''],
     ['Words read', s.wordsRead + (s.endAssumed ? ' (assumed all)' : '')], ['Stopping point', endIdx === null ? '' : endIdx + 1], ['Total words in passage', s.passageWords], ['Errors', s.errors], ['Self-corrections', s.selfCorrections],
     ['Accuracy %', s.accuracy], ['Band', band(s.accuracy)], ['SC rate', s.scRate], ['Seconds', s.seconds ?? ''], ['WCPM', s.wcpm ?? ''],
     ['Expression (1-4)', rating ?? ''], ['Note', $('#note').value.trim()]
