@@ -1,62 +1,126 @@
-/* Reading check · summary.js — the Summaries view (stage 3: one student).
+/* Reading check · summary.js — the Summaries view: One student, or Groups (any groupings, compared).
    Everything comes from the connected folder, nothing is stored here:
-     <Name> - readings.csv            one row per reading (difficulty, accuracy, WCPM, recording path…)
-     each reading's - words.csv       every word's marks (for the mark and word-list breakdown)
-     each reading's recording / sheet (play all; open the sheet)
-     <Name> - word lists.csv          known / learning words
-   Charts are hand-drawn SVG: one measure per chart, a hover/focus tooltip on every point, a table view below.
+     Students.csv                      classes, school years, groups
+     <Name> - readings.csv             one row per reading (difficulty, school year at the time, term, accuracy, WCPM, recording…)
+     each reading's - words.csv        every word's marks (marks breakdown)        · recording / sheet (play, open)
+     <Name> - word lists.csv           known / learning words
+     Expectations.csv                  ⚑ markers from the Difficulty ladder → the expected line (expected() in levels.js)
+   Charts are hand-drawn SVG: one measure per chart, hover/focus tooltips, a legend, and a table of the same data.
    Loaded in order by assess/index.html (after session.js). */
 const BAND_COL = { Easy: '#0aac23', Instructional: '#fbb315', Hard: '#dc3c3d' };       // status colours, always with the word
 const BAND_ICON = { Easy: '✓', Instructional: '●', Hard: '▲' };
-let sumData = null, playIdx = -1, playAll = false, sumAudioUrl = null;
+const SERIES = ['#257de0', '#f47230', '#00b894', '#6a4ce2', '#ee7fac', '#008a17'];       // fixed order, never cycled past 6
+const EXPECT_COL = 'var(--muted)';
+let wantStudent = '', sumMode = 'one', sumData = null, allData = null, grpSel = [], playIdx = -1, playAll = false, sumAudioUrl = null;
 
 /* ---------- switching between Record and Summaries ---------- */
 function showView(v) {
   if (v === 'sum' && t0 !== null && tEnd === null) { say('Finish the reading first.'); return; }
   for (const b of document.querySelectorAll('.views [data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
   $('.grid').hidden = v === 'sum'; $('#sumView').hidden = v !== 'sum';
-  if (v === 'sum') openSummaries(); else stopPlay();
+  if (v === 'sum') openSummaries(true); else stopPlay();
 }
 for (const b of document.querySelectorAll('.views [data-view]')) b.onclick = () => showView(b.dataset.view);
+for (const b of document.querySelectorAll('[data-smode]')) b.onclick = () => { sumMode = b.dataset.smode; stopPlay(); openSummaries(); };
 
-function openSummaries() {
+async function openSummaries(force) {
+  for (const b of document.querySelectorAll('[data-smode]')) b.setAttribute('aria-selected', String(b.dataset.smode === sumMode));
+  $('#sumStudentL').hidden = $('#sumCmpL').hidden = sumMode !== 'one'; $('#sumPick').hidden = sumMode !== 'grp';
   if (!root) { $('#sumBody').innerHTML = `<div class="card"><p>Summaries are made from the readings saved in your folder.</p><button class="btn pri" id="sumConnect">📁 Connect folder</button></div>`;
-    $('#sumConnect').onclick = () => { showView('record'); $('#btnFolder').click(); }; $('#sumStudent').innerHTML = ''; return; }
-  const keep = (res ? res.student : $('#student').value) || $('#sumStudent').value, by = {};      // the student chosen on the Record side first
-  for (const st of roster) (by[st.cls || 'No class'] = by[st.cls || 'No class'] || []).push(st);
-  $('#sumStudent').innerHTML = '<option value="">Choose a student…</option>' + Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-    .map(c => `<optgroup label="${esc(c)}">${by[c].map(st => `<option value="${esc(st.name)}">${esc(st.name)}</option>`).join('')}</optgroup>`).join('');
-  $('#sumStudent').value = roster.some(x => x.name === keep) ? keep : '';
-  if ($('#sumStudent').value) loadSummary($('#sumStudent').value);
-  else $('#sumBody').innerHTML = '<p class="note">Choose a student to see their summary.</p>';
+    $('#sumConnect').onclick = () => { showView('record'); $('#btnFolder').click(); }; $('#sumStudent').innerHTML = ''; $('#sumPick').innerHTML = ''; return; }
+  $('#sumBody').innerHTML = '<p class="note">Reading the folder…</p>';
+  await loadExpectations();
+  if (!allData || force) allData = await loadEveryone();
+  fillGroupChoices();
+  if (sumMode === 'one') {
+    const keep = wantStudent || (res ? res.student : $('#student').value) || $('#sumStudent').value, by = {}; wantStudent = '';
+    for (const st of roster) (by[st.cls || 'No class'] = by[st.cls || 'No class'] || []).push(st);
+    $('#sumStudent').innerHTML = '<option value="">Choose a student…</option>' + Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+      .map(c => `<optgroup label="${esc(c)}">${by[c].map(st => `<option value="${esc(st.name)}">${esc(st.name)}</option>`).join('')}</optgroup>`).join('');
+    $('#sumStudent').value = roster.some(x => x.name === keep) ? keep : '';
+    if ($('#sumStudent').value) await loadSummary($('#sumStudent').value);
+    else $('#sumBody').innerHTML = '<p class="note">Choose a student to see their summary.</p>';
+  } else renderGroups();
 }
-$('#sumStudent').addEventListener('change', () => { stopPlay(); if ($('#sumStudent').value) loadSummary($('#sumStudent').value); });
+$('#sumStudent').addEventListener('change', () => { stopPlay(); if ($('#sumStudent').value) { $('#sumCmp').value = ''; loadSummary($('#sumStudent').value); } });
+$('#sumCmp').addEventListener('change', () => { if (sumData) renderSummary(); });
+$('#sumReload').onclick = () => { stopPlay(); openSummaries(true); };
 $('#sumPrint').onclick = () => { document.body.classList.add('printSum'); for (const d of document.querySelectorAll('.wlSum details')) d.open = true; print(); };
 addEventListener('afterprint', () => document.body.classList.remove('printSum'));
 
-/* ---------- reading the student's data ---------- */
+/* ---------- reading the folder ---------- */
 const auDate = s => { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s || ''); return m ? new Date(+m[3], m[2] - 1, +m[1]) : null; };
 const num = v => { const f = parseFloat(v); return isFinite(f) ? f : null; };
 async function fileIn(dir, path) {            // "folder/file.mp3" or "file.mp3" inside a student folder
   try { let d = dir; const parts = path.split('/'); const f = parts.pop(); for (const x of parts) d = await d.getDirectoryHandle(x); return await (await d.getFileHandle(f)).getFile(); }
   catch { return null; }
 }
+async function readStudent(name) {
+  const st = roster.find(x => x.name === name) || { name, cls: '', year: '', groups: [] };
+  let sDir = null; try { sDir = await (await root.getDirectoryHandle(STUDENTS)).getDirectoryHandle(safeName(name)); } catch { return { st, sDir, reads: [] }; }
+  const rows = parseCsv(await readText(sDir, `${safeName(name)} - readings.csv`) || '');
+  const h = rows[0] || [], get = (r, k) => { const i = h.indexOf(k); return i < 0 ? '' : (r[i] ?? ''); };
+  const reads = rows.slice(1).filter(r => r.some(Boolean)).map(r => {
+    const id = get(r, 'Reading ID'), ts = /^R[0-9A-Z]+$/.test(id) ? parseInt(id.slice(1), 36) : null;
+    const rec = get(r, 'Recording'), base = rec ? rec.replace(/\.(mp3|webm|m4a)$/i, '') : '';
+    const x = { student: name, id, when: ts && isFinite(ts) ? new Date(ts) : auDate(get(r, 'Date')), date: get(r, 'Date'), term: +get(r, 'Term') || null, week: get(r, 'Week'),
+      // the school year when they read (older readings: the year they're in now)
+      year: normYear(get(r, 'School year')) || st.year || '', passage: get(r, 'Passage'),
+      label: [get(r, 'Scheme'), get(r, 'Level')].filter(Boolean).join(' '), diff: num(get(r, 'Difficulty (1-100)') || get(r, 'Level number')),
+      acc: num(get(r, 'Accuracy %')), band: get(r, 'Band'), wcpm: num(get(r, 'WCPM')), sc: get(r, 'SC rate'), errors: num(get(r, 'Errors')),
+      expr: get(r, 'Expression (1-4)'), note: get(r, 'Note'), rec, base };
+    x.exp = expected(x.year, x.term); x.tk = termKey(x);
+    return x;
+  }).filter(x => x.when).sort((a, b) => a.when - b.when);
+  return { st, sDir, reads };
+}
+async function loadEveryone() { const out = {}; for (const st of roster) out[st.name] = await readStudent(st.name); return out; }
+// a school term in a calendar year: "2026 T3" (readings are grouped by this)
+const termKey = x => x.when && x.term ? `${x.when.getFullYear()} T${x.term}` : null;
+
+/* ---------- groupings: every class, school year and group, plus Everyone ---------- */
+function groupings() {
+  const g = [{ id: 'all', kind: 'All', name: 'Everyone', has: () => true }];
+  for (const c of [...new Set(roster.map(x => x.cls).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) g.push({ id: 'c:' + c, kind: 'Class', name: c, has: st => st.cls === c });
+  for (const y of [...new Set(roster.map(x => x.year).filter(Boolean))].sort((a, b) => (yearIndex(a) ?? 99) - (yearIndex(b) ?? 99))) g.push({ id: 'y:' + y, kind: 'School year', name: y === 'K' ? 'Kindergarten' : 'Year ' + y, has: st => st.year === y });
+  for (const n of allGroups()) g.push({ id: 'g:' + n, kind: 'Group', name: n, has: st => (st.groups || []).includes(n) });
+  return g;
+}
+const groupById = id => groupings().find(g => g.id === id);
+function fillGroupChoices() {
+  const G = groupings();
+  // One student: compare with a grouping
+  const cur = $('#sumCmp').value;
+  $('#sumCmp').innerHTML = '<option value="">No group</option>' + ['All', 'Class', 'School year', 'Group'].map(k => { const xs = G.filter(g => g.kind === k);
+    return xs.length ? `<optgroup label="${k === 'All' ? 'Everyone' : k}">${xs.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
+  $('#sumCmp').value = G.some(g => g.id === cur) ? cur : '';
+  // Groups: tick any to compare
+  grpSel = grpSel.filter(id => G.some(g => g.id === id));
+  if (!grpSel.length) grpSel = [G.find(g => g.kind === 'Class') ? G.find(g => g.kind === 'Class').id : 'all'];
+  $('#sumPick').innerHTML = `<p class="note" style="margin:0 0 6px">Choose up to ${SERIES.length} to compare: classes, school years, or any group set in ＋ Students.</p>`
+    + ['All', 'Class', 'School year', 'Group'].map(k => { const xs = G.filter(g => g.kind === k); if (!xs.length) return '';
+      return `<div class="gpRow"><span class="gpK">${k === 'All' ? '' : k}</span>${xs.map(g => { const i = grpSel.indexOf(g.id);
+        return `<button class="gchip" data-gid="${esc(g.id)}" aria-pressed="${i >= 0}"${i >= 0 ? ` style="--c:${SERIES[i]}"` : ''}>${i >= 0 ? '<i></i>' : ''}${esc(g.name)}</button>`; }).join('')}</div>`; }).join('');
+}
+$('#sumPick').addEventListener('click', e => {
+  const b = e.target.closest('[data-gid]'); if (!b) return;
+  const id = b.dataset.gid, i = grpSel.indexOf(id);
+  if (i >= 0) grpSel.splice(i, 1); else if (grpSel.length < SERIES.length) grpSel.push(id); else { say(`Up to ${SERIES.length} at once: untick one first.`); return; }
+  fillGroupChoices(); renderGroups();
+});
+// one point per term: the average of a set of readings, placed at their average date
+function byTerm(reads, k) {
+  const t = {}; for (const r of reads) { if (!r.tk || r[k] == null) continue; (t[r.tk] = t[r.tk] || []).push(r); }
+  return Object.entries(t).map(([tk, rs]) => ({ tk, x: new Date(mean(rs.map(r => +r.when))), y: Math.round(mean(rs.map(r => r[k])) * 10) / 10, n: rs.length, students: new Set(rs.map(r => r.student)).size }))
+    .sort((a, b) => a.x - b.x);
+}
+const readsOf = g => roster.filter(g.has).flatMap(st => (allData[st.name] || { reads: [] }).reads);
+
+/* ---------- One student ---------- */
 async function loadSummary(name) {
   $('#sumBody').innerHTML = '<p class="note">Reading the folder…</p>';
   try {
-    const sDir = await (await root.getDirectoryHandle(STUDENTS)).getDirectoryHandle(safeName(name));
-    const rows = parseCsv(await readText(sDir, `${safeName(name)} - readings.csv`) || '');
-    const h = rows[0] || [], get = (r, k) => { const i = h.indexOf(k); return i < 0 ? '' : (r[i] ?? ''); };
-    const reads = rows.slice(1).filter(r => r.some(Boolean)).map(r => {
-      const id = get(r, 'Reading ID'), ts = /^R[0-9A-Z]+$/.test(id) ? parseInt(id.slice(1), 36) : null;
-      const rec = get(r, 'Recording'), base = rec ? rec.replace(/\.(mp3|webm|m4a)$/i, '') : '';
-      const day = auDate(get(r, 'Date'));
-      return { id, when: ts && isFinite(ts) ? new Date(ts) : day, date: get(r, 'Date'), term: get(r, 'Term'), week: get(r, 'Week'), passage: get(r, 'Passage'),
-        label: get(r, 'Level'), scheme: get(r, 'Scheme'), diff: num(get(r, 'Difficulty (1-100)') || get(r, 'Level number')),
-        acc: num(get(r, 'Accuracy %')), band: get(r, 'Band'), wcpm: num(get(r, 'WCPM')), sc: get(r, 'SC rate'), errors: num(get(r, 'Errors')),
-        expr: get(r, 'Expression (1-4)'), note: get(r, 'Note'), rec, base };
-    }).filter(x => x.when).sort((a, b) => a.when - b.when);
-    // the word-by-word files: every mark, and errors on list words
+    const { st, sDir, reads } = allData[name] && allData[name].sDir ? allData[name] : await readStudent(name);
     const marks = {}, listErr = {};
     for (const x of reads) {
       if (!x.base) continue;
@@ -68,48 +132,63 @@ async function loadSummary(name) {
       }
     }
     const lists = await loadStuLists(name, true);
-    sumData = { name, sDir, reads, marks, listErr, lists, st: roster.find(x => x.name === name) || {} };
+    sumData = { name, sDir, reads, marks, listErr, lists, st };
+    if (!$('#sumCmp').value && st.cls) $('#sumCmp').value = 'c:' + st.cls;      // compare with their class by default
     renderSummary();
-  } catch (e) { console.warn(e); $('#sumBody').innerHTML = `<p class="note">No readings saved for ${esc(name)} yet.</p>`; }
+  } catch (e) { console.warn(e); $('#sumBody').innerHTML = `<p class="note">Couldn’t read ${esc(name)}’s readings.</p>`; }
 }
-
-/* ---------- the page ---------- */
 const fmtDate = d => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+const tile = (k, v, sub = '') => `<div class="tile"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+// how a difficulty compares with what's expected (within 2 counts as on track); always an icon and a word, never colour alone
+function vsTag(d, e) {
+  if (d == null || e == null) return '';
+  const [cls, txt] = d >= e + 2 ? ['above', '▲ Above'] : d <= e - 2 ? ['below', '▼ Below'] : ['ontrack', '● On track'];
+  return `<span class="vs ${cls}">${txt}</span>`;
+}
 function renderSummary() {
   const D = sumData, R = D.reads, z = R[R.length - 1], a = R[0];
-  if (!R.length) { $('#sumBody').innerHTML = `<h2>${esc(D.name)}</h2><p class="note">No readings saved yet.</p>` + wordListsHtml(); return; }
-  const tile = (k, v, sub = '') => `<div class="tile"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const change = (k, unit = '') => { const f = R.find(x => x[k] != null), l = [...R].reverse().find(x => x[k] != null); if (!f || !l || f === l) return '';
-    const d = Math.round((l[k] - f[k]) * 10) / 10; return `${d > 0 ? '+' : ''}${d}${unit} since first`; };
-  const lvl = x => [x.scheme, x.label].filter(Boolean).join(' ') || (x.diff ? 'difficulty ' + x.diff : '–');
+  if (!R.length) { $('#sumBody').innerHTML = `<h2>${esc(D.name)}</h2><p class="note">No readings saved yet.</p><section class="card sumCard"><h3>Word lists</h3>${wordListsHtml()}</section>`; return; }
+  const change = k => { const f = R.find(x => x[k] != null), l = [...R].reverse().find(x => x[k] != null); if (!f || !l || f === l) return '';
+    const d = Math.round((l[k] - f[k]) * 10) / 10; return `${d > 0 ? '+' : ''}${d}`; };
+  const lastD = [...R].reverse().find(x => x.diff != null), cmp = groupById($('#sumCmp').value);
+  const yr = D.st.year ? (D.st.year === 'K' ? 'Kindergarten' : 'Year ' + D.st.year) : '';
   $('#sumBody').innerHTML = `
-    <div class="sumHead"><h2>${esc(D.name)}</h2><span class="note">${esc(D.st.cls || '')}${(D.st.groups || []).length ? ' · ' + D.st.groups.map(esc).join(' · ') : ''} · ${R.length} reading${R.length === 1 ? '' : 's'}, ${fmtDate(a.when)} – ${fmtDate(z.when)}</span></div>
-    <div class="tiles">${tile('Latest difficulty', z.diff ?? '–', esc(lvl(z)))}${tile('Latest accuracy', z.acc != null ? z.acc + '%' : '–', esc(z.band || ''))}${tile('Latest WCPM', z.wcpm ?? '–', change('wcpm'))}${tile('Accuracy change', change('acc', ' pts').split(' ')[0] || '–', 'since first reading')}</div>
-    <section class="card sumCard"><h3>Difficulty over time</h3><div class="chart" id="chDiff"></div>
-      <div class="legend" aria-label="Accuracy band">${Object.keys(BAND_COL).map(b => `<span><i class="dot" style="background:${BAND_COL[b]}"></i>${BAND_ICON[b]} ${b}</span>`).join('')}<span class="note">Each dot is a reading, coloured by how accurately it was read.</span></div></section>
+    <div class="sumHead"><h2>${esc(D.name)}</h2><span class="note">${[esc(D.st.cls || ''), esc(yr), ...(D.st.groups || []).map(esc)].filter(Boolean).join(' · ')} · ${R.length} reading${R.length === 1 ? '' : 's'}, ${fmtDate(a.when)} – ${fmtDate(z.when)}</span></div>
+    <div class="tiles">${tile('Latest difficulty', lastD ? lastD.diff : '–', esc(lastD ? lastD.label : ''))}${tile('Expected then', lastD && lastD.exp != null ? lastD.exp : '–', lastD && lastD.exp != null ? vsTag(lastD.diff, lastD.exp) : 'no expectation set')}${tile('Latest accuracy', z.acc != null ? z.acc + '%' : '–', esc(z.band || ''))}${tile('Latest WCPM', z.wcpm ?? '–', change('wcpm') ? change('wcpm') + ' since first' : '')}</div>
+    <section class="card sumCard"><h3>Difficulty over time</h3><div class="chart" id="chDiff"></div><div class="legend" id="lgDiff"></div></section>
     <div class="sumTwo">
-      <section class="card sumCard"><h3>Accuracy %</h3><div class="chart sm" id="chAcc"></div></section>
-      <section class="card sumCard"><h3>Words correct per minute</h3><div class="chart sm" id="chWcpm"></div></section>
+      <section class="card sumCard"><h3>Accuracy %</h3><div class="chart sm" id="chAcc"></div><div class="legend" id="lgAcc"></div></section>
+      <section class="card sumCard"><h3>Words correct per minute</h3><div class="chart sm" id="chWcpm"></div><div class="legend" id="lgWcpm"></div></section>
     </div>
     <section class="card sumCard"><h3>Recordings</h3>
       <div class="player"><button class="btn pri" id="plAll">▶ Play all</button><button class="btn" id="plPrev" aria-label="Previous">⏮</button><button class="btn" id="plPause">❚❚ Pause</button><button class="btn" id="plNext" aria-label="Next">⏭</button>
         <span id="plNow" class="note" role="status"></span></div>
       <audio id="sumAudio" controls preload="none"></audio>
-      <div class="tblWrap"><table class="yg sumTbl"><thead><tr><th></th><th>Date</th><th>Term</th><th>Passage</th><th>Level</th><th>Difficulty</th><th>Accuracy</th><th>WCPM</th><th>SC rate</th><th>Expr.</th><th>Note</th><th>Sheet</th></tr></thead><tbody>
-      ${[...R].reverse().map(x => { const i = R.indexOf(x); return `<tr data-ri="${i}"><td>${x.rec ? `<button class="btn sm" data-play="${i}" aria-label="Play ${esc(fmtDate(x.when))}">▶</button>` : ''}</td><td>${esc(x.date)}</td><td>T${esc(x.term)} W${esc(x.week)}</td><td>${esc(x.passage)}</td><td>${esc([x.scheme, x.label].filter(Boolean).join(' '))}</td><td>${x.diff ?? '–'}</td>
+      <div class="tblWrap"><table class="yg sumTbl"><thead><tr><th></th><th>Date</th><th>Term</th><th>Year</th><th>Passage</th><th>Label</th><th>Difficulty</th><th>Expected</th><th>Accuracy</th><th>WCPM</th><th>SC rate</th><th>Expr.</th><th>Note</th><th>Sheet</th></tr></thead><tbody>
+      ${[...R].reverse().map(x => { const i = R.indexOf(x); return `<tr data-ri="${i}"><td>${x.rec ? `<button class="btn sm" data-play="${i}" aria-label="Play ${esc(fmtDate(x.when))}">▶</button>` : ''}</td><td>${esc(x.date)}</td><td>T${esc(x.term ?? '')} W${esc(x.week)}</td><td>${esc(x.year)}</td><td>${esc(x.passage)}</td><td>${esc(x.label)}</td><td>${x.diff ?? '–'}</td><td>${x.exp ?? '–'} ${vsTag(x.diff, x.exp)}</td>
         <td>${x.acc != null ? `${x.acc}% <span class="bandTag" style="--b:${BAND_COL[x.band] || '#888'}">${BAND_ICON[x.band] || ''} ${esc(x.band)}</span>` : '–'}</td><td>${x.wcpm ?? '–'}</td><td>${esc(x.sc)}</td><td>${esc(x.expr)}</td><td>${esc(x.note)}</td><td>${x.base ? `<button class="btn sm" data-sheet="${i}">Open</button>` : ''}</td></tr>`; }).join('')}
       </tbody></table></div></section>
     <div class="sumTwo">
       <section class="card sumCard"><h3>Marks across all readings</h3>${marksHtml()}</section>
       <section class="card sumCard"><h3>Word lists</h3>${wordListsHtml()}</section>
     </div>`;
-  const pts = (k) => R.filter(x => x[k] != null).map(x => ({ x: x.when, y: x[k], r: x }));
-  lineChart($('#chDiff'), pts('diff'), { min: 1, max: 100, pad: 6, colourBy: true, unit: '', name: 'Difficulty' });
-  lineChart($('#chAcc'), pts('acc'), { min: 0, max: 100, lo: 50, refs: [[95, 'Easy 95%'], [90, 'Instructional 90%']], unit: '%', name: 'Accuracy' });
-  lineChart($('#chWcpm'), pts('wcpm'), { min: 0, unit: '', name: 'WCPM' });
+  const mine = k => R.filter(x => x[k] != null).map(x => ({ x: x.when, y: x[k], r: x }));
+  const grp = k => cmp ? byTerm(readsOf(cmp), k).map(p => ({ x: p.x, y: p.y, tip: [`${cmp.name} average: ${p.y}`, `${p.tk} · ${p.n} reading${p.n === 1 ? '' : 's'}, ${p.students} student${p.students === 1 ? '' : 's'}`] })) : [];
+  const expPts = R.filter(x => x.exp != null).map(x => ({ x: x.when, y: x.exp, tip: [`Expected: ${x.exp}`, `${x.year === 'K' ? 'Kindergarten' : 'Year ' + x.year} Term ${x.term}`] }));
+  const series = k => [{ name: D.name.split(' ')[0], colour: SERIES[0], pts: mine(k), colourBy: k === 'diff' },
+    ...(cmp ? [{ name: `${cmp.name} average`, colour: SERIES[1], pts: grp(k), small: true }] : []),
+    ...(k === 'diff' && expPts.length ? [{ name: 'Expected', colour: EXPECT_COL, pts: expPts, dash: true }] : [])];
+  lineChart($('#chDiff'), series('diff'), { min: 1, max: 100, pad: 6, name: 'Difficulty', legend: $('#lgDiff'), bands: true });
+  lineChart($('#chAcc'), series('acc'), { min: 0, max: 100, lo: 50, refs: [[95, 'Easy 95%'], [90, 'Instructional 90%']], unit: '%', name: 'Accuracy', legend: $('#lgAcc') });
+  lineChart($('#chWcpm'), series('wcpm'), { min: 0, name: 'WCPM', legend: $('#lgWcpm') });
+  const notes = [];
   const without = R.filter(x => x.diff == null).length;
-  if (without) $('#chDiff').insertAdjacentHTML('afterend', `<p class="note">${without} reading${without === 1 ? ' has' : 's have'} no difficulty yet (set it in ＋ Passages › Difficulty ladder; earlier readings keep the value they were saved with).</p>`);
+  if (without) notes.push(`${without} reading${without === 1 ? ' has' : 's have'} no difficulty (the passage had none when it was read).`);
+  if (!expPts.length) notes.push(expHint());
+  if (notes.length) $('#chDiff').insertAdjacentHTML('afterend', notes.map(n => `<p class="note">${n}</p>`).join(''));
 }
+const expHint = () => !expectations.length ? 'No expected line yet: add ⚑ markers on the Difficulty ladder (＋ Passages).'
+  : 'No expected line: set the student’s school year (＋ Students), or add ⚑ markers covering their year on the Difficulty ladder.';
 function marksHtml() {
   const D = sumData, ks = TYPES.filter(t => D.marks[t]);
   if (!ks.length) return '<p class="note">No marks recorded yet.</p>';
@@ -128,47 +207,94 @@ function wordListsHtml() {
         .map(x => `<span class="wchip${x.known ? ' known' : ''}" title="${x.known ? 'Known since ' + esc(x.changed || '?') : 'Learning'}">${x.known ? '✓ ' : ''}${esc(x.w)}${x.known && x.changed ? ` <small>${esc(x.changed.slice(0, 5))}</small>` : ''}</span>`).join('')}</div></details></div>`; }).join('');
 }
 
-/* ---------- a small line chart: one measure, dates along the bottom ---------- */
-function lineChart(el, pts, o) {
-  if (!pts.length) { el.innerHTML = '<p class="note">Nothing to show yet.</p>'; return; }
-  const W = el.clientWidth || 640, H = o.colourBy ? 260 : 190, m = { l: 40, r: 16, t: 14, b: 30 };
-  const ys = pts.map(p => p.y); let y0 = Math.min(...ys), y1 = Math.max(...ys);
+/* ---------- Groups ---------- */
+function renderGroups() {
+  const G = grpSel.map(groupById).filter(Boolean);
+  if (!G.length) { $('#sumBody').innerHTML = '<p class="note">Choose a grouping above.</p>'; return; }
+  const students = [...new Map(G.flatMap(g => roster.filter(g.has).map(st => [st.name, st]))).values()];
+  const now = new Date();
+  const rows = students.map(st => { const R = (allData[st.name] || { reads: [] }).reads, z = R[R.length - 1], d = [...R].reverse().find(x => x.diff != null), f = R.find(x => x.diff != null);
+    return { st, R, z, d, expNow: d ? d.exp : null, ch: f && d && f !== d ? Math.round((d.diff - f.diff) * 10) / 10 : null }; });
+  const withD = rows.filter(r => r.d), below = rows.filter(r => r.d && r.expNow != null && r.d.diff <= r.expNow - 2).length;
+  const stale = rows.filter(r => !r.z || (now - r.z.when) / 864e5 > 70).length;
+  $('#sumBody').innerHTML = `
+    <div class="tiles">${tile('Students', students.length, `${rows.filter(r => r.R.length).length} with readings`)}${tile('Average latest difficulty', withD.length ? mean(withD.map(r => r.d.diff)).toFixed(1) : '–')}${tile('Below expected', below, 'at their latest reading')}${tile('Not read for 10 weeks', stale, 'or never')}</div>
+    <section class="card sumCard"><h3>Average difficulty by term</h3><div class="chart" id="gDiff"></div><div class="legend" id="lgG"></div>
+      <p class="note">Each point is a grouping’s average for one school term. Dashed lines show what’s expected for the same students, from the ⚑ markers on the Difficulty ladder.</p></section>
+    <div class="sumTwo">
+      <section class="card sumCard"><h3>Average accuracy % by term</h3><div class="chart sm" id="gAcc"></div><div class="legend" id="lgGa"></div></section>
+      <section class="card sumCard"><h3>Average WCPM by term</h3><div class="chart sm" id="gWcpm"></div><div class="legend" id="lgGw"></div></section>
+    </div>
+    <section class="card sumCard"><h3>Students</h3><p class="note">Tap a name for their own summary. Tap a heading to sort.</p>
+      <div class="tblWrap"><table class="yg grpTbl"><thead><tr>${['Student', 'Class', 'Year', 'Groups', 'Readings', 'Latest difficulty', 'Expected then', 'vs expected', 'Change', 'Accuracy', 'WCPM', 'Last read'].map((h, i) => `<th data-sort="${i}">${h}</th>`).join('')}</tr></thead><tbody>
+      ${rows.map(r => { const last = r.z ? r.z.when : null, days = last ? Math.floor((now - last) / 864e5) : null;
+        return `<tr><td><button class="linkbtn" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></td><td>${esc(r.st.cls)}</td><td>${esc(r.st.year)}</td><td>${esc((r.st.groups || []).join('; '))}</td><td data-v="${r.R.length}">${r.R.length}</td>
+        <td data-v="${r.d ? r.d.diff : -1}">${r.d ? `${r.d.diff}${r.d.label ? ` <span class="note">${esc(r.d.label)}</span>` : ''}` : '–'}</td><td data-v="${r.expNow ?? -1}">${r.expNow ?? '–'}</td>
+        <td data-v="${r.d && r.expNow != null ? r.d.diff - r.expNow : -999}">${vsTag(r.d && r.d.diff, r.expNow)}</td><td data-v="${r.ch ?? -999}">${r.ch == null ? '–' : (r.ch > 0 ? '+' : '') + r.ch}</td>
+        <td data-v="${r.z && r.z.acc != null ? r.z.acc : -1}">${r.z && r.z.acc != null ? `${r.z.acc}% <span class="bandTag" style="--b:${BAND_COL[r.z.band] || '#888'}">${BAND_ICON[r.z.band] || ''} ${esc(r.z.band)}</span>` : '–'}</td>
+        <td data-v="${r.z && r.z.wcpm != null ? r.z.wcpm : -1}">${r.z && r.z.wcpm != null ? r.z.wcpm : '–'}</td>
+        <td data-v="${days ?? 99999}"><span class="lastRead ${days == null ? 'never' : days < 1 ? 'today' : 'past'}">${last ? fmtDate(last) : 'never'}</span></td></tr>`; }).join('')}
+      </tbody></table></div></section>`;
+  const ser = (k, withExp) => G.flatMap((g, i) => { const rs = readsOf(g);
+    const pts = byTerm(rs, k).map(p => ({ x: p.x, y: p.y, tip: [`${g.name}: ${p.y}`, `${p.tk} · ${p.n} reading${p.n === 1 ? '' : 's'}, ${p.students} student${p.students === 1 ? '' : 's'}`] }));
+    const ex = withExp ? byTerm(rs, 'exp').map(p => ({ x: p.x, y: p.y, tip: [`${g.name} expected: ${p.y}`, p.tk] })) : [];
+    return [{ name: g.name, colour: SERIES[i], pts }, ...(ex.length ? [{ name: `${g.name} expected`, colour: SERIES[i], pts: ex, dash: true }] : [])]; });
+  lineChart($('#gDiff'), ser('diff', true), { min: 1, max: 100, pad: 6, name: 'Difficulty', legend: $('#lgG') });
+  lineChart($('#gAcc'), ser('acc'), { min: 0, max: 100, lo: 50, refs: [[95, 'Easy 95%'], [90, 'Instructional 90%']], unit: '%', name: 'Accuracy', legend: $('#lgGa') });
+  lineChart($('#gWcpm'), ser('wcpm'), { min: 0, name: 'WCPM', legend: $('#lgGw') });
+}
+$('#sumBody').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o) { wantStudent = o.dataset.open; sumMode = 'one'; $('#sumCmp').value = ''; openSummaries(); return; }
+  const th = e.target.closest('.grpTbl th[data-sort]'); if (!th) return;
+  const i = +th.dataset.sort, tb = th.closest('table').tBodies[0], up = th.dataset.dir !== 'up';
+  for (const x of th.parentElement.children) delete x.dataset.dir; th.dataset.dir = up ? 'up' : 'down';
+  const val = tr => { const c = tr.cells[i]; return c.dataset.v !== undefined ? +c.dataset.v : c.textContent.trim().toLowerCase(); };
+  [...tb.rows].sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * (up ? 1 : -1); }).forEach(r => tb.append(r));
+});
+
+/* ---------- a line chart: one measure, dates along the bottom, one or more series ---------- */
+function lineChart(el, series, o) {
+  series = series.filter(s => s.pts.length);
+  const all = series.flatMap(s => s.pts);
+  if (o.legend) o.legend.innerHTML = series.map(s => `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="${s.colour}" stroke-width="2.5" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/></svg>${esc(s.name)}</span>`).join('')
+    + (o.bands && all.some(p => p.r) ? Object.keys(BAND_COL).map(b => `<span><i class="dot" style="background:${BAND_COL[b]}"></i>${BAND_ICON[b]} ${b}</span>`).join('') : '');
+  if (!all.length) { el.innerHTML = '<p class="note">Nothing to show yet.</p>'; return; }
+  const W = el.clientWidth || 640, H = el.classList.contains('sm') ? 190 : 260, m = { l: 40, r: 16, t: 14, b: 30 };
+  const ys = all.map(p => p.y); let y0 = Math.min(...ys), y1 = Math.max(...ys);
   if (o.lo != null) y0 = Math.min(y0, o.lo);
   const pad = o.pad ?? Math.max(2, (y1 - y0) * 0.15);
   y0 = Math.max(o.min ?? -Infinity, Math.floor(y0 - pad)); y1 = Math.min(o.max ?? Infinity, Math.ceil(y1 + pad)); if (y1 === y0) y1 = y0 + 1;
-  const xs = pts.map(p => +p.x), x0 = Math.min(...xs), x1 = Math.max(...xs), span = x1 - x0 || 864e5;
-  const X = t => m.l + (pts.length === 1 ? (W - m.l - m.r) / 2 : (t - x0) / span * (W - m.l - m.r)), Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
-  const ticks = niceTicks(y0, y1, 4), dTicks = dateTicks(x0, x1, Math.max(2, Math.floor((W - 60) / 110)));
-  const line = pts.length > 1 ? `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + X(+p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : '';
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(o.name)} over time, ${pts.length} readings">
-    ${ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${m.l - 6}" y="${Y(t) + 4}" class="ax" text-anchor="end">${t}${o.unit}</text>`).join('')}
+  const xs = all.map(p => +p.x), x0 = Math.min(...xs), x1 = Math.max(...xs), span = x1 - x0 || 864e5;
+  const X = t => m.l + (x1 === x0 ? (W - m.l - m.r) / 2 : (t - x0) / span * (W - m.l - m.r)), Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const ticks = niceTicks(y0, y1, 4), nT = Math.max(2, Math.floor((W - 60) / 110)), dTicks = x1 === x0 ? [x0] : Array.from({ length: nT }, (_, i) => x0 + (x1 - x0) * i / (nT - 1));
+  const unit = o.unit || '';
+  const flat = series.flatMap((s, si) => s.pts.map(p => ({ ...p, si })));
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(o.name)} over time: ${series.map(s => esc(s.name)).join(', ')}">
+    ${ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${m.l - 6}" y="${Y(t) + 4}" class="ax" text-anchor="end">${t}${unit}</text>`).join('')}
     ${(o.refs || []).filter(r => r[0] >= y0 && r[0] <= y1).map((r, k) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(r[0])}" y2="${Y(r[0])}" class="ref"/><text x="${m.l + 6}" y="${Y(r[0]) + (k ? 13 : -4)}" class="ax refl">${r[1]}</text>`).join('')}
-    ${dTicks.map(t => `<text x="${X(t)}" y="${H - 8}" class="ax" text-anchor="middle">${new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</text>`).join('')}
-    ${line}
+    ${dTicks.map(t => `<text x="${X(t)}" y="${H - 8}" class="ax" text-anchor="middle">${new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', ...(x1 - x0 > 300 * 864e5 ? { year: '2-digit' } : {}) })}</text>`).join('')}
+    ${series.map(s => s.pts.length > 1 ? `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + X(+p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="${s.colour}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="6 5"' : ''}/>` : '').join('')}
     <line class="cross" y1="${m.t}" y2="${H - m.b}" x1="0" x2="0" visibility="hidden"/>
-    ${pts.map((p, i) => `<circle cx="${X(+p.x)}" cy="${Y(p.y)}" r="5.5" fill="${o.colourBy ? BAND_COL[p.r.band] || 'var(--series)' : 'var(--series)'}" stroke="var(--card)" stroke-width="2" class="pt" data-i="${i}" tabindex="0"/>`).join('')}
+    ${flat.map((p, i) => { const s = series[p.si], r = s.dash ? 3.5 : s.small ? 4.5 : 5.5;
+      return `<circle cx="${X(+p.x)}" cy="${Y(p.y)}" r="${r}" fill="${s.colourBy && p.r ? BAND_COL[p.r.band] || s.colour : s.dash ? 'var(--card)' : s.colour}" stroke="${s.dash ? s.colour : 'var(--card)'}" stroke-width="2" class="pt" data-i="${i}" tabindex="0"/>`; }).join('')}
   </svg><div class="tip" hidden></div>`;
   const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), cross = el.querySelector('.cross');
-  const show = i => { const p = pts[i], r = p.r, cx = X(+p.x), cy = Y(p.y);
+  const show = i => { const p = flat[i], s = series[p.si], cx = X(+p.x), cy = Y(p.y), r = p.r;
     cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
     tip.replaceChildren();
-    const strong = document.createElement('b'); strong.textContent = `${o.name}: ${p.y}${o.unit}`; tip.append(strong);
-    for (const t of [fmtDate(r.when) + ` · T${r.term} W${r.week}`, r.passage + (r.label ? ` (${[r.scheme, r.label].filter(Boolean).join(' ')})` : ''), r.acc != null ? `${BAND_ICON[r.band] || ''} ${r.acc}% ${r.band}${r.wcpm != null ? ` · ${r.wcpm} WCPM` : ''}` : ''].filter(Boolean)) {
-      const d = document.createElement('div'); d.textContent = t; tip.append(d); }
+    const lines = p.tip || [`${s.name}: ${p.y}${unit}`, ...(r ? [fmtDate(r.when) + ` · T${r.term ?? ''} W${r.week}`, r.passage + (r.label ? ` (${r.label})` : ''), r.acc != null ? `${BAND_ICON[r.band] || ''} ${r.acc}% ${r.band}${r.wcpm != null ? ` · ${r.wcpm} WCPM` : ''}` : ''] : [])];
+    lines.filter(Boolean).forEach((t, k) => { const d = document.createElement(k ? 'div' : 'b'); d.textContent = t; tip.append(d); });
     tip.hidden = false; const bw = el.clientWidth, tw = tip.offsetWidth; tip.style.left = Math.min(bw - tw - 4, Math.max(4, cx / W * bw - tw / 2)) + 'px'; tip.style.top = Math.max(0, cy - tip.offsetHeight - 14) + 'px'; };
   const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
-  svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W;
-    let best = 0; pts.forEach((p, i) => { if (Math.abs(X(+p.x) - x) < Math.abs(X(+pts[best].x) - x)) best = i; }); show(best); });
+  svg.addEventListener('pointermove', e => { const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
+    let best = 0, bd = Infinity; flat.forEach((p, i) => { const d = Math.hypot(X(+p.x) - x, (Y(p.y) - y) * 0.6); if (d < bd) { bd = d; best = i; } }); show(best); });
   svg.addEventListener('pointerleave', hide);
   for (const c of svg.querySelectorAll('.pt')) { c.addEventListener('focus', () => show(+c.dataset.i)); c.addEventListener('blur', hide); }
 }
 function niceTicks(a, b, n) {
   const step0 = (b - a) / n, mag = 10 ** Math.floor(Math.log10(step0)), step = [1, 2, 5, 10].map(k => k * mag).find(s => s >= step0) || mag * 10;
   const out = []; for (let t = Math.ceil(a / step) * step; t <= b + 1e-9; t += step) out.push(Math.round(t * 100) / 100); return out;
-}
-function dateTicks(a, b, n) {
-  if (a === b) return [a];
-  const out = []; for (let i = 0; i < n; i++) out.push(a + (b - a) * i / (n - 1)); return out;
 }
 
 /* ---------- recordings: play one, or play all in date order ---------- */
@@ -188,7 +314,7 @@ async function playAt(i) {
 }
 function stopPlay() { const a = $('#sumAudio'); if (a) a.pause(); playIdx = -1; for (const tr of document.querySelectorAll('.sumTbl tr.playing')) tr.classList.remove('playing'); }
 $('#sumBody').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || !sumData || sumMode !== 'one') return;
   if (b.dataset.play) { playAll = false; playAt(+b.dataset.play); }
   else if (b.id === 'plAll') { playAll = true; playAt(0); }
   else if (b.id === 'plNext') playAt(playIdx + 1);
