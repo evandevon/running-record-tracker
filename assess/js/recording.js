@@ -101,7 +101,7 @@ function finishReading() {
     audioUrl = audioBlob ? URL.createObjectURL(audioBlob) : null;
     $('#player').hidden = !audioUrl; if (audioUrl) $('#player').src = audioUrl;
     $('#dlAudio').disabled = !audioBlob;
-    res = { id: 'R' + Date.now().toString(36).toUpperCase(), student: $('#student').value, className: className(), passage: P, when: new Date(), term: $('#termSel').value, week: $('#weekSel').value };
+    res = { id: 'R' + Date.now().toString(36).toUpperCase(), student: $('#student').value, className: className(), schoolYear: (roster.find(x => x.name === $('#student').value) || {}).year || '', passage: P, when: new Date(), term: $('#termSel').value, week: $('#weekSel').value };
     session.push(res); syncRes(); renderSession();
     $('#savedMsg').className = root ? 'saved' : 'saved err'; $('#savedMsg').textContent = root ? 'Saving…' : 'Not saved: no folder is connected. Use Listen and downloads below, or connect a folder at the top.';
     $('#student').disabled = $('#passageSel').disabled = $('#termSel').disabled = $('#weekSel').disabled = false;

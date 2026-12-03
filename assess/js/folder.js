@@ -66,7 +66,7 @@ async function setUp(h) {
   await writeFile(h, 'READ ME.txt', [
     'Reading checks', '==============', '',
     'Made by the Reading check page (Running Record Tracker). Everything stays in this folder.', '',
-    'Students.csv   the student list (First name, Surname, Class, Groups, Active Y/N; separate several groups with ;, e.g. Year 2; Reading group A). Edit it in Excel or Google Sheets.', '',
+    'Students.csv   the student list (First name, Surname, Class, School year K-6, Groups, Active Y/N; separate several groups with ;). Edit it in Excel or Google Sheets.', '',
     'Passages/<title>.txt     one reading passage per file. Optional first line "Level: Year 2-3", then a blank line, then the text.',
     'Word lists/<name>.txt    one word list per file (e.g. sight words). Optional first line "Colour: #1d4ed8", then the words.',
     '                         Edit these in Notepad or TextEdit, or with "+ Passages" on the page.', '',
@@ -99,27 +99,35 @@ restoreFolder();
 window.__useFolder = h => useFolder(h, true);   // for testing
 
 /* ---------- the student list: Students.csv in the folder ---------- */
-// Groups: any number per student, separated by ; (e.g. "Year 2; Reading group A; EAL/D"). Used for the summaries.
-const STU_FILE = 'Students.csv', STU_HEAD = ['First name', 'Surname', 'Class', 'Groups', 'Active (Y/N)'];
+// School year: K, 1, 2 … 6 — the year the student is in now (change it any time: repeating, skipping, a new year).
+//   Each reading saves the school year at the time, so later changes never alter past readings or their baselines.
+// Groups: any number per student, separated by ; (e.g. "Reading group A; EAL/D"). Used for the summaries.
+const STU_FILE = 'Students.csv', STU_HEAD = ['First name', 'Surname', 'Class', 'School year', 'Groups', 'Active (Y/N)'];
+// "Year 2", "yr2", "2" → "2"; "Kindergarten", "Kindy", "K" → "K"; anything else is kept as typed
+const normYear = v => { const t = String(v || '').trim(); if (!t) return ''; if (/^(k|kindy|kinder|kindergarten)$/i.test(t)) return 'K';
+  const m = /^(?:year|yr|y)?\s*(\d{1,2})$/i.exec(t); return m ? String(+m[1]) : t; };
+const yearIndex = v => { const t = normYear(v); return t === 'K' ? 0 : /^\d+$/.test(t) ? +t : null; };
+const YEAR_OPTS = ['', 'K', '1', '2', '3', '4', '5', '6'];
 const stuCols = head => { const h = head.map(x => x.trim().toLowerCase()), col = k => h.findIndex(x => x.startsWith(k));
-  return { f: col('first'), l: col('surname') >= 0 ? col('surname') : col('last'), c: col('class'), y: h.indexOf('year group'), g: col('group'), a: col('active') }; };
+  return { f: col('first'), l: col('surname') >= 0 ? col('surname') : col('last'), c: col('class'), y: h.indexOf('year group'), s: h.indexOf('school year'), g: col('group'), a: col('active') }; };
 const splitGroups = v => String(v || '').split(/[;|]/).map(x => x.trim()).filter(Boolean);
 async function readRoster() {
   const rows = parseCsv(await readText(root, STU_FILE) || '');
   if (!rows.length) return [];
-  const { f, l, c, g, a } = stuCols(rows[0]);
+  const { f, l, c, s, g, a } = stuCols(rows[0]);
   return rows.slice(1).map(x => ({ first: (x[f] || '').trim(), last: (x[l] || '').trim(), cls: (x[c] || '').trim(),
-      groups: g < 0 ? [] : splitGroups(x[g]), active: a < 0 || !/^n/i.test((x[a] || '').trim()) }))
+      year: s < 0 ? '' : normYear(x[s]), groups: g < 0 ? [] : splitGroups(x[g]), active: a < 0 || !/^n/i.test((x[a] || '').trim()) }))
     .filter(x => x.first || x.last).map(x => ({ ...x, name: safeName(`${x.first} ${x.last}`) }));
 }
 // older Students.csv files get a Groups column (blank) before Active; every other column is kept.
 // A "Year group" column added by an earlier trial version (guessed from the class) is taken out.
 async function upgradeRoster() {
   let rows = parseCsv(await readText(root, STU_FILE) || ''); if (!rows.length) return;
-  let k = stuCols(rows[0]); if (k.g >= 0 && k.y < 0) return;
+  let k = stuCols(rows[0]); if (k.g >= 0 && k.s >= 0 && k.y < 0) return;
   if (k.y >= 0) { const y = k.y; rows = rows.map(r => r.filter((_, i) => i !== y)); k = stuCols(rows[0]); }
-  if (k.g < 0) { const at = k.a >= 0 ? k.a : rows[0].length;
-    rows = rows.map((r, i) => { const x = [...r]; while (x.length < at) x.push(''); x.splice(at, 0, i === 0 ? 'Groups' : ''); return x; }); }
+  const insert = (name, at) => { rows = rows.map((r, i) => { const x = [...r]; while (x.length < at) x.push(''); x.splice(at, 0, i === 0 ? name : ''); return x; }); k = stuCols(rows[0]); };
+  if (k.g < 0) insert('Groups', k.a >= 0 ? k.a : rows[0].length);
+  if (k.s < 0) insert('School year', k.g);
   await writeFile(root, STU_FILE, csvFile(rows));
 }
 async function loadStudents(quiet) {
@@ -169,16 +177,17 @@ const allGroups = () => [...new Set(roster.flatMap(x => x.groups || []))].sort((
 function renderYG() {
   $('#dsEditWrap').hidden = !root || rosterSample || !roster.length; $('#dsEditMsg').textContent = '';
   const list = [...roster].sort((a, b) => (a.cls || '').localeCompare(b.cls || '', 'en', { numeric: true }) || a.name.localeCompare(b.name));
-  $('#dsEdit').innerHTML = `<table class="yg"><thead><tr><th>Student</th><th>Class</th><th>Groups</th></tr></thead><tbody>${list.map(x =>
-    `<tr data-n="${esc(x.name)}"><td>${esc(x.name)}</td><td>${esc(x.cls)}</td>`
+  const yrSel = (v, nm) => `<select class="ygS" aria-label="School year for ${esc(nm)}">${[...new Set([...YEAR_OPTS, v])].map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${o === '' ? '–' : o === 'K' ? 'K' : 'Year ' + esc(o)}</option>`).join('')}</select>`;
+  $('#dsEdit').innerHTML = `<table class="yg"><thead><tr><th>Student</th><th>Class</th><th>School year</th><th>Groups</th></tr></thead><tbody>${list.map(x =>
+    `<tr data-n="${esc(x.name)}"><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td>${yrSel(x.year || '', x.name)}</td>`
     + `<td><input class="ygG" list="groupList" value="${esc((x.groups || []).join('; '))}" aria-label="Groups for ${esc(x.name)}"></td></tr>`).join('')}</tbody></table>`;
 }
 $('#btnSaveYG').onclick = async () => {
   try {
     await upgradeRoster();
     const rows = parseCsv(await readText(root, STU_FILE) || ''), k = stuCols(rows[0]), set = {};
-    for (const tr of document.querySelectorAll('#dsEdit tr[data-n]')) set[tr.dataset.n.toLowerCase()] = splitGroups(tr.querySelector('.ygG').value).join('; ');
-    for (const r of rows.slice(1)) { const v = set[safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`).toLowerCase()]; if (v !== undefined) { while (r.length < rows[0].length) r.push(''); r[k.g] = v; } }
+    for (const tr of document.querySelectorAll('#dsEdit tr[data-n]')) set[tr.dataset.n.toLowerCase()] = [tr.querySelector('.ygS').value, splitGroups(tr.querySelector('.ygG').value).join('; ')];
+    for (const r of rows.slice(1)) { const v = set[safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`).toLowerCase()]; if (v !== undefined) { while (r.length < rows[0].length) r.push(''); r[k.s] = v[0]; r[k.g] = v[1]; } }
     await writeFile(root, STU_FILE, csvFile(rows)); await loadStudents(true);
     $('#groupList').innerHTML = allGroups().map(g => `<option value="${esc(g)}">`).join('');
     $('#dsEditMsg').textContent = '✓ Saved to Students.csv';
@@ -193,7 +202,7 @@ $('#newNames').addEventListener('input', () => {
   $('#namesPreview').textContent = n.length ? `${n.length} student${n.length === 1 ? '' : 's'}: ${n.slice(0, 6).map(x => `${x.first} ${x.last}`.trim()).join(', ')}${n.length > 6 ? '…' : ''}` : '';
   $('#btnAddStudents').disabled = !n.length;
 });
-async function addStudents(list, cls, grp = []) {
+async function addStudents(list, cls, grp = [], yr = '') {
   try { await upgradeRoster(); } catch { }
   const rows = parseCsv(await readText(root, STU_FILE) || ''); const out = rows.length ? rows : [STU_HEAD];
   const k = stuCols(out[0]), w = out[0].length;
@@ -201,7 +210,7 @@ async function addStudents(list, cls, grp = []) {
   for (const x of list) {
     const nm = safeName(`${x.first} ${x.last}`); if (have.has(nm.toLowerCase())) continue; have.add(nm.toLowerCase());
     const row = Array(w).fill(''), c = x.cls || cls;
-    row[k.f] = x.first; row[k.l] = x.last; if (k.c >= 0) row[k.c] = c;
+    row[k.f] = x.first; row[k.l] = x.last; if (k.c >= 0) row[k.c] = c; if (k.s >= 0) row[k.s] = normYear(x.year || yr);
     if (k.g >= 0) row[k.g] = (x.groups || grp || []).join('; '); if (k.a >= 0) row[k.a] = 'Y';
     out.push(row); added++;
   }
@@ -213,7 +222,7 @@ $('#btnAddStudents').onclick = async () => {
   const cls = $('#newClass').value.trim();
   if (!cls) { $('#newClass').focus(); $('#namesPreview').textContent = 'Type the class first.'; return; }
   try {
-    const n = await addStudents(parseNames($('#newNames').value), cls, splitGroups($('#newGroups').value));
+    const n = await addStudents(parseNames($('#newNames').value), cls, splitGroups($('#newGroups').value), $('#newYear').value);
     $('#newNames').value = ''; $('#btnAddStudents').disabled = true; $('#namesPreview').textContent = `✓ Added ${n} student${n === 1 ? '' : 's'} to ${cls}, each with their own folder.`;
   } catch (e) { $('#namesPreview').textContent = 'Couldn’t add them. Is Students.csv open in Excel? Close it and try again.'; }
 };
