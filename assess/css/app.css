@@ -307,3 +307,32 @@ dialog.wide{max-width:min(860px,96vw)}
 #student .when-today,#nextSel .when-today{color:light-dark(#15803d,#4ade80);opacity:1}
 #student .when-past,#nextSel .when-past{color:light-dark(#c2410c,#fb923c);opacity:1}
 #student .when-never,#nextSel .when-never{color:light-dark(#b91c1c,#f87171);opacity:1}
+/* schemes */
+.schSpread{align-items:center;gap:8px}.schSpread input{width:5em;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.schTable{max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.schRow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-top:1px solid var(--line);touch-action:none;background:var(--card)}
+.schRow:first-child{border-top:0}
+.schRow .grip{cursor:grab;color:var(--muted);font-size:18px}
+.schRow .lab{flex:1;font-weight:600}
+.schRow input{width:4.5em;font:inherit;padding:5px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)}
+.schRow.dragging{background:var(--accent-bg);outline:2px solid var(--accent)}
+.btn.sm{min-height:32px;min-width:34px;padding:2px 8px;font-size:14px}
+/* difficulty ladder */
+.ladder{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 0}
+.lend{font-size:12.5px;color:var(--muted);padding:4px 10px;font-weight:700}
+.rung{display:flex;gap:8px;align-items:center;min-height:30px;padding:2px 8px;border-top:1px dashed light-dark(#e3e6ee,#2a3140)}
+.rung .rn{width:2.4em;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;flex:none}
+.rung.has .rn{color:var(--ink);font-weight:700}
+.rung .rc,.tray .rc{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.rung.over,.tray.over{background:var(--accent-bg);outline:2px dashed var(--accent);outline-offset:-2px}
+.tray{border:1.5px dashed var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+.lcard{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);cursor:grab;touch-action:none;font-size:14px;user-select:none}
+.lcard .note{font-size:12.5px}
+.lcard.dragging{opacity:.35}
+.lcard.ghost{position:fixed;z-index:10000;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:.95}
+.lcard:focus-visible{outline:3px solid #8cb4ff}
+.cmp{margin-top:10px}.cmp summary{cursor:pointer;font-weight:700;padding:6px 0}
+.cmpWrap{max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.flag{font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.flag.easy{background:light-dark(#e7f6ec,#163322);color:var(--sc)}.flag.hard{background:light-dark(#fde8e8,#3a1d1d);color:var(--omit)}
+#dlgLibrary .tabs{flex-wrap:wrap}

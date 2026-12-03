@@ -180,16 +180,16 @@
 </dialog>
 <dialog id="dlgLibrary" aria-labelledby="dlT">
   <h2 id="dlT">Passages and word lists</h2>
-  <div class="tabs" role="tablist"><button class="btn" role="tab" data-tab="p">Passages</button><button class="btn" role="tab" data-tab="l">Word lists</button></div>
+  <div class="tabs" role="tablist"><button class="btn" role="tab" data-tab="p">Passages</button><button class="btn" role="tab" data-tab="d">Difficulty ladder</button><button class="btn" role="tab" data-tab="s">Schemes</button><button class="btn" role="tab" data-tab="l">Word lists</button></div>
   <p class="note" id="dlInfo"></p>
   <div id="dlList"></div>
   <div id="dlForm" hidden>
     <label class="fl"><span id="dlNameLbl">Title</span><input id="dlName" autocomplete="off"></label>
     <div class="row3" id="dlLevelL">
-      <label class="fl">Difficulty <span class="note">1–100, shared scale</span><input id="dlLevel" type="number" min="1" max="100" inputmode="numeric" placeholder="e.g. 32"></label>
+      <label class="fl">Difficulty <span class="note" id="dlLevelHint">1–100, shared scale</span><input id="dlLevel" type="number" min="1" max="100" inputmode="numeric" placeholder="e.g. 32"></label>
       <label class="fl">Scheme <span class="note">optional</span><input id="dlScheme" list="schemeList" placeholder="e.g. Pip and Tim" autocomplete="off"></label>
-      <label class="fl">Label <span class="note">optional</span><input id="dlLabel" placeholder="e.g. Stage 4-2-3" autocomplete="off"></label>
-    </div><datalist id="schemeList"></datalist>
+      <label class="fl">Label <span class="note">optional</span><input id="dlLabel" list="labelList" placeholder="e.g. Stage 4-2-3" autocomplete="off"></label>
+    </div><datalist id="schemeList"></datalist><datalist id="labelList"></datalist>
     <label class="fl" id="dlColourL">Colour<input type="color" id="dlColour" class="colour"></label>
     <label class="fl"><span><span id="dlTextLbl">Passage</span> <span class="note" id="dlTextNote"></span></span><textarea id="dlText" rows="9"></textarea></label>
     <div class="note" id="dlPreview"></div>
@@ -235,6 +235,7 @@
 <script src="js/mp3.js"></script>
 <script src="js/keys.js"></script>
 <script src="js/library.js"></script>
+<script src="js/levels.js"></script>
 <script src="js/stulists.js"></script>
 <script src="js/session.js"></script>
 </body>
