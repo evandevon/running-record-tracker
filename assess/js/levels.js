@@ -146,10 +146,10 @@ async function loadReadingStats() {        // per passage: readings, mean accura
   } catch (e) { console.warn(e); }
 }
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-function renderLadder() {
+function renderLadder(focusN) {
   const editable = !!root && !passSample, placed = PASSAGES.filter(p => p.num), loose = PASSAGES.filter(p => !p.num);
   $('#dlInfo').innerHTML = !editable ? 'Connect a folder and add your own passages to arrange them.'
-    : `${placed.length} of ${PASSAGES.length} passages placed. Drag a card to another number (or use ▲▼). Passages can share a number.`;
+    : `${placed.length} of ${PASSAGES.length} passages placed. <b>Tap a card, then tap a number</b> to move it, or drag it (▲▼ for one step). Passages can share a number.`;
   const card = p => `<div class="lcard" data-pi="${PASSAGES.indexOf(p)}" ${editable ? 'tabindex="0"' : ''}><b>${esc(p.title)}</b>${p.scheme || p.label ? `<span class="note">${esc([p.scheme, p.label].filter(Boolean).join(' '))}</span>` : ''}`
     + (editable && p.num ? `<button class="btn sm" data-lmv="${PASSAGES.indexOf(p)}" data-d="1" aria-label="Harder">▲</button><button class="btn sm" data-lmv="${PASSAGES.indexOf(p)}" data-d="-1" aria-label="Easier">▼</button>` : '') + '</div>';
   const by = {}; for (const p of placed) (by[p.num] = by[p.num] || []).push(p);
@@ -157,7 +157,9 @@ function renderLadder() {
   $('#dlList').innerHTML = (loose.length ? `<div class="tray" data-n="0"><span class="note">Not placed yet: drag onto a number</span><div class="rc">${loose.map(card).join('')}</div></div>` : '')
     + `<div class="ladder" id="ladder"><div class="lend">Harder ↑</div>${rungs}<div class="lend">Easier ↓</div></div>` + compareTable();
   $('#dlHelp').innerHTML = 'Each number is a step on one shared difficulty scale. Put passages that are about as hard as each other on the same number, even from different schemes. Saved in each passage’s file.';
-  const first = $('#ladder .rung.has'); if (first) first.scrollIntoView({ block: 'center' });
+  ladderPick = null;
+  const nums = placed.map(p => p.num).sort((a, b) => a - b);
+  centreRung(focusN || (nums.length ? nums[Math.floor(nums.length / 2)] : 50));
 }
 function compareTable() {
   const list = [...PASSAGES].sort((a, b) => (a.num ?? 999) - (b.num ?? 999) || a.title.localeCompare(b.title));
@@ -175,59 +177,77 @@ function compareTable() {
     return `<tr><td>${p.num ?? '–'}</td><td>${esc(p.title)}</td><td>${esc([p.scheme, p.label].filter(Boolean).join(' ') || '–')}</td><td>${p.text.split(' ').length}</td><td>${s.n}</td><td>${a == null ? '–' : a.toFixed(0) + '%'}</td><td>${w == null ? '–' : w.toFixed(0)}</td><td>${flag(p)}</td></tr>`;
   }).join('')}</tbody></table></div><p class="note">“Seems easier/harder” appears once a passage has 3+ readings and its average accuracy is well above or below passages near its number. Worth a look; you decide.</p></details>`;
 }
+// put a passage on a rung, then show it there (the ladder centres on that rung and the card flashes)
 async function moveTo(p, n) {
-  n = Math.max(1, Math.min(100, n)); if (p.num === n) return;
+  n = Math.max(1, Math.min(100, n)); if (p.num === n) { centreRung(n); return; }
   try { await setDifficulty(p, n); $('#dlMsg').textContent = `✓ ${p.title}: difficulty ${n}`; }
-  catch (e) { console.warn(e); $('#dlMsg').textContent = 'Couldn’t save. Is the passage file open in another program?'; }
-  const top = $('#ladder') ? $('#ladder').scrollTop : 0;
-  setPassages([...PASSAGES]); renderLadder(); if ($('#ladder')) $('#ladder').scrollTop = top;
+  catch (e) { console.warn(e); $('#dlMsg').textContent = 'Couldn’t save. Is the passage file open in another program?'; return; }
+  setPassages([...PASSAGES]); renderLadder(n);
+  const c = document.querySelector(`.lcard[data-pi="${PASSAGES.indexOf(p)}"]`); if (c) { c.classList.add('moved'); setTimeout(() => c.classList.remove('moved'), 1600); }
+}
+// scroll the ladder (only the ladder, never the window) so rung n is in the middle
+function centreRung(n) {
+  const lad = $('#ladder'), r = lad && lad.querySelector(`.rung[data-n="${n}"]`); if (!r) return;
+  lad.scrollTop = r.offsetTop - lad.clientHeight / 2 + r.offsetHeight / 2;
 }
 async function ladderClick(b) {
   if (!b.dataset.lmv) return false;
   const p = PASSAGES[+b.dataset.lmv]; await moveTo(p, p.num + +b.dataset.d); return true;
 }
-// drag a card with pen, finger or mouse; the ladder scrolls when you drag near its top or bottom
+// Tap a card to pick it up, then tap a number to put it there. Or drag it (the drag starts once the pen moves).
+let ladderPick = null;
+function pick(i) {
+  ladderPick = i; for (const c of document.querySelectorAll('.lcard')) c.classList.toggle('picked', +c.dataset.pi === i);
+  $('#ladder').classList.toggle('picking', i !== null);
+  $('#dlMsg').textContent = i === null ? '' : `Now tap the number to put “${PASSAGES[i].title}” on (tap the card again to cancel).`;
+}
 $('#dlgLibrary').addEventListener('pointerdown', e => {
   const c = e.target.closest('.lcard'); if (!c || e.target.closest('button') || libTab !== 'd' || !root || passSample) return;
   e.preventDefault();
-  const r = c.getBoundingClientRect(), ghost = c.cloneNode(true);
-  ghost.classList.add('ghost'); ghost.style.width = r.width + 'px';
-  ladderDrag = { p: PASSAGES[+c.dataset.pi], c, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId, over: null };
-  c.classList.add('dragging'); moveGhost(e);
-  // the ghost sits outside the dialog: show it in the dialog's top layer
-  $('#dlgLibrary').append(ghost);
+  ladderDrag = { p: PASSAGES[+c.dataset.pi], pi: +c.dataset.pi, c, x0: e.clientX, y0: e.clientY, id: e.pointerId, started: false, over: null };
 });
+function startDrag(e) {
+  const d = ladderDrag, r = d.c.getBoundingClientRect(), ghost = d.c.cloneNode(true);
+  ghost.classList.add('ghost'); ghost.classList.remove('picked'); ghost.style.width = r.width + 'px';
+  $('#dlgLibrary').append(ghost);       // inside the dialog, so it shows above it
+  Object.assign(d, { ghost, dx: d.x0 - r.left, dy: d.y0 - r.top, started: true }); d.c.classList.add('dragging'); pick(null);
+}
 function moveGhost(e) {
-  const d = ladderDrag; if (!d) return;
+  const d = ladderDrag; if (!d || !d.started) return;
   d.ghost.style.left = (e.clientX - d.dx) + 'px'; d.ghost.style.top = (e.clientY - d.dy) + 'px';
-  d.ghost.hidden = true; const el = document.elementFromPoint(e.clientX, e.clientY); d.ghost.hidden = false;
-  const rung = el && el.closest('.rung,.tray');
-  if (d.over && d.over !== rung) d.over.classList.remove('over');
-  d.over = rung; if (rung) rung.classList.add('over');
-  // scroll the ladder while the pointer rests near its top or bottom (after a short pause, so passing through doesn't scroll)
-  const lad = $('#ladder'); if (!lad) return; const lr = lad.getBoundingClientRect();
-  const dir = e.clientX >= lr.left && e.clientX <= lr.right ? (e.clientY < lr.top + 36 && e.clientY > lr.top - 20 ? -1 : e.clientY > lr.bottom - 36 && e.clientY < lr.bottom + 20 ? 1 : 0) : 0;
-  if (dir !== d.dir) { d.dir = dir; d.since = performance.now(); }
-  d.last = e;
-  if (dir && !d.raf) { const tick = () => { if (!ladderDrag || !ladderDrag.dir) { if (ladderDrag) ladderDrag.raf = 0; return; }
-      if (performance.now() - ladderDrag.since > 350) { lad.scrollTop += ladderDrag.dir * 8; moveGhostOver(ladderDrag.last); }
-      ladderDrag.raf = requestAnimationFrame(tick); }; d.raf = requestAnimationFrame(tick); }
+  d.last = e; moveGhostOver(e);
+  // near the ladder's top or bottom edge it scrolls, faster the closer you go
+  const lad = $('#ladder'); if (!lad) return; const lr = lad.getBoundingClientRect(), zone = 60;
+  const inX = e.clientX >= lr.left - 40 && e.clientX <= lr.right + 40;
+  d.speed = !inX ? 0 : e.clientY < lr.top + zone ? -Math.min(24, 4 + (lr.top + zone - e.clientY) / 2.5) : e.clientY > lr.bottom - zone ? Math.min(24, 4 + (e.clientY - lr.bottom + zone) / 2.5) : 0;
+  if (d.speed && !d.raf) { const tick = () => { const g = ladderDrag; if (!g || !g.speed) { if (g) g.raf = 0; return; }
+      lad.scrollTop += g.speed; moveGhostOver(g.last); g.raf = requestAnimationFrame(tick); }; d.raf = requestAnimationFrame(tick); }
 }
-// which rung is under the pointer (also used while auto-scrolling)
 function moveGhostOver(e) {
-  const d = ladderDrag; if (!d) return;
-  d.ghost.hidden = true; const el = document.elementFromPoint(e.clientX, e.clientY); d.ghost.hidden = false;
-  const rung = el && el.closest('.rung,.tray');
+  const d = ladderDrag; if (!d || !e) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), rung = el && el.closest('.rung,.tray');
   if (d.over && d.over !== rung) d.over.classList.remove('over');
   d.over = rung; if (rung) rung.classList.add('over');
 }
-addEventListener('pointermove', e => { if (ladderDrag && e.pointerId === ladderDrag.id) { e.preventDefault(); moveGhost(e); } }, { passive: false });
+addEventListener('pointermove', e => {
+  const d = ladderDrag; if (!d || e.pointerId !== d.id) return; e.preventDefault();
+  if (!d.started && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) startDrag(e);
+  moveGhost(e);
+}, { passive: false });
 addEventListener('pointerup', async e => {
   const d = ladderDrag; if (!d || e.pointerId !== d.id) return;
-  ladderDrag = null; d.ghost.remove(); d.c.classList.remove('dragging'); if (d.over) d.over.classList.remove('over');
+  ladderDrag = null;
+  if (!d.started) { pick(ladderPick === d.pi ? null : d.pi); return; }      // a tap: pick it up (or put it back)
+  d.ghost.remove(); d.c.classList.remove('dragging'); if (d.over) d.over.classList.remove('over');
   const n = d.over && +d.over.dataset.n; if (n) await moveTo(d.p, n);
 });
-addEventListener('pointercancel', () => { const d = ladderDrag; if (!d) return; ladderDrag = null; d.ghost.remove(); d.c.classList.remove('dragging'); if (d.over) d.over.classList.remove('over'); });
+addEventListener('pointercancel', () => { const d = ladderDrag; if (!d) return; ladderDrag = null; if (d.ghost) d.ghost.remove(); d.c.classList.remove('dragging'); if (d.over) d.over.classList.remove('over'); });
+// with a card picked up, tapping a rung puts it there
+$('#dlgLibrary').addEventListener('click', async e => {
+  if (libTab !== 'd' || ladderPick === null || e.target.closest('.lcard,button')) return;
+  const r = e.target.closest('.rung'); if (!r) return;
+  const p = PASSAGES[ladderPick]; pick(null); await moveTo(p, +r.dataset.n);
+});
 // keyboard: a focused card moves with the arrow keys
 $('#dlgLibrary').addEventListener('keydown', async e => {
   const c = e.target.closest && e.target.closest('.lcard'); if (!c || libTab !== 'd' || !root || passSample) return;

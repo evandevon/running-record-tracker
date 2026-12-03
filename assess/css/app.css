@@ -191,8 +191,10 @@ dialog h2{margin:0 0 6px}
   :root{color-scheme:light}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff}
-  body>*:not(#sheetPrint){display:none!important}
-  #sheetPrint{display:block}
+  body:not(.printSum)>*:not(#sheetPrint){display:none!important}
+  body:not(.printSum) #sheetPrint{display:block}
+  body.printSum>*:not(#sumView){display:none!important}
+  body.printSum #sumView{display:block!important}
   @page{size:A4;margin:12mm}
 }
 .sheet{font:13px/1.4 system-ui,sans-serif;color:#1b2130}
@@ -336,3 +338,54 @@ dialog.wide{max-width:min(860px,96vw)}
 .flag{font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap}
 .flag.easy{background:light-dark(#e7f6ec,#163322);color:var(--sc)}.flag.hard{background:light-dark(#fde8e8,#3a1d1d);color:var(--omit)}
 #dlgLibrary .tabs{flex-wrap:wrap}
+.rung{min-height:22px}.rung.has{min-height:40px}
+.lcard.picked{outline:3px solid var(--accent);background:var(--accent-bg)}
+.ladder.picking .rung{cursor:pointer}.ladder.picking .rung:hover{background:var(--accent-bg)}
+.lcard.moved{animation:moved 1.5s ease}
+@keyframes moved{0%,40%{background:light-dark(#dcfce7,#14532d);box-shadow:0 0 0 4px light-dark(#86efac,#22c55e)}}
+.ladder{position:relative}
+/* view switch: Record | Summaries */
+.views{display:flex;gap:6px;padding:10px 0 2px}
+.views .btn[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+/* summaries */
+:root{--series:light-dark(#257de0,#338ced)}
+.sumView{padding:6px 10px 40px max(2vw,12px);max-width:1200px}
+.sumBar{display:flex;align-items:flex-end;gap:10px;margin:6px 0 12px}
+.sumBar label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.sumBar select{font:inherit;font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:46px;min-width:240px}
+.sumHead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}.sumHead h2{margin:0}
+.sumView .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tile small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.sumCard{margin:12px 0;padding:12px 14px}.sumCard h3{margin:0 0 8px;font-size:17px}
+.sumTwo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sumTwo .sumCard{margin:0}
+@media (max-width:900px){.sumTwo{grid-template-columns:1fr}.sumView .tiles{grid-template-columns:1fr 1fr}}
+.chart{position:relative}
+.chart svg{display:block;overflow:visible;touch-action:pan-y}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .ref{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4}
+.chart .ax{font:12px system-ui,sans-serif;fill:var(--muted)}
+.chart .cross{stroke:var(--muted);stroke-width:1}
+.chart .pt{cursor:pointer}.chart .pt:focus{outline:none;stroke:var(--ink);stroke-width:3}
+.chart .tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.15);max-width:280px;z-index:2}
+.chart .tip b{display:block;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13.5px;margin-top:6px}
+.legend .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.player{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+#sumAudio{width:100%;margin:4px 0 8px}
+.tblWrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.sumTbl td{white-space:nowrap}.sumTbl td:nth-child(11){white-space:normal;min-width:140px}
+.sumTbl tr.playing td{background:var(--accent-bg)}
+.bandTag{font-size:12px;font-weight:700;padding:1px 6px;border-radius:999px;border:1.5px solid var(--b);margin-left:4px}
+.hbar{display:grid;grid-template-columns:120px 1fr 36px;align-items:center;gap:8px;margin:5px 0;font-size:14px}
+.hbar .ht{height:12px;background:var(--soft);border-radius:4px;overflow:hidden}.hbar .ht i{display:block;height:100%;border-radius:0 4px 4px 0}
+.hbar b{text-align:right;font-variant-numeric:tabular-nums}
+.wlSum{margin:8px 0 12px}.wlSum details summary{cursor:pointer;font-size:13.5px;color:var(--muted);margin:4px 0}
+.prog{height:10px;background:var(--soft);border-radius:999px;overflow:hidden}.prog i{display:block;height:100%;background:var(--sc);border-radius:999px}
+.wlSum .wchip{cursor:default;font-size:13.5px;padding:5px 9px;min-height:0}.wlSum .wchip small{font-weight:400;opacity:.75}
+@media print{
+  .views,.sumBar,.player,#sumAudio,.sumTbl td:first-child,.sumTbl th:first-child,.sumTbl td:last-child,.sumTbl th:last-child{display:none!important}
+  .sumView{padding:0;max-width:none}.tblWrap{max-height:none;overflow:visible}.sumCard{break-inside:avoid}
+  .wlSum details{display:block}.wlSum details>*{display:block}
+}
+.grid[hidden],.sumView[hidden]{display:none!important}
+.chart .refl{paint-order:stroke;stroke:var(--card);stroke-width:3px}
