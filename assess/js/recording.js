@@ -132,6 +132,8 @@ function lastLabel(name, done) {
   const now = new Date(), days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : d.toLocaleDateString('en-AU', d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 }
+// green = today, orange = before today, red = never
+const whenSpan = t => `<span class="when when-${t === 'today' ? 'today' : t === 'never' ? 'never' : 'past'}">(${esc(t)})</span>`;
 // the student pickers use Chrome/Edge's customisable select, so the date can be styled apart from the name
 const RICH_SELECT = '<button><selectedcontent></selectedcontent></button>';
 let roster = CLASSES.flatMap(c => c.students.map(n => ({ name: n, cls: c.name }))), rosterSample = true;
@@ -139,7 +141,7 @@ function renderStudents() {
   const sel = $('#student'), keep = sel.value, by = {}, done = doneNames();
   for (const st of roster) (by[st.cls || 'No class'] = by[st.cls || 'No class'] || []).push(st);
   sel.innerHTML = roster.length
-    ? RICH_SELECT + '<option value="">Choose a student…</option>' + Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}${rosterSample ? ' (sample)' : ''}">${by[c].map(st => `<option value="${esc(st.name)}" data-class="${esc(st.cls)}">${done.has(st.name) ? '✓ ' : ''}${esc(st.name)} <span class="when">(${esc(lastLabel(st.name, done.has(st.name)))})</span></option>`).join('')}</optgroup>`).join('')
+    ? RICH_SELECT + '<option value="">Choose a student…</option>' + Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}${rosterSample ? ' (sample)' : ''}">${by[c].map(st => `<option value="${esc(st.name)}" data-class="${esc(st.cls)}">${done.has(st.name) ? '✓ ' : ''}${esc(st.name)} ${whenSpan(lastLabel(st.name, done.has(st.name)))}</option>`).join('')}</optgroup>`).join('')
     : RICH_SELECT + '<option value="">No students yet: press ＋ Students</option>';
   sel.value = keep && roster.some(st => st.name === keep) ? keep : '';
   try { renderData(); } catch { }   // not ready yet on first load

@@ -21,7 +21,7 @@ everything saves into a connected folder. **Read this file first, then open only
 | `js/keys.js` | Stroke key cards, colour key, Extra marks switch, scrolling (thumb strip, pen-scroll margin), final `render()` | Key/legend, scrolling |
 | `js/pdf.js` | Marked sheet as an A4 PDF (`sheetPdf`: html2canvas at 2× then jsPDF, page breaks on blank rows; libraries in `../vendor`, loaded on first use), `downloadSheet` | Sheet PDF |
 | `js/session.js` | Term/week check dialog (once per session or new day; `termConfirmed`, `openTermCheck`), no marking before Start (`needStart`), stopping point required after Finish (`awaitEnd`, `needEnd`, `endResolved`), one-minute beep (`oneMinute`, tickbox remembered), status pill (`updateStatus`: Ready / Recording / Paused / show where they stopped / Saving… / ✓ All saved / ⚠ Not saved) | Session guard rails, status |
-| `js/stulists.js` | Each student's own word lists (`Students/<Name>/<Name> - word lists.csv`: List, Colour, Word, Status Learning/Known, Date changed): `loadStuLists`, `saveStuLists`, `applyLists` (student's lists, else the library `libLists`), dialog: add from library, tap word = known, edit words, remove, copy to students | Per-student lists |
+| `js/stulists.js` | Each student's own word lists (`Students/<Name>/<Name> - word lists.csv`: List, Colour, Word, Status Learning/Known, Date changed): `loadStuLists`, `saveStuLists`, `applyLists` (the student's own lists, or none; never linked to the library `libLists` or other students), dialog: add from library, tap word = known, edit words, remove, copy to students | Per-student lists |
 | `js/library.js` | Passages and word lists as `.txt` files in the folder (`loadLibrary`, `setPassages`, `setLists`), the ＋ Passages dialog (add, edit, rename, remove, add samples); samples show until the folder has its own | Passages, word lists |
 
 Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorder app), `../demos/` (stylus and handwriting demos).
@@ -29,8 +29,8 @@ Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorde
 ## Folder the app writes (connected folder)
 ```
 <chosen folder>/
-  READ ME.txt, reading-checks.json (marker), Students.csv (First name, Surname, Class, Year group, Groups `;`-separated, Active Y/N; older files are upgraded in place, Year group guessed from Class)
-  Passages/<Title>.txt        optional `Level: 32` (1–100 shared scale), `Scheme: a book series`, `Label: Stage 4-2-3`, blank line, then the text; an old text `Level:` becomes the label. Readings save Level (label), Level number, Scheme
+  READ ME.txt, reading-checks.json (marker), Students.csv (First name, Surname, Class, Groups `;`-separated e.g. `Year 2; Reading group A`, Active Y/N; older files get a Groups column; a `Year group` column from the 3 Dec trial is removed)
+  Passages/<Title>.txt        optional `Difficulty: 32` (shared 1–100 scale; passages may share a number), `Scheme: a book series`, `Label: Stage 4-2-3`, blank line, then the text; older `Level: 32` reads as difficulty, a text `Level:` becomes the label. Readings save Level (label), Difficulty (1-100), Scheme
   Word lists/<Name>.txt       the shared library; optional `Colour: #1d4ed8` line, blank line, then words (one per line, or spaces/commas); A–Z order sets priority
   Master - all readings.csv, Master - latest per student.csv   (rebuilt from student files; never edited by hand)
   Students/<Name>/<Name> - readings.csv                          (one row per reading; teacher-editable; row matched by Reading ID)
