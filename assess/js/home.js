@@ -204,5 +204,8 @@ $('#result').addEventListener('click', e => { const b = e.target.closest('[data-
 
 // windows that change students, passages or lists: refresh the page underneath when they close
 for (const id of ['#dlgStudents', '#dlgLibrary', '#dlgStuLists', '#dlgImport']) $(id).addEventListener('close', () => { if (curView !== 'record') { allData = null; refreshPages(); } });
+// the record screen sits below the header: keep its height in step with the header's
+const setHeadH = () => document.documentElement.style.setProperty('--headH', $('.apphead').offsetHeight + 'px');
+addEventListener('resize', setHeadH); setHeadH();
 // start on Home
 showView('home');
