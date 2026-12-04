@@ -53,6 +53,7 @@ async function useFolder(h, fresh) {
   if (!ours) await setUp(h);
   await loadStudents(!fresh);
   if (typeof loadLibrary === 'function') await loadLibrary();
+  if (typeof refreshPages === 'function') { allData = null; refreshPages(); }
   try { await idbSet('root', h); } catch { }
   setFolder('ok', `Saving to “${h.name}”`);
   folderMsg(fresh ? (ours ? `✓ Connected to the existing reading checks in “${esc(h.name)}”.` : `✓ Set up “${esc(h.name)}” for reading checks. Next, add your students (＋ Students).`) : '');

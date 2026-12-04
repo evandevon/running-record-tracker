@@ -25,7 +25,12 @@ const TICK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 const DASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>';
 
 /* ---------- rendering ---------- */
-function say(t) { $('#msg').textContent = t; }
+// a message: in the marking screen's message line, and as a short notice on the other pages
+function say(t) {
+  $('#msg').textContent = t;
+  const g = document.querySelector('.grid'), n = $('#toast');
+  if (n && g && g.hidden && t) { n.textContent = t; n.hidden = false; clearTimeout(say.tm); say.tm = setTimeout(() => { n.hidden = true; }, 5000); }
+}
 function annHtml(x, type) {
   const label = type + (x.said ? ': ' + x.said : x.inkId ? (inks.find(g => g.id === x.inkId)?.status === 'reading' ? ': reading…' : ': (ink)') : '');
   const sel = selAnn === x.id;

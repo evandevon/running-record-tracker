@@ -104,6 +104,7 @@ function openResult() {
   $('#nextSel').innerHTML = RICH_SELECT + '<option value="">Choose…</option>' + $('#student').innerHTML.replace(RICH_SELECT, '').replace(/<option value="">[^<]*<\/option>/, ''); $('#nextSel').value = '';
   $('#resMsg').textContent = '';
   if (!$('#result').open) $('#result').showModal();
+  $('#resUpNext').innerHTML = typeof upNextHtml === 'function' ? upNextHtml() : '';
   $('#nextSel').focus();
 }
 $('#nextSel').addEventListener('change', () => { if ($('#nextSel').value) goNext($('#nextSel').value); });

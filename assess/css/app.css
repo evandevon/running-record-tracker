@@ -407,3 +407,75 @@ table.yg select.ygS,#newYear{font:inherit;padding:5px 7px;border:1px solid var(-
 @media print{.sumTabs,#sumPick .note,#sumReload{display:none!important}}
 .grpTbl .linkbtn{font-size:14px;font-weight:600}
 .legend>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.legend svg{margin:0}
+/* ===== app structure: header, Home, Students, Today's list (5 Dec 2026) ===== */
+.apphead{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px max(2vw,14px);background:var(--card);border-bottom:1px solid var(--line)}
+.apphead .brand{font-weight:800;font-size:19px;color:var(--ink);text-decoration:none;margin-right:6px}
+.apphead .views{padding:0;display:flex;gap:4px;flex-wrap:wrap}
+.apphead .views .btn{border-color:transparent;background:none}
+.apphead .views .btn[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent);border-color:transparent;box-shadow:none}
+.apphead .hsp{flex:1}
+.apphead .folder{margin:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--card);padding:11px 18px;border-radius:12px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:min(640px,92vw)}
+.pageView{max-width:1200px;margin:0 auto;padding:22px max(2vw,14px) 60px}
+.pageView h1{margin:0 0 14px;font-size:27px}
+.pageView h2{margin:0 0 6px;font-size:17px}
+.pageView[hidden]{display:none!important}
+.homeGrid{display:flex;flex-wrap:wrap;gap:22px}
+.homeMain{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.homeSide{flex:1 1 290px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.homeSide:empty{display:none}
+.bigRec{display:flex;align-items:center;gap:20px;text-align:left;font:inherit;border:0;border-radius:18px;padding:24px 26px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(29,78,216,.25)}
+.bigRec b{display:block;font-size:24px}.bigRec small{display:block;font-size:15px;opacity:.92;margin-top:4px}
+.bigRec .recIcon{width:40px;height:40px;border-radius:50%;border:3px solid #fff;flex:none;position:relative}
+.bigRec .recIcon::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff}
+.tiles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.tiles3{grid-template-columns:1fr}}
+.hTile{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;cursor:pointer;min-height:44px}
+.hTile svg{color:var(--accent)}.hTile b{font-size:18px}.hTile small{font-size:14px;color:var(--muted);line-height:1.4}
+.hTile:hover,.bigRec:hover{filter:brightness(1.03);outline:2px solid var(--accent);outline-offset:2px}
+.welcome p{margin:0 0 12px;font-size:15.5px;line-height:1.5}
+.steps{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.steps li.done{color:var(--muted)}.steps .linkbtn{font-size:15px;font-weight:600}
+.attn{display:flex;flex-direction:column;gap:6px}
+.attn button{display:flex;justify-content:space-between;align-items:center;font:inherit;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;min-height:44px}
+.attn button b{color:var(--omit);font-size:17px}.attn button:hover{background:var(--soft)}
+.cardHead{display:flex;align-items:baseline;gap:10px}.cardHead h2{flex:1}
+.recTbl td{padding:7px 8px}
+.stuTop{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}.stuTop h1{margin:0}
+.gpSep{width:10px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 12px}
+.fbtn{font:inherit;font-size:14px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:38px}
+.fbtn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:600}
+.tblCard{padding:0;overflow:hidden}
+.stuTbl td{white-space:nowrap;padding:9px 10px;vertical-align:middle}.stuTbl td:first-child{white-space:normal}
+.stuTbl .r{text-align:right}.stuTbl .acts{display:flex;gap:6px;justify-content:flex-end}
+.btn.sm.rec{color:var(--accent);border-color:var(--accent);font-weight:600}
+.queue h2{margin:0}
+.queue .prog{margin:8px 0 10px}
+.qList{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow:auto}
+.qItem{font:inherit;font-size:15px;text-align:left;padding:9px 10px;border:0;border-radius:9px;background:none;color:var(--ink);cursor:pointer;min-height:40px}
+.qItem:hover:not(:disabled){background:var(--soft)}
+.qItem.done{color:var(--muted)}.qItem.cur{background:var(--accent-bg);color:var(--accent);font-weight:700}
+.qItem small{font-weight:500;opacity:.8}.qItem:disabled{cursor:default;opacity:.55}
+.queue select{font:inherit;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);flex:1;min-width:0}
+.upnext{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.upnext:empty{display:none}
+.impGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.impGrid select{font:inherit;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+@media (max-width:760px){.impGrid{grid-template-columns:1fr}}
+.impSum{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 8px;font-size:14.5px}
+.impSum .add,td.add{color:var(--sc);font-weight:700}.impSum .upd,td.upd{color:var(--accent);font-weight:700}
+#dlgImport label.btn{cursor:pointer}
+/* the summary drawn for a PDF */
+.sumPdf .pdfHead{display:flex;flex-direction:column;gap:2px;border-bottom:2px solid #1b2130;padding-bottom:8px;margin-bottom:12px}
+.sumPdf .pdfHead b{font-size:22px}.sumPdf .pdfHead span{font-size:13px;color:#5b6475}
+.sumPdf .tblWrap{max-height:none;overflow:visible}.sumPdf .sumTbl td{white-space:normal}
+.stuTbl .acts{display:flex;gap:6px;justify-content:flex-end}
+.btn.sm.recRow{color:var(--accent);border-color:var(--accent);font-weight:600;background:var(--card)}
+.attn button b.zero{color:var(--muted)}
+.recTbl .linkbtn{font-size:15px;font-weight:600}
+/* keep the header on one line on a laptop */
+.apphead .views .btn{padding:6px 12px;min-height:40px}
+.apphead .folder{white-space:nowrap}
+.apphead #folderText{max-width:190px;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:middle}
+.apphead #btnOpenFolder{display:none}
+.apphead .status{min-height:38px;padding:6px 12px;font-size:13.5px}
