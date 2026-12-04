@@ -73,8 +73,17 @@ function goNext(name) {
   resetReading();
   if (name && root) loadStuLists(name).then(applyLists); else applyLists(); $('#stage').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
+// the line above the passage: who is reading, and what
+function updateRecHead() {
+  const n = res ? res.student : $('#student').value, pOk = res || $('#passageSel').value !== '';
+  $('#recName').textContent = n || 'Choose a student';
+  const t = $('#termSel').value, w = $('#weekSel').value;
+  $('#recMeta').textContent = pOk ? [P.title, P.label || '', P.num ? 'difficulty ' + P.num : '', t && w ? `Term ${t} Week ${w}` : ''].filter(Boolean).join(' · ') : 'then choose the passage';
+}
+for (const id of ['#termSel', '#weekSel']) $(id).addEventListener('change', updateRecHead);
 function setStartLabel() {
   const b = $('#btnTime'), n = $('#student').value, pOk = $('#passageSel').value !== '', ready = !!n && pOk;
+  updateRecHead();
   b.textContent = ready ? '● Start: ' + n.split(' ')[0] : '● Start'; b.title = ready ? `Start recording ${n} reading ${P.title}` : 'Choose a student and a passage first';
   b.classList.toggle('notready', !ready);
   const cp = $('#choosePrompt');

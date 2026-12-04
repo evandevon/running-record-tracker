@@ -174,10 +174,10 @@ function renderSummary() {
   $('#sumBody').innerHTML = `
     <div class="sumHead"><h2>${esc(D.name)}</h2><span class="note">${[esc(D.st.cls || ''), esc(yr), ...(D.st.groups || []).map(esc)].filter(Boolean).join(' · ')} · ${R.length} reading${R.length === 1 ? '' : 's'}, ${fmtDate(a.when)} – ${fmtDate(z.when)}</span></div>
     <div class="tiles">${tile('Latest difficulty', lastD ? lastD.diff : '–', esc(lastD ? lastD.label : ''))}${tile('Expected then', lastD && lastD.exp != null ? lastD.exp : '–', lastD && lastD.exp != null ? vsTag(lastD.diff, lastD.exp) : 'no expectation set')}${tile('Latest accuracy', z.acc != null ? z.acc + '%' : '–', esc(z.band || ''))}${tile('Latest WCPM', z.wcpm ?? '–', change('wcpm') ? change('wcpm') + ' since first' : '')}</div>
-    <section class="card sumCard"><h3>Difficulty over time</h3><div class="chart" id="chDiff"></div><div class="legend" id="lgDiff"></div></section>
+    <section class="card sumCard"><h3>Difficulty over time</h3><div class="chart" id="chDiff"></div><div class="slegend" id="lgDiff"></div></section>
     <div class="sumTwo">
-      <section class="card sumCard"><h3>Accuracy %</h3><div class="chart sm" id="chAcc"></div><div class="legend" id="lgAcc"></div></section>
-      <section class="card sumCard"><h3>Words correct per minute</h3><div class="chart sm" id="chWcpm"></div><div class="legend" id="lgWcpm"></div></section>
+      <section class="card sumCard"><h3>Accuracy %</h3><div class="chart sm" id="chAcc"></div><div class="slegend" id="lgAcc"></div></section>
+      <section class="card sumCard"><h3>Words correct per minute</h3><div class="chart sm" id="chWcpm"></div><div class="slegend" id="lgWcpm"></div></section>
     </div>
     <section class="card sumCard"><h3>Recordings</h3>
       <div class="player"><button class="btn pri" id="plAll">▶ Play all</button><button class="btn" id="plPrev" aria-label="Previous">⏮</button><button class="btn" id="plPause">❚❚ Pause</button><button class="btn" id="plNext" aria-label="Next">⏭</button>
@@ -238,11 +238,11 @@ function renderGroups() {
   const stale = rows.filter(r => !r.z || (now - r.z.when) / 864e5 > 70).length;
   $('#sumBody').innerHTML = `
     <div class="tiles">${tile('Students', students.length, `${rows.filter(r => r.R.length).length} with readings`)}${tile('Average latest difficulty', withD.length ? mean(withD.map(r => r.d.diff)).toFixed(1) : '–')}${tile('Below expected', below, 'at their latest reading')}${tile('Not read for 10 weeks', stale, 'or never')}</div>
-    <section class="card sumCard"><h3>Average difficulty by term</h3><div class="chart" id="gDiff"></div><div class="legend" id="lgG"></div>
+    <section class="card sumCard"><h3>Average difficulty by term</h3><div class="chart" id="gDiff"></div><div class="slegend" id="lgG"></div>
       <p class="note">Each point is a grouping’s average for one school term. Dashed lines show what’s expected for the same students, from the ⚑ markers on the Difficulty ladder.</p></section>
     <div class="sumTwo">
-      <section class="card sumCard"><h3>Average accuracy % by term</h3><div class="chart sm" id="gAcc"></div><div class="legend" id="lgGa"></div></section>
-      <section class="card sumCard"><h3>Average WCPM by term</h3><div class="chart sm" id="gWcpm"></div><div class="legend" id="lgGw"></div></section>
+      <section class="card sumCard"><h3>Average accuracy % by term</h3><div class="chart sm" id="gAcc"></div><div class="slegend" id="lgGa"></div></section>
+      <section class="card sumCard"><h3>Average WCPM by term</h3><div class="chart sm" id="gWcpm"></div><div class="slegend" id="lgGw"></div></section>
     </div>
     <section class="card sumCard"><h3>Students</h3><p class="note">Tap a name for their own summary. Tap a heading to sort.</p>
       <div class="tblWrap"><table class="yg grpTbl"><thead><tr>${['Student', 'Class', 'Year', 'Groups', 'Readings', 'Latest difficulty', 'Expected then', 'vs expected', 'Change', 'Accuracy', 'WCPM', 'Last read'].map((h, i) => `<th data-sort="${i}">${h}</th>`).join('')}</tr></thead><tbody>
