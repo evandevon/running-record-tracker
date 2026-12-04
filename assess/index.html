@@ -9,18 +9,29 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div class="wrap">
-  <nav class="views" aria-label="View"><button class="btn" data-view="record" aria-pressed="true">● Record</button><button class="btn" data-view="sum" aria-pressed="false">📈 Summaries</button></nav>
-  <div class="grid">
-    <div class="main">
-    <div class="eyebrow">Running Record Tracker · trial</div>
-  <div class="titlebar"><h1>Reading check</h1>
-    <span class="folder" id="folderBox" data-state="none">
+<header class="apphead">
+  <a class="brand" href="#home" data-view="home">Reading check</a>
+  <nav class="views" aria-label="Main">
+    <button class="btn" data-view="home" aria-pressed="true">Home</button>
+    <button class="btn" data-view="record" aria-pressed="false">● Record</button>
+    <button class="btn" data-view="students" aria-pressed="false">Students</button>
+    <button class="btn" data-view="sum" aria-pressed="false">Summaries</button>
+    <button class="btn" id="navPassages">Passages</button>
+  </nav>
+  <span class="hsp"></span>
+  <button class="status" id="status" data-s="idle" title="What the page is doing">Ready</button>
+  <span class="folder" id="folderBox" data-state="none">
       <span class="fdot" aria-hidden="true"></span><span id="folderText">Not saving to a folder</span>
       <button class="btn" id="btnOpenFolder" hidden>Open folder</button>
       <button class="btn" id="btnFolder">📁 Connect folder</button>
-    </span></div>
-  <div class="folderMsg" id="folderMsg" role="status"></div>
+    </span>
+</header>
+<div class="folderMsg" id="folderMsg" role="status"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="wrap">
+  <div class="grid" hidden>
+    <div class="main">
+
   
 
     <div class="card">
@@ -32,7 +43,6 @@
         <button class="btn rec big" id="btnTime">● Start</button>
         <button class="btn pri big" id="btnFinish" hidden>■ Finish</button>
         <button class="btn big" id="btnShowRes" hidden>Result</button>
-        <button class="status" id="status" data-s="idle" title="What the page is doing">Ready</button>
         <span class="mic" id="micbox" data-state="off" title="Microphone off">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           <span class="meter" role="meter" aria-label="Microphone level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="lvl"></i></span>
@@ -71,6 +81,7 @@
 
     </div>
     <aside class="side" aria-label="Stroke key and results">
+      <div class="card queue" id="queueCard"></div>
       <div class="card keycard"><h2>Stroke key</h2>
       <div class="legend" id="legend" aria-label="What each stroke does"></div>
       <div class="ckey" id="ckey"></div>
@@ -118,12 +129,14 @@
   </div>
 </div>
 <div id="sheetPrint"></div>
+<section id="homeView" class="pageView" aria-label="Home"><div id="homeBody"></div></section>
+<section id="stuView" class="pageView" hidden aria-label="Students"><div id="stuBody"></div></section>
 <section id="sumView" class="sumView" hidden aria-label="Summaries">
   <div class="sumBar">
     <div class="tabs sumTabs" role="tablist"><button class="btn" role="tab" data-smode="one" aria-selected="true">One student</button><button class="btn" role="tab" data-smode="grp" aria-selected="false">Groups</button></div>
     <label id="sumStudentL">Student<select id="sumStudent"></select></label>
     <label id="sumCmpL">Compare with<select id="sumCmp"></select></label>
-    <span style="flex:1"></span><button class="btn" id="sumReload" title="Read the folder again">↻</button><button class="btn" id="sumPrint">🖨 Print or save as PDF</button></div>
+    <span style="flex:1"></span><button class="btn" id="sumReload" title="Read the folder again">↻</button><button class="btn pri" id="sumPrint">⬇ Export PDF</button></div>
   <div id="sumPick" hidden></div>
   <div id="sumBody"></div>
 </section>
@@ -152,6 +165,7 @@
     <p class="note" style="margin-top:0">With a folder connected you don't need these: everything is already saved there. </p>
   </details>
   <div class="msg" id="resMsg" role="status"></div>
+  <div class="upnext" id="resUpNext"></div>
   <div class="bar resbar"><label class="nextpick">Next student<select id="nextSel" aria-label="Choose the next student"></select></label><button class="btn" id="btnFix">Change annotations</button><button class="btn" id="btnRedo">Redo this reading</button></div>
 </dialog>
 <dialog id="dlgStudents" aria-labelledby="dsT">
@@ -167,7 +181,7 @@
     <label class="fl">Names <span class="note">one per line, e.g. “Ava Thompson” or “Thompson, Ava”, or paste First name and Surname columns from a spreadsheet</span>
       <textarea id="newNames" rows="8" placeholder="Ava Thompson&#10;Lucas Nguyen&#10;Mia Patel"></textarea></label>
     <div class="note" id="namesPreview"></div>
-    <div class="bar"><button class="btn pri" id="btnAddStudents" disabled>Add students</button><button class="btn" id="btnSampleStudents">Add the sample students (to try it out)</button></div>
+    <div class="bar"><button class="btn pri" id="btnAddStudents" disabled>Add students</button><button class="btn" id="btnSampleStudents">Add the sample students (to try it out)</button><span style="flex:1"></span><button class="btn" id="btnImportCsv">Import a class list (CSV)…</button></div>
   </div>
   <details id="dsEditWrap"><summary>School year and groups for each student</summary>
     <p class="note"><b>School year</b> is the year they are in now: change it for a student who repeats or skips. Each reading keeps the year it was made in. <b>Groups</b> can be anything you like to compare (e.g. <b>Reading group A</b>, <b>EAL/D</b>); separate several with <b>;</b></p>
@@ -219,6 +233,15 @@
   </div>
   <div class="bar"><button class="btn pri big" id="dtOk">Confirm</button></div>
 </dialog>
+<dialog id="dlgImport" class="wide" aria-labelledby="diT">
+  <h2 id="diT">Import a class list</h2>
+  <p class="note">Any spreadsheet saved as CSV works (Sentral, Compass, Excel…). Tell the app which column is which. Nothing is ever deleted: students already here are updated, new ones are added.</p>
+  <div class="bar"><label class="btn pri" for="diFile">Choose a CSV file…</label><input type="file" id="diFile" accept=".csv,text/csv" hidden><span class="note" id="diName"></span></div>
+  <div id="diMap"></div>
+  <div id="diPreview"></div>
+  <div class="msg" id="diMsg" role="status"></div>
+  <div class="bar"><button class="btn pri" id="diGo" disabled>Import</button><span style="flex:1"></span><button class="btn" id="diClose">Close</button></div>
+</dialog>
 <dialog id="dlgSaving" aria-labelledby="dsvT">
   <h2 id="dsvT">Saving</h2>
   <progress id="dsvBar" max="1" value="0"></progress>
@@ -249,5 +272,7 @@
 <script src="js/stulists.js"></script>
 <script src="js/session.js"></script>
 <script src="js/summary.js"></script>
+<script src="js/import.js"></script>
+<script src="js/home.js"></script>
 </body>
 </html>

@@ -8,11 +8,16 @@ function loadScript(src) {
 }
 const pdfReady = () => pdfLibs || (pdfLibs = Promise.all([loadScript('../vendor/jspdf.umd.min.js'), loadScript('../vendor/html2canvas.min.js')]).catch(e => { pdfLibs = null; throw e; }));
 async function sheetPdf(r) {
-  await pdfReady();
   const w = Math.round(r.sheetW || 800), box = document.createElement('div');
   box.className = 'sheet-render'; box.style.width = (w + 34) + 'px';   // the passage box plus the padding
   box.innerHTML = r.sheet;
+  return boxToPdf(box, w + 80, baseName(r), 'Reading record');
+}
+// any block of the page as an A4 PDF: drawn off screen at twice screen resolution, pages break on blank rows
+async function boxToPdf(box, winW, title, subject) {
+  await pdfReady();
   document.body.append(box);
+  const w = winW - 80;
   try {
     flattenColours(box);
     const cv = await html2canvas(box, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: false, windowWidth: Math.max(w + 80, innerWidth) });
@@ -27,7 +32,7 @@ async function sheetPdf(r) {
       doc.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', M, M, PW, h / perMm, undefined, 'FAST');
       y += h; if (y < cv.height) doc.addPage();
     }
-    doc.setProperties({ title: baseName(r), subject: 'Reading record', creator: 'Reading check' });
+    doc.setProperties({ title, subject, creator: 'Reading check' });
     return doc.output('blob');
   } finally { box.remove(); }
 }

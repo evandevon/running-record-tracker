@@ -14,13 +14,6 @@ const EXPECT_COL = 'var(--muted)';
 let wantStudent = '', sumMode = 'one', sumData = null, allData = null, grpSel = [], playIdx = -1, playAll = false, sumAudioUrl = null;
 
 /* ---------- switching between Record and Summaries ---------- */
-function showView(v) {
-  if (v === 'sum' && t0 !== null && tEnd === null) { say('Finish the reading first.'); return; }
-  for (const b of document.querySelectorAll('.views [data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
-  $('.grid').hidden = v === 'sum'; $('#sumView').hidden = v !== 'sum';
-  if (v === 'sum') openSummaries(true); else stopPlay();
-}
-for (const b of document.querySelectorAll('.views [data-view]')) b.onclick = () => showView(b.dataset.view);
 for (const b of document.querySelectorAll('[data-smode]')) b.onclick = () => { sumMode = b.dataset.smode; stopPlay(); openSummaries(); };
 
 async function openSummaries(force) {
@@ -45,7 +38,32 @@ async function openSummaries(force) {
 $('#sumStudent').addEventListener('change', () => { stopPlay(); if ($('#sumStudent').value) { $('#sumCmp').value = ''; loadSummary($('#sumStudent').value); } });
 $('#sumCmp').addEventListener('change', () => { if (sumData) renderSummary(); });
 $('#sumReload').onclick = () => { stopPlay(); openSummaries(true); };
-$('#sumPrint').onclick = () => { document.body.classList.add('printSum'); for (const d of document.querySelectorAll('.wlSum details')) d.open = true; print(); };
+$('#sumPrint').onclick = exportSummaryPdf;
+// the summary on screen as a PDF to pass on (a specialist, a therapist, a leader): everything shown, no buttons
+async function exportSummaryPdf() {
+  const one = sumMode === 'one', who = one ? (sumData && sumData.name) : grpSel.map(groupById).filter(Boolean).map(g => g.name).join(', ');
+  if (!who) { say('Choose a student or a group first.'); return; }
+  const b = $('#sumPrint'), was = b.textContent; b.disabled = true; b.textContent = 'Making the PDF…';
+  try {
+    const box = document.createElement('div'); box.className = 'sheet-render sumPdf'; box.style.width = '1100px';
+    const today = new Date(), ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    box.innerHTML = `<div class="pdfHead"><b>${one ? 'Reading summary' : 'Group reading summary'}: ${esc(who)}</b><span>Made ${fmtDate(today)} with Reading check · from the readings saved in ${esc(root ? root.name : '')}</span></div>` + $('#sumBody').innerHTML;
+    for (const d of box.querySelectorAll('details')) d.open = true;
+    for (const x of box.querySelectorAll('.player, audio, #plNow, .sumTbl td:first-child, .sumTbl th:first-child, .sumTbl td:last-child, .sumTbl th:last-child, .grpTbl .linkbtn ~ *')) x.remove();
+    for (const l of box.querySelectorAll('.grpTbl .linkbtn')) l.replaceWith(document.createTextNode(l.textContent));
+    for (const t of box.querySelectorAll('.tip, .cross')) t.remove();
+    const name = one ? `${safeName(who)} - reading summary ${ymd}.pdf` : `${safeName(who).slice(0, 80)} - group summary ${ymd}.pdf`;
+    const pdf = await boxToPdf(box, 1180, name.replace(/\.pdf$/, ''), one ? 'Reading summary' : 'Group reading summary');
+    download(pdf, name);
+    let where = '';
+    if (root) { try {      // a copy in the folder: the student's own folder, or Summaries/ for a group
+      const d = one ? await (await root.getDirectoryHandle(STUDENTS, { create: true })).getDirectoryHandle(safeName(who), { create: true }) : await root.getDirectoryHandle('Summaries', { create: true });
+      await writeFile(d, name, pdf); where = one ? ` and saved in Students › ${safeName(who)}` : ' and saved in the Summaries folder';
+    } catch (e) { console.warn(e); } }
+    say(`✓ PDF downloaded${where}.`);
+  } catch (e) { console.warn(e); say('Couldn’t make the PDF. Try Ctrl+P and choose Save as PDF instead.'); }
+  finally { b.disabled = false; b.textContent = was; }
+}
 addEventListener('afterprint', () => document.body.classList.remove('printSum'));
 
 /* ---------- reading the folder ---------- */
@@ -68,6 +86,7 @@ async function readStudent(name) {
       year: normYear(get(r, 'School year')) || st.year || '', passage: get(r, 'Passage'),
       label: [get(r, 'Scheme'), get(r, 'Level')].filter(Boolean).join(' '), diff: num(get(r, 'Difficulty (1-100)') || get(r, 'Level number')),
       acc: num(get(r, 'Accuracy %')), band: get(r, 'Band'), wcpm: num(get(r, 'WCPM')), sc: get(r, 'SC rate'), errors: num(get(r, 'Errors')),
+      scn: num(get(r, 'Self-corrections')), wordsRead: get(r, 'Words read'), total: get(r, 'Total words in passage') || get(r, 'Passage words'), secs: get(r, 'Reading time (s)') || get(r, 'Time (s)'),
       expr: get(r, 'Expression (1-4)'), note: get(r, 'Note'), rec, base };
     x.exp = expected(x.year, x.term); x.tk = termKey(x);
     return x;
@@ -164,8 +183,8 @@ function renderSummary() {
       <div class="player"><button class="btn pri" id="plAll">▶ Play all</button><button class="btn" id="plPrev" aria-label="Previous">⏮</button><button class="btn" id="plPause">❚❚ Pause</button><button class="btn" id="plNext" aria-label="Next">⏭</button>
         <span id="plNow" class="note" role="status"></span></div>
       <audio id="sumAudio" controls preload="none"></audio>
-      <div class="tblWrap"><table class="yg sumTbl"><thead><tr><th></th><th>Date</th><th>Term</th><th>Year</th><th>Passage</th><th>Label</th><th>Difficulty</th><th>Expected</th><th>Accuracy</th><th>WCPM</th><th>SC rate</th><th>Expr.</th><th>Note</th><th>Sheet</th></tr></thead><tbody>
-      ${[...R].reverse().map(x => { const i = R.indexOf(x); return `<tr data-ri="${i}"><td>${x.rec ? `<button class="btn sm" data-play="${i}" aria-label="Play ${esc(fmtDate(x.when))}">▶</button>` : ''}</td><td>${esc(x.date)}</td><td>T${esc(x.term ?? '')} W${esc(x.week)}</td><td>${esc(x.year)}</td><td>${esc(x.passage)}</td><td>${esc(x.label)}</td><td>${x.diff ?? '–'}</td><td>${x.exp ?? '–'} ${vsTag(x.diff, x.exp)}</td>
+      <div class="tblWrap"><table class="yg sumTbl"><thead><tr><th></th><th>Date</th><th>Term</th><th>Year</th><th>Passage</th><th>Label</th><th>Difficulty</th><th>Expected</th><th>Words read</th><th>Errors</th><th>Self-corr.</th><th>Accuracy</th><th>WCPM</th><th>SC rate</th><th>Expr.</th><th>Note</th><th>Sheet</th></tr></thead><tbody>
+      ${[...R].reverse().map(x => { const i = R.indexOf(x); return `<tr data-ri="${i}"><td>${x.rec ? `<button class="btn sm" data-play="${i}" aria-label="Play ${esc(fmtDate(x.when))}">▶</button>` : ''}</td><td>${esc(x.date)}</td><td>T${esc(x.term ?? '')} W${esc(x.week)}</td><td>${esc(x.year)}</td><td>${esc(x.passage)}</td><td>${esc(x.label)}</td><td>${x.diff ?? '–'}</td><td>${x.exp ?? '–'} ${vsTag(x.diff, x.exp)}</td><td>${esc(x.wordsRead)}${x.total ? ' / ' + esc(x.total) : ''}</td><td>${x.errors ?? '–'}</td><td>${x.scn ?? '–'}</td>
         <td>${x.acc != null ? `${x.acc}% <span class="bandTag" style="--b:${BAND_COL[x.band] || '#888'}">${BAND_ICON[x.band] || ''} ${esc(x.band)}</span>` : '–'}</td><td>${x.wcpm ?? '–'}</td><td>${esc(x.sc)}</td><td>${esc(x.expr)}</td><td>${esc(x.note)}</td><td>${x.base ? `<button class="btn sm" data-sheet="${i}">Open</button>` : ''}</td></tr>`; }).join('')}
       </tbody></table></div></section>
     <div class="sumTwo">

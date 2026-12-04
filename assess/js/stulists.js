@@ -42,8 +42,8 @@ $('#student').addEventListener('change', async () => { const n = $('#student').v
 
 /* ---------- the dialog ---------- */
 let slName = '', slEdit = -1, slSure = -1;
-async function openStuLists() {
-  const n = res ? res.student : $('#student').value;
+async function openStuLists(who) {
+  const n = typeof who === 'string' && who ? who : res ? res.student : $('#student').value;
   if (!n) { say('Choose a student first, then press Word lists.'); nudge($('#student')); return; }
   if (!root) { say('Connect a folder first: each student’s word lists are saved in their folder.'); return; }
   slName = n; slEdit = -1; slSure = -1; await loadStuLists(n, true); renderStuLists(); $('#dlgStuLists').showModal();
@@ -122,5 +122,5 @@ $('#dlgStuLists').addEventListener('click', async e => {
   else if (b.id === 'dwClose') $('#dlgStuLists').close();
 });
 $('#dwCopy').addEventListener('change', e => { const c = e.target.dataset.cls; if (c !== undefined) for (const x of e.target.closest('fieldset').querySelectorAll('input[value]')) x.checked = e.target.checked; });
-$('#btnStuLists').onclick = openStuLists;
+$('#btnStuLists').onclick = () => openStuLists();
 applyLists();      // no student chosen yet: no list colours
