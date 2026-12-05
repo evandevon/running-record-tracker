@@ -70,7 +70,7 @@ async function buildDemo() {
     const name = `${first} ${last}`, dir = await sd.getDirectoryHandle(name, { create: true }), rows = [head];
     const lists = SAMPLE_LISTS.slice(0, first === 'Daniel' || first === 'Harry' ? 2 : 1);
     await writeFile(dir, `${name} - word lists.csv`, csvFile([['List', 'Colour', 'Word', 'Status', 'Date changed'],
-      ...lists.flatMap(l => listWordArr(l.words).map((w, i) => [l.name, l.colour, w, i < listWordArr(l.words).length * (0.3 + rnd() * 0.5) ? 'Known' : 'Learning', `${String(3 + (i % 20)).padStart(2, '0')}/0${2 + (i % 7)}/${Y}`]))]));
+      ...lists.flatMap(l => listWordArr(l.words).map(w => [l.name, l.colour, w, '', '']))]));      // known words are worked out from the readings
     if (!d0) continue;     // Jack has never read
     let k = 0;
     for (let t = 0; t < 4; t++) for (const extra of first === 'Harry' && t === 3 ? [] : t === 3 ? [0] : [0, 5]) {
@@ -101,6 +101,7 @@ async function startDemo() {
     demoMode = true; document.body.classList.add('demo');
     await useFolder(h, false, { demo: true });
     await rebuildMasters();
+    for (const st of roster) await refreshWordFile(st.name);      // fill in the known words from the sample readings
     $('#demoBar').hidden = false;
     allData = null; showView('home');
     say('You’re exploring sample data: 10 made-up students. Nothing is saved to your computer.');
