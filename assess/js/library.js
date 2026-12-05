@@ -180,14 +180,12 @@ async function saveItem() {
   libEdit = null; await loadLibrary(); renderLibrary();
   $('#dlMsg').textContent = `✓ Saved “${name}” to ${isP ? PASS_DIR : LIST_DIR}.`;
 }
+// the sample word lists, copied into Word lists so they can be edited (the free passages have their own panel: orcHtml)
 async function addSamples() {
-  const isP = libTab === 'p', dir = await root.getDirectoryHandle(isP ? PASS_DIR : LIST_DIR, { create: true });
-  for (const x of isP ? SAMPLE_PASSAGES : SAMPLE_LISTS) {
-    const file = safeName(isP ? x.title : x.name) + '.txt';
-    if (!(await exists(dir, file))) await writeFile(dir, file, isP ? passTxt(x) : listTxt(x));
-  }
+  const dir = await root.getDirectoryHandle(LIST_DIR, { create: true });
+  for (const x of SAMPLE_LISTS) { const file = safeName(x.name) + '.txt'; if (!(await exists(dir, file))) await writeFile(dir, file, listTxt(x)); }
   await loadLibrary(); renderLibrary();
-  $('#dlMsg').textContent = isP ? '✓ Added the 12 Open Reading Checks passages, with their difficulties. Edit or remove them as you like.' : '✓ Added the sample word lists. Edit or remove them as you like.';
+  $('#dlMsg').textContent = '✓ Added the sample word lists. Edit or remove them as you like.';
 }
 $('#dlgLibrary').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;

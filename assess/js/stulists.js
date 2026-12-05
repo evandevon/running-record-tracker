@@ -11,7 +11,6 @@ const SL_HEAD = ['List', 'Colour', 'Word', 'Status', 'Known since'], LIST_GOAL =
 let stuLists = {}, listSource = 'library';
 const slFile = n => `${safeName(n)} - word lists.csv`;
 const slDir = async n => (await root.getDirectoryHandle(STUDENTS, { create: true })).getDirectoryHandle(safeName(n), { create: true });
-const todayAU = () => new Date().toLocaleDateString('en-AU');
 
 async function loadStuLists(name, force) {
   if (!root || !name) return [];

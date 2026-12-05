@@ -40,8 +40,9 @@ const DAY = 864e5;
 function factsOf(st) {
   const R = (allData && allData[st.name] || { reads: [] }).reads, z = R[R.length - 1], d = [...R].reverse().find(x => x.diff != null);
   const days = z ? Math.floor((Date.now() - z.when) / DAY) : null;
-  return { st, R, z, d, days, exp: d ? d.exp : null, due: days == null || days > 70, never: !R.length,
-    below: !!(d && d.exp != null && d.diff <= d.exp - 2), diffs: R.filter(x => x.diff != null).map(x => x.diff) };
+  const s = R.length ? (d ? statusOf(d.diff, d.exp) : null) : 'n';
+  return { st, R, z, d, days, exp: d ? d.exp : null, due: days == null || days > 70, never: !R.length, s,
+    below: s === 'b' || s === 'wb', wb: s === 'wb', diffs: R.filter(x => x.diff != null).map(x => x.diff) };
 }
 const lastTxt = f => f.days == null ? '<span class="lastRead never">Never</span>' : `<span class="lastRead ${f.days < 1 ? 'today' : 'past'}">${f.days < 1 ? 'Today' : f.days === 1 ? 'Yesterday' : fmtDate(f.z.when)}</span>`;
 function spark(vals) {
@@ -65,7 +66,7 @@ async function renderHome(force) {
   if (root) { $('#homeBody').innerHTML = $('#homeBody').innerHTML || '<p class="note">Reading the folder…</p>'; await readAll(force); }
   const steps = setupSteps(), nDone = steps.filter(s => s.done).length;
   const F = root ? roster.map(factsOf) : [];
-  const due = F.filter(f => f.due && !f.never).length, below = F.filter(f => f.below).length, never = F.filter(f => f.never).length;
+  const due = F.filter(f => f.due && !f.never).length, wb = F.filter(f => f.wb).length, below = F.filter(f => f.s === 'b').length, never = F.filter(f => f.never).length;
   const recent = root && allData ? Object.values(allData).flatMap(x => x.reads).sort((a, b) => b.when - a.when).slice(0, 6) : [];
   const classes = new Set(roster.map(x => x.cls).filter(Boolean)).size, groups = allGroups().length;
   const placed = PASSAGES.filter(p => p.num).length;
@@ -91,7 +92,8 @@ async function renderHome(force) {
         <ol class="steps">${steps.map((s, i) => s.done ? `<li class="done">✓ ${s.txt}</li>` : `<li><button class="linkbtn" data-step="${i}">→ ${s.txt}</button></li>`).join('')}</ol></div>` : ''}
       ${root && roster.length && !rosterSample ? `<div class="card"><h2>Needs attention</h2><div class="attn">
         <button data-att="due"><span>Not read for 10 weeks</span><b class="${due ? '' : 'zero'}">${due}</b></button>
-        <button data-att="below"><span>▼ Below expected</span><b class="${below ? '' : 'zero'}">${below}</b></button>
+        <button data-att="wb"><span>${stChip('wb')}</span><b class="${wb ? 'stN st-wb' : 'zero'}">${wb}</b></button>
+        <button data-att="below"><span>${stChip('b')}</span><b class="${below ? 'stN st-b' : 'zero'}">${below}</b></button>
         <button data-att="never"><span>Never read</span><b class="${never ? '' : 'zero'}">${never}</b></button></div></div>` : ''}
     </aside></div>`;
 }
@@ -118,7 +120,7 @@ async function renderStudentsPage(force) {
   const G = groupings();
   if (!G.some(g => g.id === stuGroup)) stuGroup = (G.find(g => g.kind === 'Class') || G[0]).id;
   const g = groupById(stuGroup), all = roster.filter(g.has).map(factsOf).sort((a, b) => a.st.name.localeCompare(b.st.name));
-  const filt = { all: () => true, due: f => f.due, below: f => f.below, never: f => f.never }, list = all.filter(filt[stuFilter] || filt.all);
+  const filt = { all: () => true, due: f => f.due, wb: f => f.wb, below: f => f.s === 'b', never: f => f.never }, list = all.filter(filt[stuFilter] || filt.all);
   const chip = x => `<button class="gchip" data-grp="${esc(x.id)}" aria-pressed="${x.id === stuGroup}">${esc(x.name)}</button>`;
   $('#stuBody').innerHTML = `
     <div class="stuTop"><h1>${esc(g.name)}</h1><span class="note">${g.kind === 'All' ? '' : g.kind}</span><span style="flex:1"></span>
@@ -126,16 +128,16 @@ async function renderStudentsPage(force) {
       <button class="btn pri big" data-go="reclist"${list.length ? '' : ' disabled'}>● Record this list (${list.length})</button></div>
     <div class="gpRow">${['All', 'Class', 'School year', 'Group'].map(k => G.filter(x => x.kind === k).map(chip).join('')).join('<span class="gpSep"></span>')}</div>
     <div class="filters" role="group" aria-label="Show"><span class="note">Show:</span>
-      ${[['all', `Everyone (${all.length})`], ['due', `Due for a reading (${all.filter(filt.due).length})`], ['below', `▼ Below expected (${all.filter(filt.below).length})`], ['never', `Never read (${all.filter(filt.never).length})`]]
+      ${[['all', `Everyone (${all.length})`], ['due', `Due for a reading (${all.filter(filt.due).length})`], ['wb', `▼▼ Well below (${all.filter(filt.wb).length})`], ['below', `▼ Below (${all.filter(filt.below).length})`], ['never', `Never read (${all.filter(filt.never).length})`]]
         .map(([k, t]) => `<button class="fbtn" data-flt="${k}" aria-pressed="${stuFilter === k}">${t}</button>`).join('')}</div>
     <div class="card tblCard"><div class="tblWrap" style="max-height:none"><table class="yg stuTbl"><thead><tr><th>Student</th><th>Class</th><th>Year</th><th>Last read</th><th>Difficulty</th><th>Progress</th><th>vs expected</th><th>Accuracy</th><th class="r">Actions</th></tr></thead><tbody>
-      ${list.map(f => `<tr><td><b>${esc(f.st.name)}</b>${(f.st.groups || []).length ? `<div class="note">${esc(f.st.groups.join(' · '))}</div>` : ''}</td><td>${esc(f.st.cls)}</td><td>${esc(f.st.year)}</td><td>${lastTxt(f)}</td>
-        <td>${f.d ? `${f.d.diff}${f.d.label ? ` <span class="note">${esc(f.d.label)}</span>` : ''}` : '–'}</td><td>${spark(f.diffs)}</td><td>${vsTag(f.d && f.d.diff, f.exp) || '<span class="note">–</span>'}</td>
+      ${list.map(f => `<tr class="stRow"${f.s ? ` style="--c:${stColour(f.s)}"` : ''}><td><b>${esc(f.st.name)}</b>${(f.st.groups || []).length ? `<div class="note">${esc(f.st.groups.join(' · '))}</div>` : ''}</td><td>${esc(f.st.cls)}</td><td>${esc(f.st.year)}</td><td>${lastTxt(f)}</td>
+        <td class="diffCell">${f.d ? `<b>${f.d.diff}</b>${f.d.label ? `<span class="note">${esc(f.d.label)}</span>` : ''}` : '–'}</td><td>${spark(f.diffs)}</td><td>${f.never ? stChip('n') : vsTag(f.d && f.d.diff, f.exp) || '<span class="note">–</span>'}</td>
         <td>${f.z && f.z.acc != null ? `${f.z.acc}%` : '–'}</td>
-        <td class="r"><div class="acts"><button class="btn sm recRow" data-rec="${esc(f.st.name)}">● Record</button><button class="btn sm" data-sum="${esc(f.st.name)}">Summary</button><button class="btn sm" data-wl="${esc(f.st.name)}">Word lists</button><button class="btn sm quiet" data-rm="${esc(f.st.name)}" aria-label="Remove ${esc(f.st.name)}">Remove</button></div></td></tr>`).join('')
+        <td class="r"><div class="acts"><button class="btn sm recRow" data-rec="${esc(f.st.name)}">● Record</button><button class="btn sm" data-sum="${esc(f.st.name)}">Summary</button><button class="btn sm" data-wl="${esc(f.st.name)}">Word lists</button><button class="btn sm quiet" data-rm="${esc(f.st.name)}" aria-label="Remove ${esc(f.st.name)}" title="Remove">✕</button></div></td></tr>`).join('')
         || `<tr><td colspan="9" class="note">No one here${stuFilter === 'all' ? '' : ' for this filter'}.</td></tr>`}
     </tbody></table></div></div>
-    <p class="note">${expectations.length ? '' : 'Add ⚑ expected-progress markers on the Difficulty ladder (Passages) to fill in “vs expected”. '}Tap ● Record to start with that student; the rest of this list becomes Today’s list.</p>`;
+    <p class="note">${stLegend()} ${expectations.length ? 'Compared with what the ⚑ markers expected in the term of their latest reading. ' : 'Add ⚑ expected-progress markers on the Difficulty ladder (Passages) to fill in “vs expected”. '}Tap ● Record to start with that student; the rest of this list becomes Today’s list.</p>`;
 }
 $('#stuBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;

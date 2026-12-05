@@ -84,7 +84,7 @@ async function buildDemo() {
       const pas = PS.reduce((a, p) => Math.abs(p.d - lvl) < Math.abs(a.d - lvl) ? p : a);      // the teacher picks the passage nearest their level
       const words = pas.words.length, acc = Math.max(80, Math.min(100, Math.round((94 + (lvl - pas.d) * 1.3 + (rnd() - 0.5) * 4) * 10) / 10));
       const err = Math.round(words * (100 - acc) / 100), sc = Math.max(0, Math.round(err * (0.2 + rnd() * 0.5)));
-      const wcpm = Math.max(8, Math.round(25 + lvl * 1.6 + z * 6 + (rnd() - 0.5) * 10)), secs = Math.round((words - err) / wcpm * 60), week = 3 + extra + Math.floor(rnd() * 3);
+      const wcpm = Math.max(8, Math.round(25 + lvl * 1.6 + z * 6 + (rnd() - 0.5) * 10)), week = 3 + extra + Math.floor(rnd() * 3);
       const stem = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')} (T${t + 1} W${String(week).padStart(2, '0')}) - ${pas.t}`;
       const rdir = await dir.getDirectoryHandle(stem, { create: true }), base = `${name} - ${stem}`;
       await writeFile(rdir, base + '.wav', wav);
@@ -93,7 +93,6 @@ async function buildDemo() {
         return [w, '', mk && !['Self-corrected', 'Sounded out'].includes(mk) ? 'Error' : 'Correct', mk]; })]));
       rows.push([`R${day.getTime().toString(36).toUpperCase()}`, day.toLocaleDateString('en-AU'), day.getFullYear(), t + 1, week, name, cls, yr, pas.t, pas.l, pas.d, words, words, words, err, sc, acc, band(acc), wcpm,
         sc ? `1:${Math.max(1, Math.round((err + sc) / sc))}` : '–', String(2 + Math.floor(rnd() * 3)), k++ === 0 ? 'Sample data' : '', `${stem}/${base}.wav`]);
-      void secs;
     }
     await writeFile(dir, `${name} - readings.csv`, csvFile(rows));
   }

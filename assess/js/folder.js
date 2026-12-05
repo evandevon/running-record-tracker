@@ -326,7 +326,6 @@ function parseCsv(text) {
   if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
   return rows.filter(r => r.some(c => c !== ''));
 }
-const READ_COLS = () => ['Reading ID', ...res.columns.map(c => c[0]), 'Recording'];
 async function ensureMp3(r) {
   if (r.mp3 || !r.audio || typeof lamejs === 'undefined') return r.mp3;
   const { samples, rate } = await decodeToMono(r.audio);

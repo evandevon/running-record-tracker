@@ -9,7 +9,7 @@
    Loaded in order by assess/index.html (after session.js). */
 const BAND_COL = { Easy: '#0aac23', Instructional: '#fbb315', Hard: '#dc3c3d' };       // status colours, always with the word
 const BAND_ICON = { Easy: '✓', Instructional: '●', Hard: '▲' };
-const SERIES = ['#257de0', '#f47230', '#00b894', '#6a4ce2', '#ee7fac', '#008a17'];       // fixed order, never cycled past 6
+const SERIES = ['#6a4ce2', '#0e9aa7', '#257de0', '#d6559a', '#8c6d1f', '#64748b'];       // fixed order, never cycled past 6; no red, amber or green (those mean a status)
 const EXPECT_COL = 'var(--muted)';
 let wantStudent = '', sumMode = 'one', sumData = null, allData = null, grpSel = [], playIdx = -1, playAll = false, sumAudioUrl = null;
 
@@ -158,12 +158,6 @@ async function loadSummary(name) {
 }
 const fmtDate = d => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 const tile = (k, v, sub = '') => `<div class="tile"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-// how a difficulty compares with what's expected (within 2 counts as on track); always an icon and a word, never colour alone
-function vsTag(d, e) {
-  if (d == null || e == null) return '';
-  const [cls, txt] = d >= e + 2 ? ['above', '▲ Above'] : d <= e - 2 ? ['below', '▼ Below'] : ['ontrack', '● On track'];
-  return `<span class="vs ${cls}">${txt}</span>`;
-}
 function renderSummary() {
   const D = sumData, R = D.reads, z = R[R.length - 1], a = R[0];
   if (!R.length) { $('#sumBody').innerHTML = `<h2>${esc(D.name)}</h2><p class="note">No readings saved yet.</p><section class="card sumCard"><h3>Word lists</h3>${wordListsHtml()}</section>`; return; }
@@ -194,10 +188,10 @@ function renderSummary() {
   const mine = k => R.filter(x => x[k] != null).map(x => ({ x: x.when, y: x[k], r: x }));
   const grp = k => cmp ? byTerm(readsOf(cmp), k).map(p => ({ x: p.x, y: p.y, tip: [`${cmp.name} average: ${p.y}`, `${p.tk} · ${p.n} reading${p.n === 1 ? '' : 's'}, ${p.students} student${p.students === 1 ? '' : 's'}`] })) : [];
   const expPts = R.filter(x => x.exp != null).map(x => ({ x: x.when, y: x.exp, tip: [`Expected: ${x.exp}`, `${x.year === 'K' ? 'Kindergarten' : 'Year ' + x.year} Term ${x.term}`] }));
-  const series = k => [{ name: D.name.split(' ')[0], colour: SERIES[0], pts: mine(k), colourBy: k === 'diff' },
-    ...(cmp ? [{ name: `${cmp.name} average`, colour: SERIES[1], pts: grp(k), small: true }] : []),
-    ...(k === 'diff' && expPts.length ? [{ name: 'Expected', colour: EXPECT_COL, pts: expPts, dash: true }] : [])];
-  lineChart($('#chDiff'), series('diff'), { min: 1, max: 100, pad: 6, name: 'Difficulty', legend: $('#lgDiff'), bands: true });
+  const series = k => [...(k === 'diff' && expPts.length ? [{ name: 'Expected', colour: 'var(--st-ok)', pts: expPts, band: 2 }] : []),
+    { name: D.name.split(' ')[0], colour: k === 'diff' && expPts.length ? 'var(--ink)' : SERIES[0], pts: mine(k), colourBy: k === 'diff' ? (expPts.length ? 'status' : 'band') : false },
+    ...(cmp ? [{ name: `${cmp.name} average`, colour: SERIES[1], pts: grp(k), small: true }] : [])];
+  lineChart($('#chDiff'), series('diff'), { min: 1, max: 100, pad: 6, name: 'Difficulty', legend: $('#lgDiff'), bands: !expPts.length });
   lineChart($('#chAcc'), series('acc'), { min: 0, max: 100, lo: 50, refs: [[95, 'Easy 95%'], [90, 'Instructional 90%']], unit: '%', name: 'Accuracy', legend: $('#lgAcc') });
   lineChart($('#chWcpm'), series('wcpm'), { min: 0, name: 'WCPM', legend: $('#lgWcpm') });
   const notes = [];
@@ -239,10 +233,13 @@ function renderGroups() {
   const now = new Date();
   const rows = students.map(st => { const R = (allData[st.name] || { reads: [] }).reads, z = R[R.length - 1], d = [...R].reverse().find(x => x.diff != null), f = R.find(x => x.diff != null);
     return { st, R, z, d, expNow: d ? d.exp : null, ch: f && d && f !== d ? Math.round((d.diff - f.diff) * 10) / 10 : null }; });
-  const withD = rows.filter(r => r.d), below = rows.filter(r => r.d && r.expNow != null && r.d.diff <= r.expNow - 2).length;
+  rows.forEach(r => { r.s = !r.R.length ? 'n' : r.d ? statusOf(r.d.diff, r.expNow) : null; });
+  const withD = rows.filter(r => r.d), below = rows.filter(r => r.s === 'b' || r.s === 'wb').length;
   const stale = rows.filter(r => !r.z || (now - r.z.when) / 864e5 > 70).length;
   $('#sumBody').innerHTML = `
-    <div class="tiles">${tile('Students', students.length, `${rows.filter(r => r.R.length).length} with readings`)}${tile('Average latest difficulty', withD.length ? mean(withD.map(r => r.d.diff)).toFixed(1) : '–')}${tile('Below expected', below, 'at their latest reading')}${tile('Not read for 10 weeks', stale, 'or never')}</div>
+    <div class="tiles">${tile('Students', students.length, `${rows.filter(r => r.R.length).length} with readings`)}${tile('Average latest difficulty', withD.length ? mean(withD.map(r => r.d.diff)).toFixed(1) : '–')}${tile('Below or well below', below, 'at their latest reading')}${tile('Not read for 10 weeks', stale, 'or never')}</div>
+    <section class="card sumCard"><h3>How each group is tracking</h3><div id="gSnap"></div>
+      <p class="note">${stLegend()} Each student’s latest reading against what the ⚑ markers expected that term. Hover a dot for the name.</p></section>
     <section class="card sumCard"><h3>Highest difficulty each student reads</h3><div class="chart" id="gBars"></div><div class="slegend" id="lgB"></div>
       <p class="note">Each bar is the hardest passage the student has read with 90%+ accuracy (instructional or easy). A striped bar means they haven’t reached 90% yet: it shows the hardest they’ve tried. <b>?</b> = not read yet. Expected is for the current term (Term ${curTerm()}), from the ⚑ markers.</p></section>
     <section class="card sumCard"><h3>Average difficulty by term</h3><div class="chart" id="gDiff"></div><div class="slegend" id="lgG"></div>
@@ -254,9 +251,9 @@ function renderGroups() {
     <section class="card sumCard"><h3>Students</h3><p class="note">Tap a name for their own summary. Tap a heading to sort.</p>
       <div class="tblWrap"><table class="yg grpTbl"><thead><tr>${['Student', 'Class', 'Year', 'Groups', 'Readings', 'Latest difficulty', 'Expected then', 'vs expected', 'Change', 'Accuracy', 'WCPM', 'Last read'].map((h, i) => `<th data-sort="${i}">${h}</th>`).join('')}</tr></thead><tbody>
       ${rows.map(r => { const last = r.z ? r.z.when : null, days = last ? Math.floor((now - last) / 864e5) : null;
-        return `<tr><td><button class="linkbtn" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></td><td>${esc(r.st.cls)}</td><td>${esc(r.st.year)}</td><td>${esc((r.st.groups || []).join('; '))}</td><td data-v="${r.R.length}">${r.R.length}</td>
+        return `<tr class="stRow"${r.s ? ` style="--c:${stColour(r.s)}"` : ''}><td><button class="linkbtn" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></td><td>${esc(r.st.cls)}</td><td>${esc(r.st.year)}</td><td>${esc((r.st.groups || []).join('; '))}</td><td data-v="${r.R.length}">${r.R.length}</td>
         <td data-v="${r.d ? r.d.diff : -1}">${r.d ? `${r.d.diff}${r.d.label ? ` <span class="note">${esc(r.d.label)}</span>` : ''}` : '–'}</td><td data-v="${r.expNow ?? -1}">${r.expNow ?? '–'}</td>
-        <td data-v="${r.d && r.expNow != null ? r.d.diff - r.expNow : -999}">${vsTag(r.d && r.d.diff, r.expNow)}</td><td data-v="${r.ch ?? -999}">${r.ch == null ? '–' : (r.ch > 0 ? '+' : '') + r.ch}</td>
+        <td data-v="${r.d && r.expNow != null ? r.d.diff - r.expNow : -999}">${r.s === 'n' ? stChip('n') : vsTag(r.d && r.d.diff, r.expNow)}</td><td data-v="${r.ch ?? -999}">${r.ch == null ? '–' : (r.ch > 0 ? '+' : '') + r.ch}</td>
         <td data-v="${r.z && r.z.acc != null ? r.z.acc : -1}">${r.z && r.z.acc != null ? `${r.z.acc}% <span class="bandTag" style="--b:${BAND_COL[r.z.band] || '#888'}">${BAND_ICON[r.z.band] || ''} ${esc(r.z.band)}</span>` : '–'}</td>
         <td data-v="${r.z && r.z.wcpm != null ? r.z.wcpm : -1}">${r.z && r.z.wcpm != null ? r.z.wcpm : '–'}</td>
         <td data-v="${days ?? 99999}"><span class="lastRead ${days == null ? 'never' : days < 1 ? 'today' : 'past'}">${last ? fmtDate(last) : 'never'}</span></td></tr>`; }).join('')}
@@ -265,6 +262,7 @@ function renderGroups() {
     const pts = byTerm(rs, k).map(p => ({ x: p.x, y: p.y, tip: [`${g.name}: ${p.y}`, `${p.tk} · ${p.n} reading${p.n === 1 ? '' : 's'}, ${p.students} student${p.students === 1 ? '' : 's'}`] }));
     const ex = withExp ? byTerm(rs, 'exp').map(p => ({ x: p.x, y: p.y, tip: [`${g.name} expected: ${p.y}`, p.tk] })) : [];
     return [{ name: g.name, colour: SERIES[i], pts }, ...(ex.length ? [{ name: `${g.name} expected`, colour: SERIES[i], pts: ex, dash: true }] : [])]; });
+  classSnapshot($('#gSnap'), G.map((g, i) => ({ g, colour: SERIES[i], rows: rows.filter(r => g.has(r.st)) })));
   barChart($('#gBars'), rows.map(r => {
     const ok = r.R.filter(x => x.diff != null && (x.acc == null || x.acc >= 90)), tried = r.R.filter(x => x.diff != null);
     const top = a => a.reduce((m, x) => !m || x.diff > m.diff ? x : m, null), best = top(ok) || top(tried);
@@ -284,6 +282,36 @@ $('#sumBody').addEventListener('click', e => {
   [...tb.rows].sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * (up ? 1 : -1); }).forEach(r => tb.append(r));
 });
 
+// about how many difficulty points one term of progress is, from the ⚑ markers (4 with the free passages)
+function termStep() {
+  const E = [...expectations].map(e => ({ k: yearIndex(e.year) * 4 + e.term - 1, n: e.num })).sort((a, b) => a.k - b.k);
+  const steps = E.slice(1).map((e, i) => (e.n - E[i].n) / (e.k - E[i].k)).filter(v => v > 0 && isFinite(v));
+  return steps.length ? Math.round(mean(steps) * 10) / 10 : 4;
+}
+/* ---------- class snapshot: a status strip per grouping, then every child on one "behind ↔ ahead" line ---------- */
+function classSnapshot(el, groups) {
+  const step = termStep(), lim = step * 4, W = el.clientWidth || 640, L = 130, R = 16, plotW = W - L - R;
+  const X = g => L + (Math.max(-lim, Math.min(lim, g)) + lim) / (2 * lim) * plotW;
+  const strips = groups.map(({ g, rows }) => {
+    const c = ST_ORDER.map(k => [k, rows.filter(r => r.s === k).length]).filter(x => x[1]), tot = c.reduce((a, x) => a + x[1], 0), none = rows.length - tot;
+    return `<div class="snapRow"><b title="${esc(g.name)}">${esc(g.name)}</b><div class="snapBar" role="img" aria-label="${esc(g.name)}: ${c.map(([k, n]) => `${n} ${ST[k].t}`).join(', ')}">${c.map(([k, n]) =>
+      `<span class="st-${k}${k === 'n' ? ' nr' : ''}" style="flex:${n} 1 0" title="${n} ${ST[k].t}">${ST[k].i} ${n}</span>`).join('')}</div><span class="note">${rows.length} student${rows.length === 1 ? '' : 's'}${none ? ` · ${none} without an expectation` : ''}</span></div>`;
+  }).join('');
+  const rowH = 58, H = groups.length * rowH + 34;
+  const dots = groups.map(({ g, rows }, gi) => {
+    const y0 = gi * rowH + rowH - 8, stack = {};
+    return `<text x="${L - 10}" y="${y0 - 6}" class="ax" text-anchor="end" style="font-weight:700;fill:var(--ink)">${esc(g.name.length > 16 ? g.name.slice(0, 15) + '…' : g.name)}</text><line x1="${L}" x2="${W - R}" y1="${y0}" y2="${y0}" stroke="var(--line)"/>`
+      + rows.filter(r => r.d && r.expNow != null).sort((a, b) => (a.d.diff - a.expNow) - (b.d.diff - b.expNow)).map(r => {
+        const gap = r.d.diff - r.expNow, bx = Math.round(X(gap) / 12), n = stack[bx] = (stack[bx] || 0) + 1, cx = bx * 12, cy = y0 - 7 - (n - 1) * 11;
+        return `<circle cx="${cx}" cy="${Math.max(gi * rowH + 6, cy)}" r="5.5" fill="${stColour(r.s)}" stroke="var(--card)" stroke-width="1.5" tabindex="0" class="sdot"><title>${esc(r.st.name)}: ${r.d.diff} (expected ${r.expNow}) · ${ST[r.s].t}</title></circle>`; }).join('');
+  }).join('');
+  const ticks = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(t => `<line x1="${X(t * step)}" x2="${X(t * step)}" y1="0" y2="${H - 30}" class="grid"/><text x="${X(t * step)}" y="${H - 12}" class="ax" text-anchor="middle">${t === 0 ? 'expected' : `${Math.abs(t)} term${Math.abs(t) === 1 ? '' : 's'} ${t < 0 ? 'behind' : 'ahead'}`}</text>`).join('');
+  el.innerHTML = `<div class="snapStrips">${strips}</div>
+    <h4 class="snapH">Every student: behind or ahead of expected</h4>
+    <div class="chart"><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Each student's latest reading, behind or ahead of expected">
+      ${ticks}<line x1="${X(0)}" x2="${X(0)}" y1="0" y2="${H - 30}" stroke="var(--st-ok)" stroke-width="2.5" stroke-dasharray="1 5" stroke-linecap="round"/>${dots}</svg></div>
+    <p class="note">One term ≈ ${step} difficulty points (from your ⚑ markers). The dotted green line is expected; on track is within 2 of it. Dots past the ends are further out.</p>`;
+}
 // the current school term: the one confirmed for Record, or a guess from the date (NSW terms)
 function curTerm() { if (typeof termConfirmed === 'function' && termConfirmed()) return +$('#termSel').value; const m = new Date().getMonth(); return m < 4 ? 1 : m < 6 ? 2 : m < 9 ? 3 : 4; }
 /* ---------- a bar per student: highest difficulty read; ? outline if never read; dotted expected, solid group average ---------- */
@@ -297,26 +325,29 @@ function barChart(el, items, lg) {
   const X = i => m.l + band * i + band / 2, Y = v => m.t + (1 - v / y1) * (H - m.t - m.b), base = Y(0);
   const short = s => { const [f, ...l] = s.split(' '); return l.length ? `${f} ${l[l.length - 1][0]}` : f; };
   const ticks = niceTicks(0, y1, 4);
-  lg.innerHTML = `<span><i class="dot" style="background:${SERIES[0]};border-radius:3px"></i>Highest at 90%+</span><span><svg width="14" height="14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="2" fill="url(#hatchL)" stroke="${SERIES[0]}"/></svg>Not at 90% yet</span>`
+  items.forEach(x => { x.k = x.best && x.exp != null ? statusOf(x.best.diff, x.exp) : x.best ? 'x' : 'n'; });
+  const kCol = k => k === 'x' ? 'var(--muted)' : stColour(k), used = ST_ORDER.filter(k => k !== 'n' && items.some(x => x.k === k));
+  lg.innerHTML = (used.length ? `<span>${stLegend(used)}</span>` : '') + `<span><svg width="14" height="14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="2" fill="url(#hatch-x)" stroke="var(--muted)"/></svg>Striped: not at 90% yet</span>`
     + `<span><svg width="14" height="14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="2" fill="none" stroke="var(--muted)" stroke-dasharray="3 2"/></svg>? Not read yet</span>`
-    + (exps.length ? `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="var(--ink)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/></svg>Expected</span>` : '')
-    + (avg != null ? `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="${SERIES[1]}" stroke-width="2"/></svg>Group average</span>` : '')
+    + (exps.length ? `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="var(--st-ok)" stroke-width="2.5" stroke-dasharray="1 5" stroke-linecap="round"/></svg>Expected</span>` : '')
+    + (avg != null ? `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="${SERIES[0]}" stroke-width="2"/></svg>Group average</span>` : '')
 ;
   if (!n) { el.innerHTML = '<p class="note">No students in this grouping.</p>'; return; }
   const bars = items.map((x, i) => {
     const cx = X(i), lab = many ? `<text x="${cx}" y="${base + 12}" class="ax" text-anchor="end" transform="rotate(-40 ${cx} ${base + 12})">${esc(short(x.name))}</text>` : `<text x="${cx}" y="${base + 16}" class="ax" text-anchor="middle">${esc(short(x.name))}</text>`;
-    const expTick = x.exp != null && oneExp == null ? `<line x1="${cx - band * 0.45}" x2="${cx + band * 0.45}" y1="${Y(x.exp)}" y2="${Y(x.exp)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>` : '';
+    const expTick = x.exp != null && oneExp == null ? `<line x1="${cx - band * 0.45}" x2="${cx + band * 0.45}" y1="${Y(x.exp)}" y2="${Y(x.exp)}" stroke="var(--st-ok)" stroke-width="2.5" stroke-dasharray="1 5" stroke-linecap="round"/>` : '';
     if (!x.best) { const h = Math.min(46, (base - m.t) * 0.3);
       return `<g class="bar" data-i="${i}" tabindex="0"><rect x="${cx - bw / 2}" y="${base - h}" width="${bw}" height="${h}" rx="4" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${cx}" y="${base - h / 2 + 6}" text-anchor="middle" class="qm">?</text>${expTick}${lab}</g>`; }
     const y = Y(x.best.diff), h = base - y, r = Math.min(4, h / 2);
     const d = `M${cx - bw / 2} ${base}V${y + r}Q${cx - bw / 2} ${y} ${cx - bw / 2 + r} ${y}H${cx + bw / 2 - r}Q${cx + bw / 2} ${y} ${cx + bw / 2} ${y + r}V${base}Z`;
-    return `<g class="bar" data-i="${i}" tabindex="0"><path d="${d}" fill="${x.reached ? SERIES[0] : 'url(#hatchL)'}" stroke="${x.reached ? 'none' : SERIES[0]}" stroke-width="1.5"/>${expTick}${lab}</g>`;
+    const icon = x.k !== 'x' && h > 20 && bw >= 16 ? `<text x="${cx}" y="${y + 14}" text-anchor="middle" class="bIcon"${x.reached ? '' : ` style="fill:${kCol(x.k)}"`}>${ST[x.k].i}</text>` : '';
+    return `<g class="bar" data-i="${i}" tabindex="0"><path d="${d}" fill="${x.reached ? kCol(x.k) : `url(#hatch-${x.k})`}" stroke="${kCol(x.k)}" stroke-width="1.5"/>${icon}${expTick}${lab}</g>`;
   }).join('');
-  const hline = (v, cls, stroke, dash, label) => `<line x1="${m.l}" x2="${W - m.r + 4}" y1="${Y(v)}" y2="${Y(v)}" stroke="${stroke}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}" stroke-linecap="round"` : ''} class="${cls}"/><text x="${W - m.r + 8}" y="${Y(v) + 4}" class="ax refl" style="fill:var(--ink)">${label}</text>`;
-  const lines = [oneExp != null ? hline(oneExp, 'expL', 'var(--ink)', '2 4', `Expected ${oneExp}`) : '', avg != null ? hline(avg, 'avgL', SERIES[1], '', `Average ${avg}`) : ''];
+  const hline = (v, cls, stroke, dash, label) => `<line x1="${m.l}" x2="${W - m.r + 4}" y1="${Y(v)}" y2="${Y(v)}" stroke="${stroke}" stroke-width="${dash ? 2.5 : 2}" ${dash ? `stroke-dasharray="${dash}" stroke-linecap="round"` : ''} class="${cls}"/><text x="${W - m.r + 8}" y="${Y(v) + 4}" class="ax refl" style="fill:var(--ink)">${label}</text>`;
+  const lines = [oneExp != null ? hline(oneExp, 'expL', 'var(--st-ok)', '1 5', `Expected ${oneExp}`) : '', avg != null ? hline(avg, 'avgL', SERIES[0], '', `Average ${avg}`) : ''];
   if (oneExp != null && avg != null && Math.abs(Y(oneExp) - Y(avg)) < 14) lines[Y(avg) < Y(oneExp) ? 1 : 0] = lines[Y(avg) < Y(oneExp) ? 1 : 0].replace(/y="([\d.]+)" class="ax refl"/, (s, y) => `y="${+y - 8}" class="ax refl"`), lines[Y(avg) < Y(oneExp) ? 0 : 1] = lines[Y(avg) < Y(oneExp) ? 0 : 1].replace(/y="([\d.]+)" class="ax refl"/, (s, y) => `y="${+y + 8}" class="ax refl"`);
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Highest difficulty read by each student${avg != null ? `, group average ${avg}` : ''}${oneExp != null ? `, expected ${oneExp}` : ''}">
-    <defs><pattern id="hatchL" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--card)"/><line x1="0" y1="0" x2="0" y2="6" stroke="${SERIES[0]}" stroke-width="2.5"/></pattern></defs>
+    <defs>${['wb', 'b', 'ok', 'a', 'x'].map(k => `<pattern id="hatch-${k}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--card)"/><line x1="0" y1="0" x2="0" y2="6" stroke="${kCol(k)}" stroke-width="2.5"/></pattern>`).join('')}</defs>
     ${ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${m.l - 6}" y="${Y(t) + 4}" class="ax" text-anchor="end">${t}</text>`).join('')}
     ${bars}${lines.join('')}<line x1="${m.l}" x2="${W - m.r}" y1="${base}" y2="${base}" stroke="var(--muted)"/></svg><div class="tip" hidden></div>`;
   const svg = el.querySelector('svg'), tip = el.querySelector('.tip');
@@ -334,8 +365,11 @@ function barChart(el, items, lg) {
 function lineChart(el, series, o) {
   series = series.filter(s => s.pts.length);
   const all = series.flatMap(s => s.pts);
-  if (o.legend) o.legend.innerHTML = series.map(s => `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="${s.colour}" stroke-width="2.5" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/></svg>${esc(s.name)}</span>`).join('')
-    + (o.bands && all.some(p => p.r) ? Object.keys(BAND_COL).map(b => `<span><i class="dot" style="background:${BAND_COL[b]}"></i>${BAND_ICON[b]} ${b}</span>`).join('') : '');
+  const pStatus = (s, p) => s.colourBy === 'status' && p.r ? statusOf(p.y, p.r.exp) : null;
+  if (o.legend) o.legend.innerHTML = series.map(s => s.band ? `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="var(--st-ok)" stroke-width="2.5" stroke-dasharray="1 4" stroke-linecap="round"/></svg>${esc(s.name)}</span>`
+      : `<span><svg width="26" height="10" aria-hidden="true"><line x1="1" x2="25" y1="5" y2="5" stroke="${s.colour}" stroke-width="2.5" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/></svg>${esc(s.name)}</span>`).join('')
+    + (o.bands && all.some(p => p.r) ? Object.keys(BAND_COL).map(b => `<span><i class="dot" style="background:${BAND_COL[b]}"></i>${BAND_ICON[b]} ${b}</span>`).join('') : '')
+    + (series.some(s => s.colourBy === 'status') ? (() => { const ks = ST_ORDER.filter(k => series.some(s => s.pts.some(p => pStatus(s, p) === k))); return ks.length ? `<span>${stLegend(ks)}</span>` : ''; })() : '');
   if (!all.length) { el.innerHTML = '<p class="note">Nothing to show yet.</p>'; return; }
   const W = el.clientWidth || 640, H = el.classList.contains('sm') ? 190 : 260, m = { l: 40, r: 16, t: 14, b: 30 };
   const ys = all.map(p => p.y); let y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -351,16 +385,18 @@ function lineChart(el, series, o) {
     ${ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${m.l - 6}" y="${Y(t) + 4}" class="ax" text-anchor="end">${t}${unit}</text>`).join('')}
     ${(o.refs || []).filter(r => r[0] >= y0 && r[0] <= y1).map((r, k) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(r[0])}" y2="${Y(r[0])}" class="ref"/><text x="${m.l + 6}" y="${Y(r[0]) + (k ? 13 : -4)}" class="ax refl">${r[1]}</text>`).join('')}
     ${dTicks.map(t => `<text x="${X(t)}" y="${H - 8}" class="ax" text-anchor="middle">${new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', ...(x1 - x0 > 300 * 864e5 ? { year: '2-digit' } : {}) })}</text>`).join('')}
-    ${series.map(s => s.pts.length > 1 ? `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + X(+p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="${s.colour}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="6 5"' : ''}/>` : '').join('')}
+    ${series.map(s => s.pts.length > 1 ? `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + X(+p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="${s.colour}" stroke-width="${s.band ? 2.5 : 2}" stroke-linejoin="round" stroke-linecap="round" ${s.band ? 'stroke-dasharray="1 5"' : s.dash ? 'stroke-dasharray="6 5"' : ''}/>` : '').join('')}
     <line class="cross" y1="${m.t}" y2="${H - m.b}" x1="0" x2="0" visibility="hidden"/>
-    ${flat.map((p, i) => { const s = series[p.si], r = s.dash ? 3.5 : s.small ? 4.5 : 5.5;
-      return `<circle cx="${X(+p.x)}" cy="${Y(p.y)}" r="${r}" fill="${s.colourBy && p.r ? BAND_COL[p.r.band] || s.colour : s.dash ? 'var(--card)' : s.colour}" stroke="${s.dash ? s.colour : 'var(--card)'}" stroke-width="2" class="pt" data-i="${i}" tabindex="0"/>`; }).join('')}
+    ${flat.map((p, i) => { const s = series[p.si], r = s.band ? 2.5 : s.dash ? 3.5 : s.small ? 4.5 : s.colourBy === 'status' ? 7 : 5.5, k = pStatus(s, p);
+      const fill = k ? stColour(k) : s.colourBy && p.r ? BAND_COL[p.r.band] || s.colour : s.dash || s.band ? 'var(--card)' : s.colour;
+      return `<circle cx="${X(+p.x)}" cy="${Y(p.y)}" r="${r}" fill="${fill}" stroke="${s.dash || s.band ? s.colour : 'var(--card)'}" stroke-width="2" class="pt" data-i="${i}" tabindex="0"/>`; }).join('')}
   </svg><div class="tip" hidden></div>`;
   const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), cross = el.querySelector('.cross');
   const show = i => { const p = flat[i], s = series[p.si], cx = X(+p.x), cy = Y(p.y), r = p.r;
     cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
     tip.replaceChildren();
-    const lines = p.tip || [`${s.name}: ${p.y}${unit}`, ...(r ? [fmtDate(r.when) + ` · T${r.term ?? ''} W${r.week}`, r.passage + (r.label ? ` (${r.label})` : ''), r.acc != null ? `${BAND_ICON[r.band] || ''} ${r.acc}% ${r.band}${r.wcpm != null ? ` · ${r.wcpm} WCPM` : ''}` : ''] : [])];
+    const k = pStatus(s, p);
+    const lines = p.tip || [`${s.name}: ${p.y}${unit}`, ...(k ? [`${ST[k].i} ${ST[k].t} (expected ${r.exp})`] : []), ...(r ? [fmtDate(r.when) + ` · T${r.term ?? ''} W${r.week}`, r.passage + (r.label ? ` (${r.label})` : ''), r.acc != null ? `${BAND_ICON[r.band] || ''} ${r.acc}% ${r.band}${r.wcpm != null ? ` · ${r.wcpm} WCPM` : ''}` : ''] : [])];
     lines.filter(Boolean).forEach((t, k) => { const d = document.createElement(k ? 'div' : 'b'); d.textContent = t; tip.append(d); });
     tip.hidden = false; const bw = el.clientWidth, tw = tip.offsetWidth; tip.style.left = Math.min(bw - tw - 4, Math.max(4, cx / W * bw - tw / 2)) + 'px'; tip.style.top = Math.max(0, cy - tip.offsetHeight - 14) + 'px'; };
   const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
