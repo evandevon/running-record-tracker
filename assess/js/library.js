@@ -4,12 +4,14 @@
                                 Difficulty: 32          where it sits on one shared 1–100 difficulty scale (what progress graphs use);
                                                         several passages can share a number
                                 Label: Pip and Tim 4-2-3   the book's own level, in the teacher's words (optional)
+                                Edition: 2021            which edition of the book (optional)
+                                Graphemes: oo, le, ow   the letters and sounds the passage practises (optional; shown with the passage)
                               Older files: "Level: 32" (a number) reads as the difficulty; "Level: Year 2–3" (text) becomes the label;
                               a "Scheme:" line is joined onto the front of the label.
      Word lists/<Name>.txt    optional "Colour: #1d4ed8" line, a blank line, then the words (one per line, or spaces/commas)
    With no files of its own the folder shows the made-up samples, marked (sample). */
 const PASS_DIR = 'Passages', LIST_DIR = 'Word lists';
-const SAMPLE_PASSAGES = PASSAGES.map(p => ({ ...p, num: null, label: p.level })), SAMPLE_LISTS = lists.map(l => ({ ...l }));
+const SAMPLE_PASSAGES = PASSAGES.map(p => ({ ...p })), SAMPLE_LISTS = lists.map(l => ({ ...l }));
 const LIST_COLOURS = ['#1d4ed8', '#7e22ce', '#b45309', '#0f766e', '#be185d', '#4d7c0f', '#9f1239', '#0369a1'];
 let libLists = SAMPLE_LISTS, passSample = true, listSample = true, libTab = 'p', libEdit = null, libSure = null;
 const oneLine = s => String(s || '').replace(/\s+/g, ' ').trim();
@@ -19,20 +21,21 @@ function parseTxt(text) {
   const lines = (text || '').replace(/^﻿/, '').split(/\r?\n/), head = {};
   let k = 0;
   for (; k < lines.length; k++) {
-    const m = /^\s*(title|difficulty|level|scheme|label|colour|color)\s*:\s*(.*)$/i.exec(lines[k]);
+    const m = /^\s*(title|difficulty|level|scheme|label|edition|graphemes|colour|color)\s*:\s*(.*)$/i.exec(lines[k]);
     if (!m) break;
     head[m[1].toLowerCase().replace('color', 'colour')] = m[2].trim();
   }
   return { head, body: lines.slice(k).join('\n') };
 }
-const passTxt = p => { const h = [p.num ? `Difficulty: ${p.num}` : '', p.label ? `Label: ${oneLine(p.label)}` : ''].filter(Boolean);
+const passTxt = p => { const h = [p.num ? `Difficulty: ${p.num}` : '', p.label ? `Label: ${oneLine(p.label)}` : '',
+    p.edition ? `Edition: ${oneLine(p.edition)}` : '', p.graphemes ? `Graphemes: ${oneLine(p.graphemes)}` : ''].filter(Boolean);
   return (h.length ? h.join('\r\n') + '\r\n\r\n' : '') + p.text + '\r\n'; };
 // difficulty 1–100 (p.num) and label from a passage's header; older files: a numeric "Level:" is the difficulty, a text one the label
 const isDiff = v => /^\s*\d{1,3}\s*$/.test(v || '') && +v >= 1 && +v <= 100;
 function levelInfo(head) {
   const num = isDiff(head.difficulty) ? +head.difficulty : isDiff(head.level) ? +head.level : null;
   const label = [head.scheme, head.label || (head.level && !isDiff(head.level) ? head.level : '')].filter(Boolean).join(' ');
-  return { num, label, level: levelName({ num, label }) };
+  return { num, label, edition: head.edition || '', graphemes: head.graphemes || '', level: levelName({ num, label }) };
 }
 // e.g. "PM Benchmark 18 · difficulty 40", "Difficulty 32", "Year 2"
 const levelName = p => { const lab = p.label || '';
@@ -97,28 +100,29 @@ function renderLibrary() {
     : sample ? `Your <b>${where}</b> folder is empty, so these made-up samples are showing. Add your own and the samples disappear.`
     : `${items.length} ${isP ? 'passage' : 'word list'}${items.length === 1 ? '' : 's'} in <b>${esc(root.name)} › ${where}</b>.`;
   const row = (x, k) => {
-    const sub = isP ? `${esc(x.level || 'No level')} · ${x.text.split(' ').length} words` : `${listWordArr(x.words).length} words`;
+    const sub = isP ? `${esc(x.level || 'No level')} · ${x.text.split(' ').length} words${x.graphemes ? ` · sounds: ${esc(x.graphemes)}` : ''}` : `${listWordArr(x.words).length} words`;
     const dot = isP ? '' : `<i class="ldot" style="background:${esc(x.colour)}"></i>`;
     const acts = !root || sample ? '' : `<button class="btn" data-edit="${k}">Edit</button><button class="btn${libSure === k ? ' danger' : ''}" data-del="${k}">${libSure === k ? 'Sure? Remove' : 'Remove'}</button>`;
     return `<div class="f">${dot}<span><b>${esc(isP ? x.title : x.name)}</b> <span class="note">${sub}${sample ? ' (sample)' : ''}</span></span>${acts}</div>`;
   };
   $('#dlList').innerHTML = `<div class="ftree">${items.map(row).join('') || '<div class="f note">None yet</div>'}</div>`
-    + (root ? `<div class="bar">${libEdit ? '' : `<button class="btn pri" id="dlNew">＋ New ${isP ? 'passage' : 'word list'}</button>`}${sample ? `<button class="btn" id="dlSamples">Add the sample ${isP ? 'passages' : 'word lists'} (to edit them)</button>` : ''}</div>` : '');
+    + (root ? `<div class="bar">${libEdit ? '' : `<button class="btn pri" id="dlNew">＋ New ${isP ? 'passage' : 'word list'}</button>`}${sample ? `<button class="btn" id="dlSamples">${isP ? 'Add the 12 free passages (Kindergarten to Year 2)' : 'Add the sample word lists (to edit them)'}</button>` : ''}</div>` : '');
   $('#dlForm').hidden = !libEdit;
   $('#dlHelp').innerHTML = isP
-    ? 'Each passage is a plain text file in the <b>Passages</b> folder. Its <b>difficulty</b> (1–100) puts every passage on one shared scale for the progress graphs: set it here or on the <b>Difficulty ladder</b>. Passages can share a number. The <b>label</b> is optional: the book’s own level in your words (e.g. Pip and Tim 4-2-3). In Notepad: the file name is the title, then lines like <code>Difficulty: 32</code> and <code>Label: Pip and Tim 4-2-3</code>, a blank line, then the text.'
+    ? 'Each passage is a plain text file in the <b>Passages</b> folder. Its <b>difficulty</b> (1–100) puts every passage on one shared scale for the progress graphs: set it here or on the <b>Difficulty ladder</b>. Passages can share a number. The <b>label</b> is optional: the book’s own level in your words (e.g. Pip and Tim 4-2-3). In Notepad: the file name is the title, then lines like <code>Difficulty: 32</code>, <code>Label: Pip and Tim 4-2-3</code>, <code>Edition: 2021</code> and <code>Graphemes: oo, le, ow</code> (all optional), a blank line, then the text.'
     : 'This is the shared <b>library</b> of word lists: plain text files in the <b>Word lists</b> folder (file name = list name, then the words). Give a student their own copy with <b>Word lists</b> next to the student picker, then change it just for them. Changing the library later doesn’t change anyone’s copy. If a word is in two lists, the first list (A–Z) wins.';
   if (libEdit) fillForm();
 }
 function fillForm() {
   const isP = libTab === 'p', x = libEdit.item || {};
   $('#dlNameLbl').textContent = isP ? 'Title' : 'List name';
-  $('#dlLevelL').hidden = !isP; $('#dlColourL').hidden = isP;
+  $('#dlLevelL').hidden = !isP; $('#dlSoundsL').hidden = !isP; $('#dlColourL').hidden = isP;
   $('#dlTextLbl').textContent = isP ? 'Passage' : 'Words';
   $('#dlTextNote').textContent = isP ? 'type or paste it in; line breaks become spaces' : 'one per line, or separated by spaces or commas';
   if (!libEdit.filled) {
     $('#dlName').value = isP ? x.title || '' : x.name || '';
     $('#dlLevel').value = x.num || ''; $('#dlLabel').value = x.label || (x.num ? '' : x.level || '');
+    $('#dlEdition').value = x.edition || ''; $('#dlGraphemes').value = x.graphemes || '';
     $('#dlColour').value = isHex(x.colour) ? x.colour : LIST_COLOURS[lists.length % LIST_COLOURS.length];
     $('#dlText').value = isP ? x.text || '' : listWordArr(x.words).join('\n');
     libEdit.filled = true;
@@ -135,7 +139,8 @@ async function saveItem() {
   const file = name + '.txt', old = libEdit.item && libEdit.item.file;
   if (file.toLowerCase() !== (old || '').toLowerCase() && await exists(dir, file)) { $('#dlPreview').textContent = `There’s already one called “${name}”. Choose another name.`; return; }
   const lv = parseInt($('#dlLevel').value, 10);
-  const data = isP ? passTxt({ num: lv >= 1 && lv <= 100 ? lv : null, label: $('#dlLabel').value.trim(), text: oneLine($('#dlText').value) }) : listTxt({ colour: $('#dlColour').value, words: $('#dlText').value });
+  const data = isP ? passTxt({ num: lv >= 1 && lv <= 100 ? lv : null, label: $('#dlLabel').value.trim(), edition: $('#dlEdition').value.trim(),
+      graphemes: $('#dlGraphemes').value.trim(), text: oneLine($('#dlText').value) }) : listTxt({ colour: $('#dlColour').value, words: $('#dlText').value });
   try {
     await writeFile(dir, file, data);
     if (old && old !== file) { try { await dir.removeEntry(old); } catch { } }
@@ -150,7 +155,7 @@ async function addSamples() {
     if (!(await exists(dir, file))) await writeFile(dir, file, isP ? passTxt(x) : listTxt(x));
   }
   await loadLibrary(); renderLibrary();
-  $('#dlMsg').textContent = `✓ Added the sample ${isP ? 'passages' : 'word lists'}. Edit or remove them as you like.`;
+  $('#dlMsg').textContent = isP ? '✓ Added the 12 Open Reading Checks passages, with their difficulties. Edit or remove them as you like.' : '✓ Added the sample word lists. Edit or remove them as you like.';
 }
 $('#dlgLibrary').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;

@@ -6,10 +6,10 @@
    Below the ladder, a table compares passages using the readings so far.
    Loaded in order by assess/index.html (after library.js). */
 let ladderDrag = null;
-// rewrite one passage's file with a new difficulty (its text and label unchanged)
+// rewrite one passage's file with a new difficulty (its text, label, edition and graphemes unchanged)
 async function setDifficulty(p, num) {
   const d = await root.getDirectoryHandle(PASS_DIR, { create: true });
-  await writeFile(d, p.file, passTxt({ num, label: p.label, text: p.text }));
+  await writeFile(d, p.file, passTxt({ ...p, num }));
   p.num = num; p.level = levelName(p);
 }
 

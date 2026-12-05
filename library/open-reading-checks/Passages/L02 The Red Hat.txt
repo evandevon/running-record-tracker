@@ -1,0 +1,17 @@
+Difficulty: 8
+Label: Open Reading Checks K T2
+Edition: 2026
+Graphemes: c, k, e, u, r, h, b, f, l
+
+The Red Hat
+Mum got a red hat.
+Tad put the hat on.
+"It is big on him," said Min.
+Min put the hat on Dot.
+"It fits Dot!" said Tad.
+Dot ran up to the log.
+The hat got mud on it.
+Dot kept the hat on.
+Mum was not mad.
+"It is Dot's hat," said Mum.
+Dot can nap in it.

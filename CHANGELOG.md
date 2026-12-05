@@ -1,5 +1,9 @@
 # Changelog
 
+## Reading check (2026-12-05): free passages, Edition and Graphemes
+- **Open Reading Checks** in `library/open-reading-checks/`: 12 original decodable passages (Kindergarten Term 1 to Year 2 Term 4, about a minute each, difficulty 4–48), with `Expectations.csv`, `Sequence.csv` and a README. They are now the app's sample passages: **Passages › Add the 12 free passages** writes them to the folder with their difficulties.
+- Passage files can have `Edition:` and `Graphemes:` header lines. They used to be read as part of the passage text; now they're read, kept when a passage is edited or moved on the ladder, editable in the Passages dialog, and the sounds show in the passage list and next to the passage on Record.
+
 ## 0.4.0 (2026-11-13): full-width layout, waveform player, recordings per term
 - **New full-width layout** with a sidebar: Record, Recording history, Term overview, Setup, and Folder & privacy. Each part has its own colour (red for recording, indigo for listening, teal for the term overview, amber for setup, green for privacy), used in its heading, its sidebar item and its accents. The current folder is shown at the bottom of the sidebar with a green dot when connected.
 - Opens on **Folder & privacy** until a folder is connected, then on **Record**. After first choosing a folder, it goes to Setup if there's no class list yet.
