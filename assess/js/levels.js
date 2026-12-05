@@ -73,10 +73,10 @@ function renderLadder(focusN) {
   let rungs = ''; for (let n = 100; n >= 1; n--) rungs += `<div class="rung${by[n] ? ' has' : ''}${ex[n] ? ' hasE' : ''}" data-n="${n}"><span class="rn">${n}</span><div class="rc">${(by[n] || []).map(card).join('')}</div><div class="re">${(ex[n] || []).sort((a, b) => expKey(a.year, a.term) - expKey(b.year, b.term)).map(mark).join('')}</div></div>`;
   const bad = expectations.filter(a => expectations.some(b => expKey(b.year, b.term) < expKey(a.year, a.term) && b.num > a.num));
   $('#dlList').innerHTML = (loose.length ? `<div class="tray" data-n="0"><span class="note">Not placed yet: drag onto a number</span><div class="rc">${loose.map(card).join('')}</div></div>` : '')
-    + (editable ? `<div class="bar expAdd"><span><b>Expected progress</b> <span class="note">(right-hand side of the ladder)</span></span>
+    + (editable ? `<div class="bar expAdd"><span><b style="color:var(--accent)">Expected progress</b> <span class="note">(right-hand side of the ladder)</span></span>
         <select id="expYear" aria-label="School year">${['K', '1', '2', '3', '4', '5', '6'].map(y => `<option value="${y}">${y === 'K' ? 'Kindergarten' : 'Year ' + y}</option>`).join('')}</select>
         <select id="expTerm" aria-label="Term">${[1, 2, 3, 4].map(t => `<option value="${t}">Term ${t}</option>`).join('')}</select>
-        <button class="btn pri" id="expNew">⚑ Add marker</button></div>` : '')
+        <button class="btn pri" id="expNew">⚑ Add progress marker</button></div>` : '')
     + (bad.length ? `<p class="note warnTxt">⚠ ${bad.map(expName).join(', ')} ${bad.length === 1 ? 'is' : 'are'} lower than an earlier marker. Check the order.</p>` : '')
     + `<div class="ladder" id="ladder"><div class="lend">Harder ↑</div>${rungs}<div class="lend">Easier ↓</div></div>` + compareTable();
   $('#dlHelp').innerHTML = `<details class="howExp"><summary><b>How expected progress works</b></summary><ol>
