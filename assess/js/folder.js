@@ -19,11 +19,27 @@ const MARKER = 'reading-checks.json', STUDENTS = 'Students';
 let root = null, pendingRoot = null;
 function idb() { return new Promise((ok, no) => { const r = indexedDB.open('rrt-assess', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
 async function idbDo(mode, fn) { const db = await idb(); return new Promise((ok, no) => { const tx = db.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); }); }
-const idbGet = k => idbDo('readonly', st => st.get(k)), idbSet = (k, v) => idbDo('readwrite', st => st.put(v, k));
+const idbGet = k => idbDo('readonly', st => st.get(k)), idbSet = (k, v) => idbDo('readwrite', st => st.put(v, k)), idbDel = k => idbDo('readwrite', st => st.delete(k));
 async function writeFile(dir, name, data) { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(data); await w.close(); }
 async function readText(dir, name) { try { return await (await (await dir.getFileHandle(name)).getFile()).text(); } catch (e) { if (e.name === 'NotFoundError') return null; throw e; } }
 async function exists(dir, name) { try { await dir.getFileHandle(name); return true; } catch { return false; } }
-function setFolder(state, text) { $('#folderBox').dataset.state = state; $('#folderText').textContent = text; $('#btnOpenFolder').hidden = state !== 'ok'; $('#btnFolder').textContent = state === 'ok' ? 'Change' : state === 'wait' ? 'Reconnect' : '📁 Connect folder'; }
+function setFolder(state, text) {
+  $('#folderBox').dataset.state = state; $('#folderText').textContent = text; $('#btnOpenFolder').hidden = state !== 'ok';
+  $('#btnFolder').textContent = state === 'ok' ? 'Change' : state === 'wait' ? 'Reconnect' : '📁 Choose where to auto-save';
+  $('#btnFolder').hidden = state === 'demo'; $('#btnDisconnect').hidden = state === 'none';
+  $('#btnDisconnect').textContent = state === 'demo' ? 'Leave demo' : 'Disconnect';
+}
+// Disconnect: forget the folder (its files stay where they are) and go back to the start. In the demo: delete the sample data.
+async function disconnect() {
+  if (t0 !== null && tEnd === null) { say('Finish the reading first.'); return; }
+  const demo = typeof demoMode !== 'undefined' && demoMode, name = root ? root.name : pendingRoot ? pendingRoot.name : '';
+  if (!(await ask(demo ? '<b>Leave the demo?</b> The sample data is deleted and the page goes back to the start.'
+    : `<b>Disconnect from “${esc(name)}”?</b> Everything already saved stays in that folder. This page forgets it and goes back to the start, until you choose a folder again.`,
+    demo ? 'Leave demo' : 'Disconnect', 'Cancel'))) return;
+  try { await idbDel('root'); } catch { }
+  if (demo) { try { await (await navigator.storage.getDirectory()).removeEntry(DEMO_DIR, { recursive: true }); } catch { } }
+  location.reload();
+}
 function folderMsg(html) { $('#folderMsg').innerHTML = html; }
 function ask(html, yes, no) {
   return new Promise(done => {
@@ -37,7 +53,7 @@ async function chooseFolder() {
   let h; try { h = await showDirectoryPicker({ id: 'rrt-assess', mode: 'readwrite' }); } catch { return; }
   await useFolder(h, true);
 }
-async function useFolder(h, fresh) {
+async function useFolder(h, fresh, opts = {}) {
   // Is it already a Reading checks folder, an empty folder, or something else?
   let n = 0, personal = 0;
   for await (const [name, e] of h.entries()) { n++; if (e.kind === 'directory' && PERSONAL.includes(name.toLowerCase())) personal++; if (n > 300) break; }
@@ -54,6 +70,7 @@ async function useFolder(h, fresh) {
   await loadStudents(!fresh);
   if (typeof loadLibrary === 'function') await loadLibrary();
   if (typeof refreshPages === 'function') { allData = null; refreshPages(); }
+  if (opts.demo) { setFolder('demo', 'Sample data (demo)'); return; }      // the demo is never remembered
   try { await idbSet('root', h); } catch { }
   setFolder('ok', `Saving to “${h.name}”`);
   folderMsg(fresh ? (ours ? `✓ Connected to the existing reading checks in “${esc(h.name)}”.` : `✓ Set up “${esc(h.name)}” for reading checks. Next, add your students (＋ Students).`) : '');
@@ -98,6 +115,7 @@ $('#btnFolder').onclick = async () => {
 };
 restoreFolder();
 window.__useFolder = h => useFolder(h, true);   // for testing
+$('#btnDisconnect').onclick = disconnect;
 
 /* ---------- the student list: Students.csv in the folder ---------- */
 // School year: K, 1, 2 … 6 — the year the student is in now (change it any time: repeating, skipping, a new year).
@@ -256,7 +274,7 @@ async function openFolder() {
       ${k.files.length ? k.files.map(f => `<div class="f"><span>${esc(f.includes('/') ? '📂 ' + f.split('/')[0] + ' › ' + fileKind(f) : f)}</span>${btn(STUDENTS + '/' + k.n + '/' + f, f)}</div>`).join('') : '<div class="f note">Nothing yet</div>'}</details>`).join('')}</details></div>`;
   $('#dfPlayer').hidden = true; $('#dlgFolder').showModal();
 }
-const fileKind = f => /\.(mp3|webm|m4a)$/i.test(f) ? 'Recording' : /sheet\.pdf$/i.test(f) ? 'Marked sheet (PDF)' : /sheet\.html$/i.test(f) ? 'Marked sheet' : /words\.csv$/i.test(f) ? 'Word by word (CSV)' : f.split('/').pop();
+const fileKind = f => /\.(mp3|webm|m4a|wav)$/i.test(f) ? 'Recording' : /sheet\.pdf$/i.test(f) ? 'Marked sheet (PDF)' : /sheet\.html$/i.test(f) ? 'Marked sheet' : /words\.csv$/i.test(f) ? 'Word by word (CSV)' : f.split('/').pop();
 async function dirExists(d, n) { try { await d.getDirectoryHandle(n); return true; } catch { return false; } }
 async function fileAt(path) { const parts = path.split('/'); let d = root; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x); return (await d.getFileHandle(parts.at(-1))).getFile(); }
 $('#dfBody').addEventListener('click', async e => {

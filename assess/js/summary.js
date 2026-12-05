@@ -80,7 +80,7 @@ async function readStudent(name) {
   const h = rows[0] || [], get = (r, k) => { const i = h.indexOf(k); return i < 0 ? '' : (r[i] ?? ''); };
   const reads = rows.slice(1).filter(r => r.some(Boolean)).map(r => {
     const id = get(r, 'Reading ID'), ts = /^R[0-9A-Z]+$/.test(id) ? parseInt(id.slice(1), 36) : null;
-    const rec = get(r, 'Recording'), base = rec ? rec.replace(/\.(mp3|webm|m4a)$/i, '') : '';
+    const rec = get(r, 'Recording'), base = rec ? rec.replace(/\.(mp3|webm|m4a|wav)$/i, '') : '';
     const x = { student: name, id, when: ts && isFinite(ts) ? new Date(ts) : auDate(get(r, 'Date')), date: get(r, 'Date'), term: +get(r, 'Term') || null, week: get(r, 'Week'),
       // the school year when they read (older readings: the year they're in now)
       year: normYear(get(r, 'School year')) || st.year || '', passage: get(r, 'Passage'),

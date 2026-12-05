@@ -85,5 +85,3 @@ function updateStatus() {
 $('#status').onclick = () => { if (res && res.awaitEnd) needEnd(); else if (root) openFolder(); else if (typeof chooseFolder === 'function') chooseFolder(); };
 setInterval(updateStatus, 400); updateStatus();
 
-// a new session starts with the term and week check
-openTermCheck();
