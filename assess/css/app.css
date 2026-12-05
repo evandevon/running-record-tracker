@@ -392,7 +392,8 @@ table.yg select.ygS,#newYear{font:inherit;padding:5px 7px;border:1px solid var(-
 .gchip{font:600 14px/1 system-ui,sans-serif;padding:8px 12px;min-height:36px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .gchip[aria-pressed="true"]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .gchip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.lastRead.today{color:var(--st-ok);font-weight:700}.lastRead.past{color:var(--ink)}.lastRead.never{color:var(--muted);font-style:italic}
+/* last read: own hues, kept clear of the status colours */
+.lastRead.today{color:light-dark(#0f766e,#2dd4bf);font-weight:700}.lastRead.past{color:light-dark(#6d28d9,#c4b5fd)}.lastRead.never{color:light-dark(#a21caf,#f0abfc);font-style:italic;font-weight:600}
 .grpTbl th[data-sort]{cursor:pointer}.grpTbl th[data-dir="up"]::after{content:" ▲"}.grpTbl th[data-dir="down"]::after{content:" ▼"}
 .grpTbl td{white-space:nowrap}
 
