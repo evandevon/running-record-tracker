@@ -558,3 +558,6 @@ span.wchip{cursor:default}
 .tutStage .w.tgt .wt{outline:2px dashed var(--accent);outline-offset:6px}
 .tutMsg{min-height:1.6em;font-size:16px;font-weight:600;margin:8px 0 0}.tutMsg.ok{color:#15803d}.tutMsg.no{color:var(--omit)}
 @media(max-width:640px){.tutTop{grid-template-columns:1fr}}
+.tutStage .w.so{--c:var(--snd)}
+.chart .qm{font:700 20px system-ui,sans-serif;fill:var(--muted)}
+.chart .bar{cursor:pointer;outline:none}.chart .bar:focus path,.chart .bar:focus rect{stroke:var(--ink);stroke-width:2.5}
