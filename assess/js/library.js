@@ -51,6 +51,7 @@ async function txtFiles(dirName) {
 }
 async function loadLibrary() {
   if (!root) return;
+  librarySig().then(s => { libSig = s; }).catch(() => { });
   let ps, ls;
   try { ps = await txtFiles(PASS_DIR); ls = await txtFiles(LIST_DIR); } catch (e) { console.warn(e); folderMsg('Couldn’t read the Passages or Word lists folder.'); return; }
   const mine = ps.map(f => { const { head, body } = parseTxt(f.text); const stem = f.file.replace(/\.txt$/i, '');
@@ -184,5 +185,20 @@ $('#dlgLibrary').addEventListener('click', async e => {
 for (const id of ['#dlName', '#dlText']) $(id).addEventListener('input', previewForm);
 $('#btnLibrary').onclick = () => openLibrary();
 window.openLibrary = openLibrary;
-addEventListener('focus', () => { if (root && t0 === null) loadLibrary(); });   // picks up edits made in Notepad
+// Live: the Passages and Word lists folders are checked every 10 seconds (and when you come back to the page),
+// so a passage saved from Notepad, OneDrive or another computer shows up without pressing anything.
+// Only reloads when something changed, and never during a reading.
+let libSig = '';
+async function librarySig() {
+  let s = '';
+  for (const dn of [PASS_DIR, LIST_DIR]) { let d; try { d = await root.getDirectoryHandle(dn); } catch { continue; }
+    for await (const [n, e] of d.entries()) if (e.kind === 'file' && /\.txt$/i.test(n)) { const f = await e.getFile(); s += `${dn}/${n}:${f.size}:${f.lastModified};`; } }
+  return s;
+}
+async function checkLibrary() {
+  if (!root || t0 !== null || document.hidden || libEdit || (typeof ladderDrag !== 'undefined' && ladderDrag) || (typeof ladderPick !== 'undefined' && ladderPick)) return;
+  try { const s = await librarySig(); if (libSig && s !== libSig) { libSig = s; await loadLibrary(); } else libSig = s; } catch { }
+}
+setInterval(checkLibrary, 10000);
+addEventListener('focus', checkLibrary); document.addEventListener('visibilitychange', checkLibrary);
 setPassages([...PASSAGES]);   // adds "(sample)" to the starting list

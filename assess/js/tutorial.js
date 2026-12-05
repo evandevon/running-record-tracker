@@ -3,6 +3,7 @@
    recognisers as the real passage (struckWords, throughKey, isScribble, trimEnds… in pen.js) on its own little
    sentence and canvas, so it never touches the reading, the recording or any marks. Loaded after keys.js. */
 const TUT_WORDS = ['Sam', 'and', 'his', 'big', 'dog', 'ran', 'to', 'the', 'shop.'], TUT_REPS = 3;
+const TUT_SAID = { 0: 'Sim', 1: 'an', 2: 'has', 3: 'bag', 4: 'dig', 5: 'run', 7: 'a', 8: 'ship' };
 let tut = null;          // { steps, i, done, cur, timer }
 
 function tutSteps() {
@@ -13,10 +14,12 @@ function tutSteps() {
     if (g.zone === 'gap') return { kind: 'gap|', key: g.k, type, fig: figs[k], gap: 5, say: `Draw a <b>short bar</b> (about as tall as the words) in the gap before “ran”.`, hint };
     const t = targets[k % targets.length], where = g.zone === 'above' ? 'just <b>above</b>' : g.zone === 'below' ? 'just <b>under</b>' : '<b>through</b>';
     const dir = { '→': 'left to right', '←': 'right to left', '↓': 'straight down', '↑': 'straight up', '↘': 'as a slash', '↗': 'as a slash', '↙': 'as a slash', '↖': 'as a slash' }[g.d];
-    return { kind: 'word', key: g.k, type, fig: figs[k], word: t, say: `Draw a line ${where} “${clean(TUT_WORDS[t])}”, ${dir}.`, hint };
+    const write = type === 'Substituted';
+    return { kind: 'word', key: g.k, type, fig: figs[k], word: t, write, hint, dir,
+      say: `Draw a line ${where} “${clean(TUT_WORDS[t])}”, ${dir}.` + (write ? ` Then <b>write the word they said</b> (say they read “${TUT_SAID[t] || 'it'}”) in the space <b>just above</b> “${clean(TUT_WORDS[t])}”.` : '') };
   });
   if (isActive('Sounded out')) steps.push({ kind: 'long', type: 'Sounded out', word: 4, fig: '', hint: 'Press and hold on the word',
-    say: 'Press and <b>hold</b> the pen on “dog” until the dot fills (about half a second), then lift.' });
+    say: 'Press and <b>hold</b> the pen on “dog” until the dot fills (about half a second), then lift. The word spreads out (d-o-g) to show it was sounded out.' });
   steps.push({ kind: 'stop', type: 'Stopped here', fig: figs[used.length], gap: 7, hint: 'Tall bar: full stop',
     say: 'Draw a <b>tall line</b> (taller than the words) in the gap before “the”. This is where the child stopped.' });
   steps.push({ kind: 'scribble', type: 'Rub out', fig: figs[used.length + 1], word: 3, hint: 'Scribble: rubs out what it covers',
@@ -29,7 +32,7 @@ function openTutorial() {
   $('#dlgTut').showModal(); tutShow();
 }
 function tutShow() {
-  const s = tut.steps[tut.i]; tut.done = 0;
+  const s = tut.steps[tut.i]; tut.done = 0; tut.phase = 'stroke'; tut.keep = []; clearTimeout(tut.wTimer);
   $('#tutCount').textContent = `Stroke ${tut.i + 1} of ${tut.steps.length}`;
   $('#tutTitle').innerHTML = `<i class="tdot" style="background:${VAR[s.type] ? `var(${VAR[s.type]})` : 'var(--ink)'}"></i>${esc(s.type)} <span class="note">${esc(s.hint)}</span>`;
   $('#tutFig').innerHTML = s.fig ? s.fig.replace(/<figure/, '<figure class="legend1"') : '<p class="note" style="font-size:40px;margin:0;text-align:center">● hold</p>';
@@ -67,7 +70,9 @@ function tutDraw(extra) {
     const a = ws[s.gap - 1], b = ws[s.gap]; if (a && b) { const x = (a.x + a.w + b.x) / 2; g.setLineDash([4, 4]); g.strokeStyle = colour('--accent'); g.lineWidth = 2;
       g.strokeRect(x - 12, a.y - 30, 24, a.h + 50); g.setLineDash([]); }
   }
-  const strokes = [...(extra || []), ...(tut.cur ? [tut.cur.pts] : [])];
+  if (s.write && tut.phase === 'write') {            // the writing space above the word
+    const w = ws[s.word]; g.setLineDash([4, 4]); g.strokeStyle = colour('--accent'); g.lineWidth = 2; g.strokeRect(w.x - 40, w.y - 46, w.w + 80, 42); g.setLineDash([]); }
+  const strokes = [...(tut.keep || []), ...(extra || []), ...(tut.cur ? [tut.cur.pts] : [])];
   g.strokeStyle = colour('--pen'); g.lineWidth = 3; g.lineCap = g.lineJoin = 'round';
   for (const pts of strokes) { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); }
 }
@@ -119,7 +124,24 @@ function tutJudge(r) {
 }
 function tutUp() {
   clearTimeout(tut.timer); $('#tutLp').hidden = true; const s = tut.cur; tut.cur = null; if (!s) return;
+  const st = tut.steps[tut.i];
+  if (st.write && tut.phase === 'write') {           // writing their word: wait for a short pause, then check where it went
+    tut.keep.push(s.pts); tutDraw(); clearTimeout(tut.wTimer);
+    tut.wTimer = setTimeout(() => {
+      const w = tutBoxes()[st.word], all = tut.keep.slice(1).flat(), b = all.length ? bbox(all) : null, cy = b ? b.y + b.h / 2 : 0;
+      if (b && cy < w.y + 4 && cy > w.y - 60 && b.x < w.x + w.w + 50 && b.x + b.w > w.x - 50) {
+        tut.done++; tut.phase = 'stroke';
+        tutFeedback(`✓ Substituted, with their word written above “${clean(TUT_WORDS[st.word])}”.` + (tut.done >= TUT_REPS ? ' — that’s 3. Next stroke when you’re ready.' : ' Again!'), 'ok');
+        tutDots(); setTimeout(() => { if (tut && tut.phase === 'stroke') { tut.keep = []; tutDraw(); } }, 900);
+      } else { tut.keep = tut.keep.slice(0, 1); tutDraw(); tutFeedback('✗ Write it in the dashed space just above the word, so it sits over the word they got wrong.', 'no'); }
+    }, 1000);
+    return;
+  }
   const [ok, msg] = tutJudge(tutRead(s));
+  if (ok && st.write) { tut.phase = 'write'; tut.keep = [s.pts]; tutDraw();
+    tutFeedback(`✓ Slash. Now write “${TUT_SAID[st.word]}” in the dashed space above “${clean(TUT_WORDS[st.word])}”.`, 'ok'); return; }
+  if (ok && st.kind === 'long') { const el = $(`#tutPassage .w[data-idx="${st.word}"]`); if (el) { el.classList.add('m', 'so'); el.querySelector('.wt').textContent = soundOut(TUT_WORDS[st.word]);
+    setTimeout(() => { if (el.isConnected) { el.classList.remove('m', 'so'); el.querySelector('.wt').textContent = TUT_WORDS[st.word]; } }, 1200); } }
   if (ok) { tut.done++; if (tut.steps[tut.i].kind === 'scribble') { const m = $('#tutPassage .w.m'); if (m) { m.classList.remove('m'); setTimeout(() => m.classList.add('m'), 900); } } }
   tutFeedback(ok ? msg + (tut.done >= TUT_REPS ? ' — that’s 3. Next stroke when you’re ready.' : ' Again!') : '✗ ' + msg, ok ? 'ok' : 'no');
   tutDots(); tutDraw([s.pts]); setTimeout(() => { if (!tut.cur) tutDraw(); }, 700);
@@ -128,7 +150,8 @@ $('#tutCv').addEventListener('pointerdown', e => {
   if (!tut) return; e.preventDefault(); $('#tutCv').setPointerCapture(e.pointerId);
   const r = tutStage().getBoundingClientRect(), p = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
   tut.cur = { pts: [p] }; clearTimeout(tut.timer);
-  const w = tutBoxes().find(b => inBox(p, b, 2));
+  const w = tut.phase !== 'write' && tutBoxes().find(b => inBox(p, b, 2));
+  clearTimeout(tut.wTimer);
   if (w) { const d = $('#tutLp'); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.hidden = false; d.classList.remove('go'); requestAnimationFrame(() => d.classList.add('go'));
     tut.timer = setTimeout(() => { if (tut.cur && plen(tut.cur.pts) < 8) { tut.cur.long = true; tut.cur.longIdx = w.idx; tutUp(); } }, 550); }
 });
@@ -144,6 +167,6 @@ $('#tutCv').addEventListener('contextmenu', e => e.preventDefault());
 $('#tutNext').onclick = () => { if (tut.i < tut.steps.length - 1) { tut.i++; tutShow(); } else $('#dlgTut').close(); };
 $('#tutPrev').onclick = () => { if (tut.i > 0) { tut.i--; tutShow(); } };
 $('#tutClose').onclick = () => $('#dlgTut').close();
-$('#dlgTut').addEventListener('close', () => { if (tut) clearTimeout(tut.timer); tut = null; });
+$('#dlgTut').addEventListener('close', () => { if (tut) { clearTimeout(tut.timer); clearTimeout(tut.wTimer); } tut = null; });
 $('#btnTutorial').onclick = openTutorial;
 addEventListener('resize', () => { if (tut) { tutSize(); tutDraw(); } });
