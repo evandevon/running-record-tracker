@@ -168,7 +168,7 @@ $('#dlgLibrary').addEventListener('click', async e => {
     if (libSure !== k) { libSure = k; renderLibrary(); return; }
     try { await (await root.getDirectoryHandle(isP ? PASS_DIR : LIST_DIR)).removeEntry(items[k].file); } catch (err) { console.warn(err); }
     const nm = isP ? items[k].title : items[k].name;
-    libSure = null; libEdit = null; await loadLibrary(); renderLibrary(); $('#dlMsg').textContent = `Removed “${nm}”.`;
+    libSure = null; libEdit = null; await loadLibrary(); renderLibrary(); $('#dlMsg').textContent = `Removed “${nm}”.` + (isP ? ' Other passages and ⚑ progress markers keep their numbers; past readings keep the difficulty they were read at.' : '');
   }
   else if (b.id === 'dlSamples') addSamples();
   else if (b.id === 'dlSave') saveItem();

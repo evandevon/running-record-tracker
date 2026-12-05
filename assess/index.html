@@ -90,6 +90,7 @@
       <div class="card queue" id="queueCard"></div>
       <div class="card keycard"><h2>Stroke key</h2>
       <div class="legend" id="legend" aria-label="What each stroke does"></div>
+      <button class="btn tutBtn" id="btnTutorial">✎ Practise the strokes</button>
       <div class="ckey" id="ckey"></div>
       <label class="tg" style="margin-top:10px"><input type="checkbox" id="extras"> Extra marks <span class="note">(Mispronounced, Repeated, Hesitated, Appealed)</span></label>
       </div>
@@ -249,6 +250,14 @@
   <p class="note warnTxt" id="drMsg" role="status"></p>
   <div class="bar"><span style="flex:1"></span><button class="btn" id="drCancel">Cancel</button></div>
 </dialog>
+<dialog id="dlgTut" class="wide" aria-labelledby="tutTitle">
+  <div class="tutHead"><span class="note" id="tutCount"></span><button class="btn sm" id="tutClose" aria-label="Close the tutorial">✕</button></div>
+  <h2 id="tutTitle"></h2>
+  <div class="tutTop"><div id="tutFig"></div><div><p id="tutSay"></p><div class="tutDots" id="tutDots"></div></div></div>
+  <div class="stage tutStage" id="tutStage"><div class="passage" id="tutPassage"></div><canvas id="tutCv" aria-label="Practice area: draw the stroke here"></canvas><div class="lp" id="tutLp" hidden></div></div>
+  <p class="tutMsg" id="tutMsg" role="status"></p>
+  <div class="bar"><button class="btn" id="tutPrev">← Back</button><span style="flex:1"></span><button class="btn" id="tutNext">Skip →</button></div>
+</dialog>
 <dialog id="dlgTry" aria-labelledby="dtyT">
   <h2 id="dtyT">Try it first, without saving</h2>
   <p>How would you like to look around?</p>
@@ -292,6 +301,7 @@
 <script src="js/pdf.js"></script>
 <script src="js/mp3.js"></script>
 <script src="js/keys.js"></script>
+<script src="js/tutorial.js"></script>
 <script src="js/library.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/stulists.js"></script>

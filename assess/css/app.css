@@ -536,3 +536,25 @@ span.wchip{cursor:default}
 #dsLeftWrap summary{cursor:pointer;font-weight:700;padding:6px 0}
 .howExp{margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.howExp summary{cursor:pointer}.howExp ol{margin:6px 0 4px;padding-left:20px}.howExp li{margin:4px 0}
 #dlgImport .step{display:flex;gap:8px;align-items:center;margin:10px 0 6px}#dlgImport .step>i{font-style:normal;font-weight:700;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent,#2563eb);color:#fff;flex:none}
+.lcard.newMk{border-style:dashed;border-color:var(--accent);background:var(--accent-bg);font-size:15px;padding:6px 10px}
+.lcard.newMk b{color:var(--accent)}
+/* stroke key a bit bigger in the side panel */
+@media(min-width:981px){.grid{grid-template-columns:minmax(290px,340px) minmax(0,1fr)}}
+.side .keycard .legend .lw{font-size:27px}.side .keycard .legend .lt{font-size:16.5px}.side .keycard .legend .lh{font-size:14px}
+.side .keycard .legend{gap:6px}.side .keycard .legend figure{padding:0 2px}
+.tutBtn{width:100%;margin:0 0 10px;justify-content:center;border-color:var(--accent);color:var(--accent);font-weight:700}
+/* stroke tutorial */
+#dlgTut{max-width:760px}
+.tutHead{display:flex;justify-content:space-between;align-items:center}
+#tutTitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px}#tutTitle .note{font-size:15px;font-weight:500}
+.tdot{display:inline-block;width:14px;height:14px;border-radius:50%}
+.tutTop{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:center}
+#tutFig figure{margin:0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+#tutFig svg{display:block;width:100%;height:auto}#tutFig .lw{font:22px Georgia,serif;fill:var(--ink)}#tutFig .lt{font:700 13px system-ui,sans-serif}#tutFig .lh{font:500 11.5px system-ui,sans-serif;fill:var(--muted)}
+#tutSay{font-size:18px;margin:0 0 10px}
+.tutDots{display:flex;gap:8px;align-items:center;font-weight:700}.tutDots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}.tutDots i.on{background:#16a34a;border-color:#16a34a}
+.tutStage{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--card);min-height:150px}
+.tutStage .passage{font-size:34px;padding:6px 22px 26px}
+.tutStage .w.tgt .wt{outline:2px dashed var(--accent);outline-offset:6px}
+.tutMsg{min-height:1.6em;font-size:16px;font-weight:600;margin:8px 0 0}.tutMsg.ok{color:#15803d}.tutMsg.no{color:var(--omit)}
+@media(max-width:640px){.tutTop{grid-template-columns:1fr}}

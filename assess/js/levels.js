@@ -59,7 +59,9 @@ async function loadReadingStats() {        // per passage: readings, mean accura
 }
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 // Everything on the ladder is an item: "p:3" (passage 3) or "e:1" (expectation marker 1)
-const itemOf = k => { const [t, i] = k.split(':'); return t === 'p' ? { k, p: PASSAGES[+i], num: PASSAGES[+i].num, name: PASSAGES[+i].title } : { k, e: expectations[+i], num: expectations[+i].num, name: expName(expectations[+i]) }; };
+let expSel = { year: 'K', term: 1 };          // the year and term on the new-marker card (kept between redraws)
+const newMarker = () => ({ ...expSel });
+const itemOf = k => { if (k === 'new') { const e = newMarker(); return { k, isNew: true, e, num: null, name: expName(e) }; } const [t, i] = k.split(':'); return t === 'p' ? { k, p: PASSAGES[+i], num: PASSAGES[+i].num, name: PASSAGES[+i].title } : { k, e: expectations[+i], num: expectations[+i].num, name: expName(expectations[+i]) }; };
 function renderLadder(focusN) {
   const editable = !!root && !passSample, placed = PASSAGES.filter(p => p.num), loose = PASSAGES.filter(p => !p.num);
   $('#dlInfo').innerHTML = !editable ? 'Connect a folder and add your own passages to arrange them.'
@@ -74,18 +76,18 @@ function renderLadder(focusN) {
   const bad = expectations.filter(a => expectations.some(b => expKey(b.year, b.term) < expKey(a.year, a.term) && b.num > a.num));
   $('#dlList').innerHTML = (loose.length ? `<div class="tray" data-n="0"><span class="note">Not placed yet: drag onto a number</span><div class="rc">${loose.map(card).join('')}</div></div>` : '')
     + (editable ? `<div class="bar expAdd"><span><b style="color:var(--accent)">Expected progress</b> <span class="note">(right-hand side of the ladder)</span></span>
-        <select id="expYear" aria-label="School year">${['K', '1', '2', '3', '4', '5', '6'].map(y => `<option value="${y}">${y === 'K' ? 'Kindergarten' : 'Year ' + y}</option>`).join('')}</select>
-        <select id="expTerm" aria-label="Term">${[1, 2, 3, 4].map(t => `<option value="${t}">Term ${t}</option>`).join('')}</select>
-        <button class="btn pri" id="expNew">⚑ Add progress marker</button></div>` : '')
+        <select id="expYear" aria-label="School year">${['K', '1', '2', '3', '4', '5', '6'].map(y => `<option value="${y}"${y === expSel.year ? ' selected' : ''}>${y === 'K' ? 'Kindergarten' : 'Year ' + y}</option>`).join('')}</select>
+        <select id="expTerm" aria-label="Term">${[1, 2, 3, 4].map(t => `<option value="${t}"${t === expSel.term ? ' selected' : ''}>Term ${t}</option>`).join('')}</select>
+        <div class="lcard emk newMk" data-k="new" tabindex="0" title="Drag onto a number, or tap it then tap a number">⚑ <b id="expNewName">K T1</b><span class="note">drag onto a number →</span></div></div>` : '')
     + (bad.length ? `<p class="note warnTxt">⚠ ${bad.map(expName).join(', ')} ${bad.length === 1 ? 'is' : 'are'} lower than an earlier marker. Check the order.</p>` : '')
     + `<div class="ladder" id="ladder"><div class="lend">Harder ↑</div>${rungs}<div class="lend">Easier ↓</div></div>` + compareTable();
   $('#dlHelp').innerHTML = `<details class="howExp"><summary><b>How expected progress works</b></summary><ol>
     <li><b>Put passages on the ladder.</b> Passages about as hard as each other go on the same number.</li>
-    <li><b>Add ⚑ markers</b> for what you expect, e.g. <b>Y1 T4</b> on 20 means “by the end of Year 1 Term 4, a student should read passages at 20”. A marker for the start and end of each year is plenty: in between, the app rises evenly.</li>
+    <li><b>Drag a ⚑ progress marker</b> onto the ladder: choose the year and term, then drag the ⚑ card onto a number (or tap it, then tap a number). For example, e.g. <b>Y1 T4</b> on 20 means “by the end of Year 1 Term 4, a student should read passages at 20”. A marker for the start and end of each year is plenty: in between, the app rises evenly.</li>
     <li><b>Give each student a school year</b> (Students › Add students › School year and groups). The term comes from each reading.</li>
     <li>Then every reading is compared with what was expected that term: <b>on track</b> (within 2), <b>above</b> or <b>below</b>. You see it on the Students page (“vs expected” column and the <i>Below expected</i> filter), on Home under <i>Needs attention</i>, and in Summaries as the dashed <i>Expected</i> line.</li>
   </ol><p class="note">No marker covering a student’s year and term means no comparison for that reading.</p></details>` + 'Each number is a step on one shared difficulty scale: put passages that are about as hard as each other on the same number (saved in each passage’s file). <b>⚑ markers</b> show expected progress, e.g. <b>Y2 T3</b> on 32 means by the end of Year 2 Term 3 a student should read at difficulty 32. Between markers the expectation rises evenly. The summaries draw this as the expected line. Saved in <b>Expectations.csv</b>.';
-  ladderPick = null;
+  ladderPick = null; if ($('#expNewName')) $('#expNewName').textContent = expName(newMarker());
   const nums = [...placed.map(p => p.num), ...expectations.map(e => e.num)].sort((a, b) => a - b);
   centreRung(focusN || (nums.length ? nums[Math.floor(nums.length / 2)] : 50));
 }
@@ -108,6 +110,13 @@ function compareTable() {
 // put an item on a rung, then show it there (the ladder centres on that rung and the card flashes)
 async function moveItem(k, n) {
   const it = itemOf(k); n = Math.max(1, Math.min(100, n)); if (it.num === n) { centreRung(n); return; }
+  if (it.isNew) {        // a new progress marker (or the same year and term moved, so there's never two)
+    let i = expectations.findIndex(e => e.year === it.e.year && e.term === it.e.term);
+    if (i < 0) { expectations.push({ ...it.e, num: n }); i = expectations.length - 1; } else expectations[i].num = n;
+    try { await saveExpectations(); } catch (e) { console.warn(e); $('#dlMsg').textContent = 'Couldn’t save. Is Expectations.csv open in another program?'; return; }
+    $('#dlMsg').textContent = `✓ ⚑ ${it.name} expected at ${n}`; renderLadder(n); k = 'e:' + i;
+    const c = document.querySelector(`.lcard[data-k="${k}"]`); if (c) { c.classList.add('moved'); setTimeout(() => c.classList.remove('moved'), 1600); } return;
+  }
   try {
     if (it.p) { await setDifficulty(it.p, n); setPassages([...PASSAGES]); }
     else { it.e.num = n; await saveExpectations(); }
@@ -127,14 +136,6 @@ async function ladderClick(b) {
     const i = +b.dataset.edel.split(':')[1], nm = expName(expectations[i]);
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Remove?'; b.classList.add('danger'); return true; }
     expectations.splice(i, 1); await saveExpectations(); renderLadder(); $('#dlMsg').textContent = `Removed ${nm}.`; return true;
-  }
-  if (b.id === 'expNew') {
-    const y = $('#expYear').value, t = +$('#expTerm').value;
-    let i = expectations.findIndex(e => e.year === y && e.term === t);
-    if (i < 0) {     // a new marker starts where the expectation already falls (or 50), then you place it
-      expectations.push({ year: y, term: t, num: Math.round(expected(y, t) || 50) }); i = expectations.length - 1; await saveExpectations(); renderLadder(expectations[i].num);
-    } else centreRung(expectations[i].num);
-    pick('e:' + i); return true;
   }
   return false;
 }
@@ -169,7 +170,7 @@ function moveGhost(e) {
 }
 function moveGhostOver(e) {
   const d = ladderDrag; if (!d || !e) return;
-  const el = document.elementFromPoint(e.clientX, e.clientY), rung = el && el.closest(d.k.startsWith('e:') ? '.rung' : '.rung,.tray');
+  const el = document.elementFromPoint(e.clientX, e.clientY), rung = el && el.closest(d.k.startsWith('p:') ? '.rung,.tray' : '.rung');
   if (d.over && d.over !== rung) d.over.classList.remove('over');
   d.over = rung; if (rung) rung.classList.add('over');
 }
@@ -192,9 +193,12 @@ $('#dlgLibrary').addEventListener('click', async e => {
   const r = e.target.closest('.rung'); if (!r) return;
   const k = ladderPick; pick(null); await moveItem(k, +r.dataset.n);
 });
+// the new-marker card shows the year and term chosen
+$('#dlgLibrary').addEventListener('change', e => { if (e.target.id === 'expYear' || e.target.id === 'expTerm') { expSel = { year: $('#expYear').value, term: +$('#expTerm').value }; const nm = $('#expNewName'); if (nm) nm.textContent = expName(newMarker()); if (ladderPick === 'new') pick('new'); } });
 // keyboard: a focused card or marker moves with the arrow keys
 $('#dlgLibrary').addEventListener('keydown', async e => {
   const c = e.target.closest && e.target.closest('.lcard'); if (!c || libTab !== 'd' || !root || passSample) return;
+  if (c.dataset.k === 'new') { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(ladderPick === 'new' ? null : 'new'); } return; }
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const k = c.dataset.k; await moveItem(k, (itemOf(k).num || 50) + (e.key === 'ArrowUp' ? 1 : -1));
     const again = document.querySelector(`.lcard[data-k="${k}"]`); if (again) again.focus(); }
 });
