@@ -16,7 +16,7 @@ function showView(v) {
   for (const b of document.querySelectorAll('.views [data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
   for (const [k, sel] of Object.entries(VIEWS)) $(sel).hidden = k !== v;
   if (v !== 'sum') stopPlay();
-  if (v === 'record') { try { render(); } catch { } dispatchEvent(new Event('resize')); renderQueue(true); }
+  if (v === 'record') { try { render(); } catch { } dispatchEvent(new Event('resize')); renderQueue(true); if (!termConfirmed()) openTermCheck(); }      // the term and week are checked when recording begins
   if (v === 'home') renderHome(true);
   if (v === 'students') renderStudentsPage(true);
   if (v === 'sum') openSummaries(true);
@@ -76,7 +76,7 @@ async function renderHome(force) {
     <section class="homeMain">
       <h1>${root ? 'What would you like to do?' : 'Welcome to Reading check'}</h1>
       ${!root ? `<div class="card welcome"><p>Reading check records and marks students reading aloud, and keeps everything in a folder you choose (for example in OneDrive). Start by choosing that folder: every reading auto-saves there.</p>
-        <div class="bar"><button class="btn pri big" data-go="folder">📁 Choose where to auto-save</button><button class="btn" data-view="record">Try it first, without saving</button></div></div>` : ''}
+        <div class="bar"><button class="btn pri big" data-go="folder">📁 Choose where to auto-save</button><button class="btn" data-go="try">Try it first, without saving</button></div></div>` : ''}
       <button class="bigRec" data-view="record"><span class="recIcon" aria-hidden="true"></span><span><b>Record readings</b><small>${queue ? `Carry on with ${esc(queue.label)}` : 'Choose a class or group, then work through the list: start, mark, finish, next.'}</small></span></button>
       <div class="tiles3">
         <button class="hTile" data-view="students">${svg('stu')}<b>Students</b><small>${root && !rosterSample ? `${roster.length} students · ${classes} class${classes === 1 ? '' : 'es'}${groups ? ` · ${groups} group${groups === 1 ? '' : 's'}` : ''}` : 'Add or import your class list'}. Groups, school years, word lists.</small></button>
@@ -100,6 +100,7 @@ $('#homeBody').addEventListener('click', e => {
   if (b.dataset.view) showView(b.dataset.view);
   else if (b.dataset.go === 'folder') $('#btnFolder').click();
   else if (b.dataset.go === 'passages') openLibrary('p');
+  else if (b.dataset.go === 'try') openTry();
   else if (b.dataset.step) setupSteps()[+b.dataset.step].go();
   else if (b.dataset.att) { stuGroup = 'all'; stuFilter = b.dataset.att; showView('students'); }
   else if (b.dataset.sum) openStudentSummary(b.dataset.sum);

@@ -23,11 +23,13 @@
   <span class="folder" id="folderBox" data-state="none">
       <span class="fdot" aria-hidden="true"></span><span id="folderText">Not saving to a folder</span>
       <button class="btn" id="btnOpenFolder" hidden>Open folder</button>
-      <button class="btn" id="btnFolder">📁 Connect folder</button>
+      <button class="btn" id="btnFolder">📁 Choose where to auto-save</button>
+      <button class="btn" id="btnDisconnect" hidden>Disconnect</button>
     </span>
 </header>
 <div class="folderMsg" id="folderMsg" role="status"></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="demoBar" id="demoBar" role="status" hidden><b>Demo:</b> you’re exploring 10 made-up students. Try anything: nothing is saved to your computer. <button class="btn" id="demoLeave">Leave demo</button></div>
 <div class="wrap">
   <div class="grid" hidden>
     <div class="main">
@@ -237,6 +239,15 @@
   </div>
   <div class="bar"><button class="btn pri big" id="dtOk">Confirm</button></div>
 </dialog>
+<dialog id="dlgTry" aria-labelledby="dtyT">
+  <h2 id="dtyT">Try it first, without saving</h2>
+  <p>How would you like to look around?</p>
+  <div class="tryOpts">
+    <button class="tryOpt pri" id="tryDemo"><b>Explore with sample data</b><span>10 made-up students in two classes and a few groups, with a year of readings, so every page and summary has something to show.</span></button>
+    <button class="tryOpt" id="tryEmpty"><b>Preview with no data</b><span>Go straight to the marking screen with a sample passage and practise the strokes.</span></button>
+  </div>
+  <div class="bar"><span style="flex:1"></span><button class="btn" id="tryCancel">Cancel</button></div>
+</dialog>
 <dialog id="dlgImport" class="wide" aria-labelledby="diT">
   <h2 id="diT">Import a class list</h2>
   <p class="note">Any spreadsheet saved as CSV works (Sentral, Compass, Excel…). Tell the app which column is which. Nothing is ever deleted: students already here are updated, new ones are added.</p>
@@ -278,5 +289,6 @@
 <script src="js/summary.js"></script>
 <script src="js/import.js"></script>
 <script src="js/home.js"></script>
+<script src="js/demo.js"></script>
 </body>
 </html>
