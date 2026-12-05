@@ -29,7 +29,7 @@
 </header>
 <div class="folderMsg" id="folderMsg" role="status"></div>
 <div class="toast" id="toast" role="status" hidden></div>
-<div class="demoBar" id="demoBar" role="status" hidden><b>Demo:</b> you’re exploring 10 made-up students. Try anything: nothing is saved to your computer. <button class="btn" id="demoLeave">Leave demo</button></div>
+<div class="demoBar" id="demoBar" role="status" hidden><b>Demo:</b> you’re exploring 36 made-up students. Try anything: nothing is saved to your computer. <button class="btn" id="demoLeave">Leave demo</button></div>
 <div class="wrap">
   <div class="grid" hidden>
     <div class="main">
@@ -262,11 +262,15 @@
   <p class="tutMsg" id="tutMsg" role="status"></p>
   <div class="bar"><button class="btn" id="tutPrev">← Back</button><span style="flex:1"></span><button class="btn" id="tutNext">Skip →</button></div>
 </dialog>
+<dialog id="dlgAsk" aria-labelledby="daBody">
+  <p id="daBody" style="font-size:16px;margin:4px 0 14px"></p>
+  <div class="bar"><button class="btn pri" id="fmYes">Yes</button><button class="btn" id="fmNo">Cancel</button></div>
+</dialog>
 <dialog id="dlgTry" aria-labelledby="dtyT">
   <h2 id="dtyT">Try it first, without saving</h2>
   <p>How would you like to look around?</p>
   <div class="tryOpts">
-    <button class="tryOpt pri" id="tryDemo"><b>Explore with sample data</b><span>10 made-up students in two classes and a few groups, with a year of readings, so every page and summary has something to show.</span></button>
+    <button class="tryOpt pri" id="tryDemo"><b>Explore with sample data</b><span>36 made-up students in Kindergarten, Year 1 and Year 2, with a realistic spread of abilities and a year of readings, so every page and summary has something to show.</span></button>
     <button class="tryOpt" id="tryEmpty"><b>Preview with no data</b><span>Go straight to the marking screen with a sample passage and practise the strokes.</span></button>
   </div>
   <div class="bar"><span style="flex:1"></span><button class="btn" id="tryCancel">Cancel</button></div>

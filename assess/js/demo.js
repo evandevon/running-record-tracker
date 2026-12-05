@@ -2,9 +2,9 @@
    The sample data lives in the browser's own private storage (navigator.storage.getDirectory()), never on the
    computer's disk where the teacher can see it, and is rebuilt fresh each time. The app runs on it exactly as on
    a real folder. Leaving the demo (or Disconnect) deletes it and returns to the start.
-   10 made-up students in 2B / 3C, school years 2 and 3, a few groups; readings across four terms with different
-   kinds of progress; passages on the difficulty ladder; expected-progress markers; word lists; short silent
-   recordings so Play all works. Loaded in order by assess/index.html (after home.js). */
+   36 made-up students in KM / 1R / 2C (K, Year 1, Year 2) with a bell curve of abilities; reading groups, EAL/D,
+   Intervention; readings across the year; the free Open Reading Checks passages and ⚑ markers; word lists; short
+   silent recordings so Play all works. Loaded in order by assess/index.html (after home.js). */
 const DEMO_DIR = 'Reading check demo';
 let demoMode = false;
 
@@ -18,30 +18,32 @@ $('#dlgTry').addEventListener('click', async e => {
 });
 
 /* ---------- making the sample folder ---------- */
-const DEMO_STUDENTS = [
-  // first, last, class, school year, groups, start difficulty, gain per term, accuracy base, profile note
-  ['Ava', 'Nguyen', '2B', '2', 'Reading group A', 14, 4, 95],
-  ['Ben', 'Carter', '2B', '2', 'Reading group B', 10, 3, 92],
-  ['Chloe', 'Smith', '2B', '2', 'Reading group A; EAL/D', 12, 5, 93],
-  ['Daniel', 'Okafor', '2B', '2', 'Reading group B; Intervention', 6, 1.5, 88],
-  ['Ella', 'Martin', '2B', '2', 'Reading group A', 18, 5, 97],
-  ['Finn', 'Walker', '3C', '3', 'Reading group B', 25, 4, 94],
-  ['Grace', 'Lee', '3C', '3', 'Reading group A; EAL/D', 27, 3, 92],
-  ['Harry', 'Brown', '3C', '3', 'Intervention', 14, 1, 87],
-  ['Isla', 'Patel', '3C', '3', 'Reading group A', 28, 4, 96],
-  ['Jack', 'Wilson', '3C', '3', '', 0, 0, 0],      // new: never read yet
-];
-const DEMO_PASSAGES = [
-  ['The red hat', 6, 'Level 3', 'Sam has a red hat. The hat is big. Sam can see the cat. The cat sat on the hat.'],
-  ['At the shop', 10, 'Level 6', 'Mum and I went to the shop. We got milk and bread. I saw a big dog at the door. The dog had a red ball.'],
-  ['The lost kite', 15, 'Level 9', 'Tom had a green kite. The wind took it up and over the trees. Tom ran fast to find it. It was stuck on a branch, so Dad got the ladder.'],
-  ['Rain at the beach', 20, 'Level 12', 'We went to the beach on Saturday. The sky was grey and the waves were loud. Then it started to rain, so we ran under the trees and ate our lunch there.'],
-  ['The class garden', 26, 'Level 15', 'Our class planted a garden near the library. We dug the soil and watered the seeds every morning. After three weeks, small green shoots pushed up through the dirt.'],
-  ['A visit to the farm', 32, 'Level 18', 'On Tuesday our class visited a farm outside town. The farmer showed us how she milks the cows and feeds the chickens. We were allowed to hold a baby lamb, which was soft and warm.'],
-  ['The midnight storm', 38, 'Level 21', 'Lightning flashed across the sky and thunder rumbled through the valley. Mia pulled the blanket over her head, but curiosity won, and she crept to the window to watch the storm light up the hills.'],
-  ['Saving the turtles', 44, 'Level 24', 'Every summer, volunteers patrol the beach at night to protect turtle nests. When the hatchlings finally emerge, the volunteers guide them safely towards the water, keeping torches dimmed so the tiny turtles are not confused.'],
-];
-const DEMO_EXPECT = [['2', 1, 12], ['2', 4, 22], ['3', 1, 24], ['3', 4, 34]];
+// 36 made-up students in three classes (KM, 1R, 2C). Abilities follow a bell curve: each child's "z" is how many
+// terms ahead (+) or behind (−) of expected they are, drawn from a normal distribution (seeded, so the same every time).
+// Reading groups follow ability within each class; a few are EAL/D; the lowest are in Intervention; one per class has
+// never read. Passages, difficulties and the ⚑ expectations are the free Open Reading Checks (4 points per term).
+const DEMO_NAMES = {
+  KM: ['Aria Kaur', 'Billy Tran', 'Charlotte Reid', 'Eli Morgan', 'Freya Nguyen', 'Henry Clarke', 'Isabella Rossi', 'Kai Taufa', 'Leo Ahmed', 'Mila Brooks', 'Noah Jensen', 'Ruby Ellis'],
+  '1R': ['Amelia Chen', 'Archie Fox', 'Daniel Okafor', 'Evie Walsh', 'George Papadopoulos', 'Hannah Kim', 'Jasper Hall', 'Layla Haddad', 'Mason Ward', 'Olivia Singh', 'Sienna Park', 'Thomas Byrne'],
+  '2C': ['Ava Nguyen', 'Ben Carter', 'Chloe Smith', 'Ella Martin', 'Finn Walker', 'Grace Lee', 'Harry Brown', 'Isla Patel', 'Jack Wilson', 'Lucas Romero', 'Maya Hassan', 'Zoe Fraser']
+};
+const DEMO_CLASSES = [['KM', 'K'], ['1R', '1'], ['2C', '2']];
+const DEMO_NEVER = ['Kai Taufa', 'Mason Ward', 'Jack Wilson'];       // new to the school: no readings yet
+const DEMO_FIXED_Z = { 'Daniel Okafor': -2.1, 'Harry Brown': -1.9, 'Isla Patel': 1.9, 'Charlotte Reid': 1.7, 'Olivia Singh': 1.6 };
+function demoStudents() {
+  let s = 23; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const normal = () => { const u = Math.max(1e-6, rnd()), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const out = [];
+  for (const [cls, yr] of DEMO_CLASSES) {
+    const kids = DEMO_NAMES[cls].map(n => ({ name: n, cls, yr, z: DEMO_FIXED_Z[n] ?? Math.max(-2.4, Math.min(2.4, normal())), eal: rnd() < 0.17 }));
+    const ranked = [...kids].sort((a, b) => b.z - a.z);
+    ranked.forEach((k, i) => { const g = ['Reading group A', 'Reading group B', 'Reading group C'][Math.min(2, Math.floor(i / (kids.length / 3)))];
+      k.groups = [g, ...(k.eal ? ['EAL/D'] : []), ...(k.z <= -1.4 ? ['Intervention'] : [])]; k.never = DEMO_NEVER.includes(k.name); });
+    out.push(...kids);
+  }
+  return out;
+}
+const DEMO_STUDENTS = demoStudents();
 // a short silent WAV (about a second), so the recordings can be played
 function silentWav(sec = 1.2, rate = 8000) {
   const n = Math.round(sec * rate), b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -54,10 +56,10 @@ async function buildDemo() {
   try { await store.removeEntry(DEMO_DIR, { recursive: true }); } catch { }
   const h = await store.getDirectoryHandle(DEMO_DIR, { create: true });
   await writeFile(h, MARKER, JSON.stringify({ app: 'Running Record Tracker · Reading check', demo: true, created: new Date().toISOString() }));
-  await writeFile(h, STU_FILE, csvFile([STU_HEAD, ...DEMO_STUDENTS.map(s => [s[0], s[1], s[2], s[3], s[4], 'Y'])]));
+  await writeFile(h, STU_FILE, csvFile([STU_HEAD, ...DEMO_STUDENTS.map(k => [...k.name.split(' '), k.cls, k.yr, k.groups.join('; '), 'Y'])]));
   const pd = await h.getDirectoryHandle('Passages', { create: true });
-  for (const [t, d, l, x] of DEMO_PASSAGES) await writeFile(pd, t + '.txt', `Difficulty: ${d}\r\nLabel: ${l}\r\n\r\n${x}\r\n`);
-  await writeFile(h, 'Expectations.csv', csvFile([['School year', 'Term', 'Difficulty'], ...DEMO_EXPECT]));
+  for (const x of SAMPLE_PASSAGES) await writeFile(pd, orcFile(x), passTxt(x));
+  await writeFile(h, 'Expectations.csv', csvFile([['School year', 'Term', 'Difficulty'], ...ORC_EXPECT]));
   const wl = await h.getDirectoryHandle('Word lists', { create: true });
   for (const l of SAMPLE_LISTS) await writeFile(wl, l.name + '.txt', `Colour: ${l.colour}\r\n\r\n${listWordArr(l.words).join('\r\n')}\r\n`);
   // readings: one or two a term this year, up to last week; the passage nearest each student's level at the time
@@ -66,28 +68,32 @@ async function buildDemo() {
   const head = ['Reading ID', 'Date', 'Year', 'Term', 'Week', 'Student', 'Class', 'School year', 'Passage', 'Level', 'Difficulty (1-100)', 'Words read', 'Stopping point', 'Total words in passage', 'Errors', 'Self-corrections', 'Accuracy %', 'Band', 'WCPM', 'SC rate', 'Expression (1-4)', 'Note', 'Recording'];
   const rnd = (() => { let s = 7; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();     // same data every time
   const MARKS = ['Substituted', 'Omitted', 'Self-corrected', 'Told', 'Sounded out', 'Substituted', 'Self-corrected'];
-  for (const [first, last, cls, yr, , d0, gain, acc0] of DEMO_STUDENTS) {
-    const name = `${first} ${last}`, dir = await sd.getDirectoryHandle(name, { create: true }), rows = [head];
-    const lists = SAMPLE_LISTS.slice(0, first === 'Daniel' || first === 'Harry' ? 2 : 1);
+  const PS = SAMPLE_PASSAGES.map(p => ({ t: p.title, d: p.num, l: p.label, words: p.text.split(' ') }));
+  for (const kid of DEMO_STUDENTS) {
+    const name = kid.name, cls = kid.cls, yr = kid.yr, z = kid.z, dir = await sd.getDirectoryHandle(name, { create: true }), rows = [head];
+    const lists = SAMPLE_LISTS.slice(0, z < -1 ? 2 : 1);
     await writeFile(dir, `${name} - word lists.csv`, csvFile([['List', 'Colour', 'Word', 'Status', 'Date changed'],
       ...lists.flatMap(l => listWordArr(l.words).map(w => [l.name, l.colour, w, '', '']))]));      // known words are worked out from the readings
-    if (!d0) continue;     // Jack has never read
+    if (kid.never) continue;
     let k = 0;
-    for (let t = 0; t < 4; t++) for (const extra of first === 'Harry' && t === 3 ? [] : t === 3 ? [0] : [0, 5]) {
-      const [m, dd] = TERM_STARTS[t], day = new Date(Y, m, dd + 14 + extra * 7 + Math.floor(rnd() * 5), 9 + Math.floor(rnd() * 5), Math.floor(rnd() * 60));
+    for (let t = yr === 'K' ? 1 : 0; t < 4; t++) for (const extra of z < -1.3 && t < 3 ? [0, 5] : [0]) {      // one a term (two for those who need watching); Kindergarten from Term 2
+      const [m, dd] = TERM_STARTS[t], day = new Date(Y, m, dd + 14 + extra * 7 + Math.floor(rnd() * 10), 9 + Math.floor(rnd() * 5), Math.floor(rnd() * 60));
       if (day > now) continue;
-      const lvl = d0 + gain * (t + extra / 10) + (rnd() - 0.5) * 2, pas = DEMO_PASSAGES.reduce((a, p) => Math.abs(p[1] - lvl) < Math.abs(a[1] - lvl) ? p : a);
-      const words = pas[3].split(' ').length, acc = Math.max(78, Math.min(100, Math.round((acc0 + (lvl - pas[1]) * 0.8 + (rnd() - 0.4) * 4) * 10) / 10));
-      const err = Math.round(words * (100 - acc) / 100), sc = Math.max(0, Math.round(err * (0.2 + rnd() * 0.5))), secs = Math.round(words / ((35 + d0 + gain * t * 4 + rnd() * 10) / 60));
-      const wcpm = Math.round((words - err) / secs * 60), week = 3 + extra + Math.floor(rnd() * 2);
-      const stem = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')} (T${t + 1} W${String(week).padStart(2, '0')}) - ${pas[0]}`;
+      // where they are: what's expected by the end of this term, give or take z terms (4 points each), plus a little noise
+      const lvl = Math.max(1, (yearIndex(yr) * 16 + (t + 0.95 + extra / 10) * 4) + z * 4 * (0.7 + 0.3 * t / 3) + (rnd() - 0.5) * 2);
+      const pas = PS.reduce((a, p) => Math.abs(p.d - lvl) < Math.abs(a.d - lvl) ? p : a);      // the teacher picks the passage nearest their level
+      const words = pas.words.length, acc = Math.max(80, Math.min(100, Math.round((94 + (lvl - pas.d) * 1.3 + (rnd() - 0.5) * 4) * 10) / 10));
+      const err = Math.round(words * (100 - acc) / 100), sc = Math.max(0, Math.round(err * (0.2 + rnd() * 0.5)));
+      const wcpm = Math.max(8, Math.round(25 + lvl * 1.6 + z * 6 + (rnd() - 0.5) * 10)), secs = Math.round((words - err) / wcpm * 60), week = 3 + extra + Math.floor(rnd() * 3);
+      const stem = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')} (T${t + 1} W${String(week).padStart(2, '0')}) - ${pas.t}`;
       const rdir = await dir.getDirectoryHandle(stem, { create: true }), base = `${name} - ${stem}`;
       await writeFile(rdir, base + '.wav', wav);
-      const ws = pas[3].split(' '), marked = new Set(); while (marked.size < Math.min(ws.length, err + sc)) marked.add(Math.floor(rnd() * ws.length));
+      const ws = pas.words, marked = new Set(); while (marked.size < Math.min(ws.length, err + sc)) marked.add(Math.floor(rnd() * ws.length));
       await writeFile(rdir, base + ' - words.csv', csvFile([['Word', 'List', 'Result', 'Marks'], ...ws.map((w, i) => { const mk = marked.has(i) ? MARKS[Math.floor(rnd() * MARKS.length)] : '';
         return [w, '', mk && !['Self-corrected', 'Sounded out'].includes(mk) ? 'Error' : 'Correct', mk]; })]));
-      rows.push([`R${day.getTime().toString(36).toUpperCase()}`, day.toLocaleDateString('en-AU'), day.getFullYear(), t + 1, week, name, cls, yr, pas[0], pas[2], pas[1], words, words, words, err, sc, acc, band(acc), wcpm,
+      rows.push([`R${day.getTime().toString(36).toUpperCase()}`, day.toLocaleDateString('en-AU'), day.getFullYear(), t + 1, week, name, cls, yr, pas.t, pas.l, pas.d, words, words, words, err, sc, acc, band(acc), wcpm,
         sc ? `1:${Math.max(1, Math.round((err + sc) / sc))}` : '–', String(2 + Math.floor(rnd() * 3)), k++ === 0 ? 'Sample data' : '', `${stem}/${base}.wav`]);
+      void secs;
     }
     await writeFile(dir, `${name} - readings.csv`, csvFile(rows));
   }
@@ -104,7 +110,7 @@ async function startDemo() {
     for (const st of roster) await refreshWordFile(st.name);      // fill in the known words from the sample readings
     $('#demoBar').hidden = false;
     allData = null; showView('home');
-    say('You’re exploring sample data: 10 made-up students. Nothing is saved to your computer.');
+    say(`You’re exploring sample data: ${DEMO_STUDENTS.length} made-up students. Nothing is saved to your computer.`);
   } catch (e) { console.warn(e); say('Couldn’t set up the sample data.'); }
 }
 $('#demoLeave').onclick = () => disconnect();

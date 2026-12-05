@@ -41,10 +41,13 @@ async function disconnect() {
   location.reload();
 }
 function folderMsg(html) { $('#folderMsg').innerHTML = html; }
+// a yes/no question in a pop-up, so it's seen wherever the page is scrolled to
 function ask(html, yes, no) {
   return new Promise(done => {
-    folderMsg(`${html}<div class="bar"><button class="btn pri" id="fmYes">${yes}</button><button class="btn" id="fmNo">${no}</button></div>`);
-    $('#fmYes').onclick = () => { folderMsg(''); done(true); }; $('#fmNo').onclick = () => { folderMsg(''); done(false); };
+    const d = $('#dlgAsk'); $('#daBody').innerHTML = html; $('#fmYes').textContent = yes; $('#fmNo').textContent = no;
+    const end = v => { d.onclose = null; if (d.open) d.close(); done(v); };
+    $('#fmYes').onclick = () => end(true); $('#fmNo').onclick = () => end(false); d.onclose = () => end(false);
+    d.showModal(); $('#fmNo').focus();
   });
 }
 const PERSONAL = ['desktop', 'documents', 'pictures', 'music', 'videos', 'downloads', 'attachments', 'apps', 'microsoft teams chat files', 'recordings'];
