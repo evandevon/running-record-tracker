@@ -13,6 +13,37 @@
 const PASS_DIR = 'Passages', LIST_DIR = 'Word lists';
 const SAMPLE_PASSAGES = PASSAGES.map(p => ({ ...p })), SAMPLE_LISTS = lists.map(l => ({ ...l }));
 const LIST_COLOURS = ['#1d4ed8', '#7e22ce', '#b45309', '#0f766e', '#be185d', '#4d7c0f', '#9f1239', '#0369a1'];
+let myPass = [], orcPick = null, orcOpen = false;      // passages in the folder; ticks in the free-passage list (null = not changed yet)
+// the free Open Reading Checks passages: which are in the folder (same file name or title)
+const orcFile = x => safeName(x.title) + '.txt';
+const orcHave = x => myPass.find(p => p.file.toLowerCase() === orcFile(x).toLowerCase() || p.title === x.title);
+const ORC_EXPECT = [['K', 1, 4], ['K', 2, 8], ['K', 3, 12], ['K', 4, 16], ['1', 1, 20], ['1', 2, 24], ['1', 3, 28], ['1', 4, 32], ['2', 1, 36], ['2', 2, 40], ['2', 3, 44], ['2', 4, 48]];
+function orcHtml() {
+  if (!orcPick) orcPick = new Set(SAMPLE_PASSAGES.filter(orcHave).map(x => x.id));
+  const adds = SAMPLE_PASSAGES.filter(x => orcPick.has(x.id) && !orcHave(x)), rems = SAMPLE_PASSAGES.filter(x => !orcPick.has(x.id) && orcHave(x));
+  const missingExp = ORC_EXPECT.filter(([y, t]) => !expectations.some(e => e.year === y && e.term === t)).length;
+  return `<details class="orc"${passSample || orcOpen ? ' open' : ''}><summary><b>Free passages: Open Reading Checks</b> <span class="note">12 decodable passages, Kindergarten to Year 2 · ${SAMPLE_PASSAGES.filter(orcHave).length} in your folder</span></summary>
+    <p class="note">Tick the ones you want in your Passages folder, untick to remove them, then press the button. Each comes with its difficulty (4 per term) and the sounds it uses.</p>
+    <div class="orcList">${SAMPLE_PASSAGES.map(x => { const have = orcHave(x), edited = have && have.text !== x.text;
+      return `<div class="orcRow${orcPick.has(x.id) !== !!have ? ' chg' : ''}"><input type="checkbox" id="orc_${esc(x.id)}" data-orc="${esc(x.id)}"${orcPick.has(x.id) ? ' checked' : ''}>
+        <span><label for="orc_${esc(x.id)}"><b>${esc(x.title.replace(/^L\d+\s*/, ''))}</b> <span class="note">${esc(x.label.replace('Open Reading Checks ', ''))} · difficulty ${x.num} · ${x.text.split(' ').length} words${have ? ' · <b>in your folder</b>' : ''}${edited ? ' (you’ve edited it)' : ''}</span></label>
+        <details class="orcPrev"><summary>Preview</summary><p>${esc(x.text)}</p><p class="note">Sounds: ${esc(x.graphemes)}</p></details></span></div>`; }).join('')}</div>
+    <div class="bar"><button class="btn sm" data-orcall="1">Tick all</button><button class="btn sm" data-orcall="0">Untick all</button><span style="flex:1"></span>
+      ${missingExp ? `<label class="tg"><input type="checkbox" id="orcExp"${passSample ? ' checked' : ''}> Also add the ⚑ expected-progress markers for K–Year 2 (${missingExp} missing)</label>` : ''}
+      <button class="btn pri" id="orcGo"${adds.length || rems.length ? '' : ' disabled'}>${adds.length || rems.length ? [adds.length ? `Add ${adds.length}` : '', rems.length ? `remove ${rems.length}` : ''].filter(Boolean).join(', ').replace(/^r/, 'R') : 'No changes'}</button></div></details>`;
+}
+async function orcApply() {
+  const dir = await root.getDirectoryHandle(PASS_DIR, { create: true }); let a = 0, r = 0;
+  for (const x of SAMPLE_PASSAGES) { const have = orcHave(x);
+    if (orcPick.has(x.id) && !have) { await writeFile(dir, orcFile(x), passTxt(x)); a++; }
+    else if (!orcPick.has(x.id) && have) { try { await dir.removeEntry(have.file); r++; } catch (e) { console.warn(e); } } }
+  let ex = 0; if ($('#orcExp') && $('#orcExp').checked) { await loadExpectations();
+    for (const [y, t, n] of ORC_EXPECT) if (!expectations.some(e => e.year === y && e.term === t)) { expectations.push({ year: y, term: t, num: n }); ex++; }
+    if (ex) await saveExpectations(); }
+  orcPick = null; await loadLibrary(); renderLibrary();
+  const said = [a ? `added ${a} passage${a === 1 ? '' : 's'}` : '', r ? `removed ${r} passage${r === 1 ? '' : 's'}` : '', ex ? `added ${ex} ⚑ markers` : ''].filter(Boolean).join(', ') || 'no changes';
+  $('#dlMsg').textContent = `✓ ${said[0].toUpperCase() + said.slice(1)}.` + (r ? ' Past readings of removed passages are kept.' : '');
+}
 let libLists = SAMPLE_LISTS, passSample = true, listSample = true, libTab = 'p', libEdit = null, libSure = null;
 const oneLine = s => String(s || '').replace(/\s+/g, ' ').trim();
 
@@ -56,7 +87,7 @@ async function loadLibrary() {
   try { ps = await txtFiles(PASS_DIR); ls = await txtFiles(LIST_DIR); } catch (e) { console.warn(e); folderMsg('Couldn’t read the Passages or Word lists folder.'); return; }
   const mine = ps.map(f => { const { head, body } = parseTxt(f.text); const stem = f.file.replace(/\.txt$/i, '');
     return { id: 'F:' + f.file, file: f.file, title: head.title || stem, ...levelInfo(head), text: oneLine(body) }; }).filter(p => p.text);
-  passSample = !mine.length;
+  myPass = mine; passSample = !mine.length;
   setPassages(passSample ? SAMPLE_PASSAGES : mine);
   const myLists = ls.map((f, k) => { const { head, body } = parseTxt(f.text);
     return { file: f.file, name: f.file.replace(/\.txt$/i, ''), colour: isHex(head.colour) ? head.colour : LIST_COLOURS[k % LIST_COLOURS.length], words: listWordArr(body).join(' ') }; });
@@ -86,7 +117,7 @@ function setLists(arr) {
 /* ---------- the dialog ---------- */
 function openLibrary(tab) {
   if (tab) libTab = tab;
-  libEdit = null; libSure = null; if (libTab === 'd') libTab = 'p'; renderLibrary(); $('#dlgLibrary').showModal();
+  libEdit = null; libSure = null; orcPick = null; if (libTab === 'd') libTab = 'p'; if (root && typeof loadExpectations === 'function') loadExpectations().then(() => { if ($('#dlgLibrary').open && libTab === 'p') renderLibrary(); }); renderLibrary(); $('#dlgLibrary').showModal();
 }
 function renderLibrary() {
   if (libTab === 'd') {       // the Difficulty ladder lives in levels.js
@@ -107,7 +138,7 @@ function renderLibrary() {
     return `<div class="f">${dot}<span><b>${esc(isP ? x.title : x.name)}</b> <span class="note">${sub}${sample ? ' (sample)' : ''}</span></span>${acts}</div>`;
   };
   $('#dlList').innerHTML = `<div class="ftree">${items.map(row).join('') || '<div class="f note">None yet</div>'}</div>`
-    + (root ? `<div class="bar">${libEdit ? '' : `<button class="btn pri" id="dlNew">＋ New ${isP ? 'passage' : 'word list'}</button>`}${sample ? `<button class="btn" id="dlSamples">${isP ? 'Add the 12 free passages (Kindergarten to Year 2)' : 'Add the sample word lists (to edit them)'}</button>` : ''}</div>` : '');
+    + (root ? `<div class="bar">${libEdit ? '' : `<button class="btn pri" id="dlNew">＋ New ${isP ? 'passage' : 'word list'}</button>`}${sample && !isP ? `<button class="btn" id="dlSamples">Add the sample word lists (to edit them)</button>` : ''}</div>` + (isP && !libEdit ? orcHtml() : '') : '');
   $('#dlForm').hidden = !libEdit;
   $('#dlHelp').innerHTML = isP
     ? 'Each passage is a plain text file in the <b>Passages</b> folder. Its <b>difficulty</b> (1–100) puts every passage on one shared scale for the progress graphs: set it here or on the <b>Difficulty ladder</b>. Passages can share a number. The <b>label</b> is optional: the book’s own level in your words (e.g. Pip and Tim 4-2-3). In Notepad: the file name is the title, then lines like <code>Difficulty: 32</code>, <code>Label: Pip and Tim 4-2-3</code>, <code>Edition: 2021</code> and <code>Graphemes: oo, le, ow</code> (all optional), a blank line, then the text.'
@@ -177,6 +208,8 @@ $('#dlgLibrary').addEventListener('click', async e => {
     libSure = null; libEdit = null; await loadLibrary(); renderLibrary(); $('#dlMsg').textContent = `Removed “${nm}”.` + (isP ? ' Other passages and ⚑ progress markers keep their numbers; past readings keep the difficulty they were read at.' : '');
   }
   else if (b.id === 'dlSamples') addSamples();
+  else if (b.id === 'orcGo') orcApply();
+  else if (b.dataset.orcall) { orcOpen = true; orcPick = new Set(b.dataset.orcall === '1' ? SAMPLE_PASSAGES.map(x => x.id) : []); renderLibrary(); }
   else if (b.id === 'dlSave') saveItem();
   else if (b.id === 'dlCancel') { libEdit = null; renderLibrary(); }
   else if (b.id === 'dlReload') { await loadLibrary(); renderLibrary(); $('#dlMsg').textContent = root ? '✓ Reloaded.' : ''; }
@@ -200,5 +233,8 @@ async function checkLibrary() {
   try { const s = await librarySig(); if (libSig && s !== libSig) { libSig = s; await loadLibrary(); } else libSig = s; } catch { }
 }
 setInterval(checkLibrary, 10000);
-addEventListener('focus', checkLibrary); document.addEventListener('visibilitychange', checkLibrary);
+addEventListener('focus', checkLibrary);
+$('#dlgLibrary').addEventListener('change', e => { const id = e.target.dataset && e.target.dataset.orc; if (!id || !orcPick) return;
+  orcOpen = true; if (e.target.checked) orcPick.add(id); else orcPick.delete(id); const open = [...document.querySelectorAll('.orcPrev[open]')].map(d => d.closest('.orcRow').querySelector('[data-orc]').dataset.orc);
+  const y = $('#dlList').scrollTop; renderLibrary(); for (const k of open) { const c = document.querySelector(`[data-orc="${k}"]`); if (c) c.closest('.orcRow').querySelector('.orcPrev').open = true; } $('#dlList').scrollTop = y; }); document.addEventListener('visibilitychange', checkLibrary);
 setPassages([...PASSAGES]);   // adds "(sample)" to the starting list

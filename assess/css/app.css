@@ -561,3 +561,10 @@ span.wchip{cursor:default}
 .tutStage .w.so{--c:var(--snd)}
 .chart .qm{font:700 20px system-ui,sans-serif;fill:var(--muted)}
 .chart .bar{cursor:pointer;outline:none}.chart .bar:focus path,.chart .bar:focus rect{stroke:var(--ink);stroke-width:2.5}
+.orc{margin:12px 0 0;padding:10px 12px;border:1.5px solid var(--accent);border-radius:12px;background:var(--accent-bg)}
+.orc>summary{cursor:pointer}
+.orcList{display:flex;flex-direction:column;gap:2px;margin:6px 0;max-height:340px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}
+.orcRow{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px}
+.orcRow input{width:20px;height:20px;margin-top:2px;flex:none}.orcRow label{cursor:pointer}
+.orcRow.chg{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.orcPrev summary{cursor:pointer;font-size:13px;color:var(--accent)}.orcPrev p{margin:4px 0;font:16px/1.5 Georgia,serif}
