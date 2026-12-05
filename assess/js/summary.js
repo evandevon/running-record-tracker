@@ -150,7 +150,7 @@ async function loadSummary(name) {
         if (r[cL] && r[cR] === 'Error') listErr[r[cL]] = (listErr[r[cL]] || 0) + 1;
       }
     }
-    const lists = await loadStuLists(name, true);
+    const lists = await listsWithStatus(name);      // known / learning / not seen yet, from the readings
     sumData = { name, sDir, reads, marks, listErr, lists, st };
     if (!$('#sumCmp').value && st.cls) $('#sumCmp').value = 'c:' + st.cls;      // compare with their class by default
     renderSummary();
@@ -219,11 +219,16 @@ function marksHtml() {
 function wordListsHtml() {
   const L = sumData.lists;
   if (!L.length) return '<p class="note">No word lists of their own. Add them with Word lists next to the student picker.</p>';
-  return L.map(l => { const k = l.words.filter(x => x.known), pct = l.words.length ? Math.round(k.length / l.words.length * 100) : 0;
-    return `<div class="wlSum"><div class="dwHead"><i class="ldot" style="background:${esc(l.colour)}"></i><b>${esc(l.name)}</b><span class="note">${k.length} of ${l.words.length} known (${pct}%)</span></div>
-      <div class="prog" role="img" aria-label="${pct}% known"><i style="width:${pct}%"></i></div>
-      <details><summary>Show the words</summary><div class="chips">${[...k.sort((a, b) => (auDate(a.changed) || 0) - (auDate(b.changed) || 0)), ...l.words.filter(x => !x.known)]
-        .map(x => `<span class="wchip${x.known ? ' known' : ''}" title="${x.known ? 'Known since ' + esc(x.changed || '?') : 'Learning'}">${x.known ? '✓ ' : ''}${esc(x.w)}${x.known && x.changed ? ` <small>${esc(x.changed.slice(0, 5))}</small>` : ''}</span>`).join('')}</div></details></div>`; }).join('');
+  return `<p class="note">A word is known once read correctly in ${KNOWN_AFTER} separate readings (self-corrections count), with no error the last time.</p>` + L.map(l => {
+    const k = l.words.filter(x => x.known), lr = l.words.filter(x => !x.known && x.seen), un = l.words.filter(x => !x.seen), n = l.words.length || 1;
+    const pk = Math.round(k.length / n * 100), pl = Math.round(lr.length / n * 100);
+    return `<div class="wlSum"><div class="dwHead"><i class="ldot" style="background:${esc(l.colour)}"></i><b>${esc(l.name)}</b><span class="note">${k.length} known · ${lr.length} learning · ${un.length} not seen yet</span></div>
+      <div class="prog three" role="img" aria-label="${pk}% known, ${pl}% learning"><i style="width:${pk}%"></i><i class="lr" style="width:${pl}%"></i></div>
+      <details><summary>Show the words</summary>
+        ${k.length ? `<div class="wlRow"><span class="wlK">✓ Known</span><div class="chips">${k.sort((a, b) => (auDate(a.changed) || 0) - (auDate(b.changed) || 0)).map(x => wordChip(x).replace('</span>', ` <small>${esc(x.changed.slice(0, 5))}</small></span>`)).join('')}</div></div>` : ''}
+        ${lr.length ? `<div class="wlRow"><span class="wlK">Learning</span><div class="chips">${lr.map(wordChip).join('')}</div></div>` : ''}
+        ${un.length ? `<div class="wlRow"><span class="wlK">Not seen yet</span><div class="chips">${un.map(wordChip).join('')}</div></div>` : ''}
+      </details></div>`; }).join('');
 }
 
 /* ---------- Groups ---------- */

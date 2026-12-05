@@ -379,6 +379,7 @@ async function saveReading(r, opts = {}) {
     $('#savedMsg').className = 'saved';
     if (r === res) $('#savedMsg').textContent = `✓ Saved to ${root.name} › Students › ${safeName(r.student)} › ${r.dir || ''} (${secs} s)`;
     r.savedOk = true; r.saveErr = false; lastSavedAt = new Date(); renderSession();
+    if (typeof refreshWordFile === 'function') refreshWordFile(r.student);      // known words come from the readings
     if ($('#dlgSaving').open) { $('#dsvT').textContent = `✓ Saved ${r.student}’s reading`; setTimeout(() => $('#dlgSaving').open && $('#dlgSaving').close(), 700); }
   } catch (e) {
     console.warn(e);
