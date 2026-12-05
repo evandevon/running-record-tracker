@@ -1,13 +1,13 @@
 /* Reading check · stulists.js — each student's own word lists, kept with their other data:
      Students/<Name>/<Name> - word lists.csv   List, Colour, Word, Status, Known since
    A list is copied from the shared library (Word lists/ folder), then changed just for that student. Lists can be
-   copied to other students. Whether a word is KNOWN is never ticked by hand: it comes from the student's readings
-   (wordStatus): Known once read correctly (self-corrections count) in KNOWN_AFTER separate readings, with no error
-   the last time; Learning if seen but not yet proven; Not seen yet if it hasn't come up in a passage.
+   copied to other students. Whether a word is KNOWN is never ticked by hand: it comes from the student's readings:
+   Known if it was read correctly the last time it came up (self-corrections count); Not known if it was read
+   wrongly the last time; Not seen yet if it hasn't come up in a passage. LIST_GOAL (80%) is a common guide for a list.
    Status and Known since in the file are refreshed after each saved reading, for anyone reading it in Excel.
    Each student's lists are theirs alone (a copy, never linked to the library or another student). The passage
    colours and per-list split use the chosen student's lists; a student with none gets no list colours. Loaded in order by assess/index.html (after library.js). */
-const SL_HEAD = ['List', 'Colour', 'Word', 'Status', 'Known since'], KNOWN_AFTER = 2;
+const SL_HEAD = ['List', 'Colour', 'Word', 'Status', 'Known since'], LIST_GOAL = 80;
 let stuLists = {}, listSource = 'library';
 const slFile = n => `${safeName(n)} - word lists.csv`;
 const slDir = async n => (await root.getDirectoryHandle(STUDENTS, { create: true })).getDirectoryHandle(safeName(n), { create: true });
@@ -47,23 +47,26 @@ async function wordEvidence(name) {
   }
   return ev;
 }
-// Known / Learning / Not seen yet for each word of these lists, worked out from the evidence
+// Known / Not known / Not seen yet for each word of these lists: whatever happened the last time it came up
 function applyStatus(lists, ev) {
   for (const l of lists) for (const x of l.words) {
     const hist = (ev[wkey(x.w)] || []).sort((a, b) => a.when - b.when), ok = hist.filter(h => h.ok);
     x.seen = hist.length; x.okN = ok.length; x.errN = hist.length - ok.length;
-    x.known = ok.length >= KNOWN_AFTER && hist[hist.length - 1].ok;
-    x.status = x.known ? 'Known' : hist.length ? 'Learning' : 'Not seen yet';
-    x.changed = x.known ? ok[KNOWN_AFTER - 1].when.toLocaleDateString('en-AU') : '';
+    x.known = !!hist.length && hist[hist.length - 1].ok;
+    x.status = x.known ? 'Known' : hist.length ? 'Not known' : 'Not seen yet';
+    let i = hist.length - 1; while (i > 0 && hist[i - 1].ok) i--;            // known since: the start of the latest run of correct readings
+    x.changed = x.known ? hist[i].when.toLocaleDateString('en-AU') : '';
   }
   return lists;
 }
 async function listsWithStatus(name) { const ls = await loadStuLists(name, true); return applyStatus(ls, await wordEvidence(name)); }
 // after a reading is saved: bring the file's Status column up to date
 async function refreshWordFile(name) { try { const ls = await listsWithStatus(name); if (ls.length) await saveStuLists(name); } catch (e) { console.warn(e); } }
-const wordTitle = x => x.known ? `Known since ${x.changed}: read correctly in ${x.okN} reading${x.okN === 1 ? '' : 's'}`
-  : x.seen ? `Learning: read correctly in ${x.okN} of ${x.seen} reading${x.seen === 1 ? '' : 's'}${x.errN ? `, an error in ${x.errN}` : ''}` : 'Not seen yet in a passage';
-const wordChip = x => `<span class="wchip ${x.known ? 'known' : x.seen ? 'learning' : 'unseen'}" title="${esc(wordTitle(x))}">${x.known ? '✓ ' : ''}${esc(x.w)}</span>`;
+const wordTitle = x => (x.known ? `Known since ${x.changed}: read correctly last time` : x.seen ? 'Not known: read wrongly last time' : 'Not seen yet in a passage')
+  + (x.seen ? ` (correct in ${x.okN} of ${x.seen} reading${x.seen === 1 ? '' : 's'})` : '');
+const wordChip = x => `<span class="wchip ${x.known ? 'known' : x.seen ? 'learning' : 'unseen'}" title="${esc(wordTitle(x))}">${x.known ? '✓ ' : x.seen ? '✗ ' : ''}${esc(x.w)}</span>`;
+// a list's progress: known out of all its words, against the 80% guide
+const listPct = l => l.words.length ? Math.round(l.words.filter(x => x.known).length / l.words.length * 100) : 0;
 
 // the lists in use: the chosen student's own, or none
 function applyLists() {
@@ -86,11 +89,11 @@ async function openStuLists(who) {
 function renderStuLists() {
   const ls = stuLists[slName] || [], first = slName.split(' ')[0];
   $('#dwT').textContent = `${slName}’s word lists`;
-  $('#dwInfo').innerHTML = ls.length ? `Words become <b>known ✓</b> by themselves: once ${esc(first)} reads one correctly in ${KNOWN_AFTER} separate readings (self-corrections count), with no error the last time. Hover or press a word to see why. Saved in <b>Students › ${esc(slName)}</b>.`
+  $('#dwInfo').innerHTML = ls.length ? `Words are marked from ${esc(first)}’s readings, not by hand: <b>✓ known</b> if read correctly the last time it came up (self-corrections count), <b>✗ not known</b> if read wrongly last time, and <i>not seen yet</i> until it appears in a passage. Hover over a word to see why. ${LIST_GOAL}% of a list known is a common goal. Saved in <b>Students › ${esc(slName)}</b>.`
     : `${esc(first)} has no word lists yet. Add one from the library below: ${esc(first)} gets their own copy, which you can then change just for them.`;
   $('#dwBody').innerHTML = ls.map((l, i) => {
     const k = l.words.filter(x => x.known).length, lr = l.words.filter(x => !x.known && x.seen).length;
-    const head = `<div class="dwHead"><i class="ldot" style="background:${esc(l.colour)}"></i><b>${esc(l.name)}</b> <span class="note">${l.words.length} words · ${k} known · ${lr} learning · ${l.words.length - k - lr} not seen yet</span><span style="flex:1"></span>`
+    const head = `<div class="dwHead"><i class="ldot" style="background:${esc(l.colour)}"></i><b>${esc(l.name)}</b> <span class="note">${l.words.length} words · <b>${listPct(l)}% known</b> (${k}) · ${lr} not known · ${l.words.length - k - lr} not seen yet</span><span style="flex:1"></span>`
       + (slEdit === i ? '' : `<button class="btn" data-edit="${i}">Edit words</button><button class="btn${slSure === i ? ' danger' : ''}" data-del="${i}">${slSure === i ? 'Sure? Remove' : 'Remove list'}</button>`) + '</div>';
     const body = slEdit === i
       ? `<label class="fl">Words <span class="note">one per line, or separated by spaces or commas; ticks are kept for words you leave in</span><textarea id="dwWords" rows="7">${esc(l.words.map(x => x.w).join('\n'))}</textarea></label>

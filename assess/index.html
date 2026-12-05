@@ -189,6 +189,7 @@
     <div class="note" id="namesPreview"></div>
     <div class="bar"><button class="btn pri" id="btnAddStudents" disabled>Add students</button><button class="btn" id="btnSampleStudents">Add the sample students (to try it out)</button><span style="flex:1"></span><button class="btn" id="btnImportCsv">Import a class list (CSV)…</button></div>
   </div>
+  <details id="dsLeftWrap" hidden><summary id="dsLeftT">Students who have left</summary><p class="note">They’re hidden from lists and summaries. Their readings are still in the folder.</p><div id="dsLeft"></div></details>
   <details id="dsEditWrap"><summary>School year and groups for each student</summary>
     <p class="note"><b>School year</b> is the year they are in now: change it for a student who repeats or skips. Each reading keeps the year it was made in. <b>Groups</b> can be anything you like to compare (e.g. <b>Reading group A</b>, <b>EAL/D</b>); separate several with <b>;</b></p>
     <div id="dsEdit"></div>
@@ -239,6 +240,15 @@
   </div>
   <div class="bar"><button class="btn pri big" id="dtOk">Confirm</button></div>
 </dialog>
+<dialog id="dlgRemove" aria-labelledby="drT">
+  <h2 id="drT">Remove a student</h2>
+  <div class="tryOpts">
+    <button class="tryOpt pri" id="drLeft"><b>Mark as left</b><span>Hides them from lists, Today’s list and summaries. Their readings, recordings and sheets stay in the folder, and you can bring them back any time (Students › Add students › Students who have left).</span></button>
+    <button class="tryOpt danger" id="drDelete"><b>Delete permanently</b><span>Deletes their row in Students.csv and their whole folder: every recording, marked sheet and reading. This can’t be undone.</span></button>
+  </div>
+  <p class="note warnTxt" id="drMsg" role="status"></p>
+  <div class="bar"><span style="flex:1"></span><button class="btn" id="drCancel">Cancel</button></div>
+</dialog>
 <dialog id="dlgTry" aria-labelledby="dtyT">
   <h2 id="dtyT">Try it first, without saving</h2>
   <p>How would you like to look around?</p>
@@ -251,11 +261,11 @@
 <dialog id="dlgImport" class="wide" aria-labelledby="diT">
   <h2 id="diT">Import a class list</h2>
   <p class="note">Any spreadsheet saved as CSV works (Sentral, Compass, Excel…). Tell the app which column is which. Nothing is ever deleted: students already here are updated, new ones are added.</p>
-  <div class="bar"><label class="btn pri" for="diFile">Choose a CSV file…</label><input type="file" id="diFile" accept=".csv,text/csv" hidden><span class="note" id="diName"></span></div>
+  <div class="step"><i>1</i><button class="btn pri" id="diPick" type="button">Choose a CSV file…</button><input type="file" id="diFile" accept=".csv,.txt,text/csv" hidden><span class="note" id="diName">Nothing chosen yet.</span></div>
   <div id="diMap"></div>
   <div id="diPreview"></div>
   <div class="msg" id="diMsg" role="status"></div>
-  <div class="bar"><button class="btn pri" id="diGo" disabled>Import</button><span style="flex:1"></span><button class="btn" id="diClose">Close</button></div>
+  <div class="bar"><span class="step" id="diStep3" hidden><i>3</i></span><button class="btn pri" id="diGo" hidden>Import</button><span style="flex:1"></span><button class="btn" id="diClose">Close</button></div>
 </dialog>
 <dialog id="dlgSaving" aria-labelledby="dsvT">
   <h2 id="dsvT">Saving</h2>

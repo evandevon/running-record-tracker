@@ -30,9 +30,10 @@ function parseAnyCsv(text) {
 }
 function openImport() {
   if (!root) { say('Connect a folder first: the class list is saved in it.'); return; }
-  imp = null; $('#diName').textContent = ''; $('#diMap').innerHTML = ''; $('#diPreview').innerHTML = ''; $('#diMsg').textContent = ''; $('#diGo').disabled = true; $('#diFile').value = '';
+  imp = null; $('#diName').textContent = 'Nothing chosen yet.'; $('#diGo').hidden = $('#diStep3').hidden = true; $('#diMap').innerHTML = ''; $('#diPreview').innerHTML = ''; $('#diMsg').textContent = ''; $('#diGo').disabled = true; $('#diFile').value = '';
   $('#dlgImport').showModal();
 }
+$('#diPick').onclick = () => $('#diFile').click();
 $('#diFile').addEventListener('change', async () => {
   const f = $('#diFile').files[0]; if (!f) return;
   const rows = parseAnyCsv(await f.text());
@@ -46,7 +47,7 @@ $('#diFile').addEventListener('change', async () => {
 });
 function renderImport() {
   const { head, rows, map } = imp, eg = i => rows.find(r => r[i]) ? rows.find(r => r[i])[i] : '';
-  $('#diMap').innerHTML = `<h3 style="margin:10px 0 6px">Which column is which?</h3><div class="impGrid">${IMP_FIELDS.map(([k, label]) =>
+  $('#diMap').innerHTML = `<div class="step"><i>2</i><b>Check which column is which</b> <span class="note">(guessed from the headings)</span></div><div class="impGrid">${IMP_FIELDS.map(([k, label]) =>
     `<label class="fl">${label}<select data-f="${k}"><option value="">— not in this file —</option>${head.map((h, i) => `<option value="${i}"${map[k] === i ? ' selected' : ''}>${esc(h || 'Column ' + (i + 1))}${eg(i) ? ` (e.g. ${esc(eg(i).slice(0, 24))})` : ''}</option>`).join('')}</select></label>`).join('')}</div>`;
   previewImport();
 }
@@ -80,7 +81,7 @@ function planImport() {
 }
 function previewImport() {
   const m = imp.map, ok = (m.first != null && m.last != null) || m.full != null;
-  $('#diGo').disabled = !ok;
+  $('#diGo').disabled = !ok; $('#diGo').hidden = $('#diStep3').hidden = !ok;
   if (!ok) { $('#diPreview').innerHTML = '<p class="note warnTxt">Choose the name columns: First name and Surname, or one Full name column.</p>'; return; }
   const p = planImport();
   $('#diPreview').innerHTML = `<div class="impSum"><span class="add">＋ ${p.add.length} new</span><span class="upd">↻ ${p.upd.length} updated</span><span>${p.same} already here, unchanged</span>${p.skip ? `<span>${p.skip} skipped (no name or a repeat)</span>` : ''}</div>`
@@ -88,7 +89,7 @@ function previewImport() {
     + [...p.add.slice(0, 40).map(x => `<tr><td class="add">new</td><td>${esc(x.first)} ${esc(x.last)}</td><td>${esc(x.cls)}</td><td>${esc(x.year ?? '')}</td><td>${esc((x.groups || []).join('; '))}</td></tr>`),
        ...p.upd.slice(0, 40).map(u => `<tr><td class="upd">update</td><td>${esc(u.name)}</td><td colspan="3">${esc(u.ch.join(' · '))}</td></tr>`)].join('')
     + `</tbody></table></div>`;
-  $('#diGo').textContent = p.add.length || p.upd.length ? `Add ${p.add.length}, update ${p.upd.length}` : 'Nothing to change';
+  $('#diGo').textContent = p.add.length || p.upd.length ? `Import: add ${p.add.length}, update ${p.upd.length}` : 'Nothing to change: all already here';
   $('#diGo').disabled = !(p.add.length || p.upd.length);
 }
 $('#diGo').onclick = async () => {

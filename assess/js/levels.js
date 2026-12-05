@@ -79,7 +79,12 @@ function renderLadder(focusN) {
         <button class="btn pri" id="expNew">⚑ Add marker</button></div>` : '')
     + (bad.length ? `<p class="note warnTxt">⚠ ${bad.map(expName).join(', ')} ${bad.length === 1 ? 'is' : 'are'} lower than an earlier marker. Check the order.</p>` : '')
     + `<div class="ladder" id="ladder"><div class="lend">Harder ↑</div>${rungs}<div class="lend">Easier ↓</div></div>` + compareTable();
-  $('#dlHelp').innerHTML = 'Each number is a step on one shared difficulty scale: put passages that are about as hard as each other on the same number (saved in each passage’s file). <b>⚑ markers</b> show expected progress, e.g. <b>Y2 T3</b> on 32 means by the end of Year 2 Term 3 a student should read at difficulty 32. Between markers the expectation rises evenly. The summaries draw this as the expected line. Saved in <b>Expectations.csv</b>.';
+  $('#dlHelp').innerHTML = `<details class="howExp"><summary><b>How expected progress works</b></summary><ol>
+    <li><b>Put passages on the ladder.</b> Passages about as hard as each other go on the same number.</li>
+    <li><b>Add ⚑ markers</b> for what you expect, e.g. <b>Y1 T4</b> on 20 means “by the end of Year 1 Term 4, a student should read passages at 20”. A marker for the start and end of each year is plenty: in between, the app rises evenly.</li>
+    <li><b>Give each student a school year</b> (Students › Add students › School year and groups). The term comes from each reading.</li>
+    <li>Then every reading is compared with what was expected that term: <b>on track</b> (within 2), <b>above</b> or <b>below</b>. You see it on the Students page (“vs expected” column and the <i>Below expected</i> filter), on Home under <i>Needs attention</i>, and in Summaries as the dashed <i>Expected</i> line.</li>
+  </ol><p class="note">No marker covering a student’s year and term means no comparison for that reading.</p></details>` + 'Each number is a step on one shared difficulty scale: put passages that are about as hard as each other on the same number (saved in each passage’s file). <b>⚑ markers</b> show expected progress, e.g. <b>Y2 T3</b> on 32 means by the end of Year 2 Term 3 a student should read at difficulty 32. Between markers the expectation rises evenly. The summaries draw this as the expected line. Saved in <b>Expectations.csv</b>.';
   ladderPick = null;
   const nums = [...placed.map(p => p.num), ...expectations.map(e => e.num)].sort((a, b) => a - b);
   centreRung(focusN || (nums.length ? nums[Math.floor(nums.length / 2)] : 50));

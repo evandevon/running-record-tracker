@@ -173,7 +173,7 @@ function renderSummary() {
   const yr = D.st.year ? (D.st.year === 'K' ? 'Kindergarten' : 'Year ' + D.st.year) : '';
   $('#sumBody').innerHTML = `
     <div class="sumHead"><h2>${esc(D.name)}</h2><span class="note">${[esc(D.st.cls || ''), esc(yr), ...(D.st.groups || []).map(esc)].filter(Boolean).join(' · ')} · ${R.length} reading${R.length === 1 ? '' : 's'}, ${fmtDate(a.when)} – ${fmtDate(z.when)}</span></div>
-    <div class="tiles">${tile('Latest difficulty', lastD ? lastD.diff : '–', esc(lastD ? lastD.label : ''))}${tile('Expected then', lastD && lastD.exp != null ? lastD.exp : '–', lastD && lastD.exp != null ? vsTag(lastD.diff, lastD.exp) : 'no expectation set')}${tile('Latest accuracy', z.acc != null ? z.acc + '%' : '–', esc(z.band || ''))}${tile('Latest WCPM', z.wcpm ?? '–', change('wcpm') ? change('wcpm') + ' since first' : '')}</div>
+    <div class="tiles">${tile('Latest difficulty', lastD ? lastD.diff : '–', esc(lastD ? lastD.label : ''))}${tile('Expected then', lastD && lastD.exp != null ? lastD.exp : '–', lastD && lastD.exp != null ? vsTag(lastD.diff, lastD.exp) : !lastD ? '' : !lastD.year ? 'no school year set for this student' : !expectations.length ? 'no ⚑ markers on the ladder yet' : `no ⚑ marker covers ${lastD.year === 'K' ? 'K' : 'Y' + lastD.year} T${lastD.term}`)}${tile('Latest accuracy', z.acc != null ? z.acc + '%' : '–', esc(z.band || ''))}${tile('Latest WCPM', z.wcpm ?? '–', change('wcpm') ? change('wcpm') + ' since first' : '')}</div>
     <section class="card sumCard"><h3>Difficulty over time</h3><div class="chart" id="chDiff"></div><div class="slegend" id="lgDiff"></div></section>
     <div class="sumTwo">
       <section class="card sumCard"><h3>Accuracy %</h3><div class="chart sm" id="chAcc"></div><div class="slegend" id="lgAcc"></div></section>
@@ -219,14 +219,14 @@ function marksHtml() {
 function wordListsHtml() {
   const L = sumData.lists;
   if (!L.length) return '<p class="note">No word lists of their own. Add them with Word lists next to the student picker.</p>';
-  return `<p class="note">A word is known once read correctly in ${KNOWN_AFTER} separate readings (self-corrections count), with no error the last time.</p>` + L.map(l => {
+  return `<p class="note">From the readings: ✓ known if read correctly the last time it came up (self-corrections count), ✗ not known if read wrongly last time. ${LIST_GOAL}% of a list known is a common goal.</p>` + L.map(l => {
     const k = l.words.filter(x => x.known), lr = l.words.filter(x => !x.known && x.seen), un = l.words.filter(x => !x.seen), n = l.words.length || 1;
     const pk = Math.round(k.length / n * 100), pl = Math.round(lr.length / n * 100);
-    return `<div class="wlSum"><div class="dwHead"><i class="ldot" style="background:${esc(l.colour)}"></i><b>${esc(l.name)}</b><span class="note">${k.length} known · ${lr.length} learning · ${un.length} not seen yet</span></div>
-      <div class="prog three" role="img" aria-label="${pk}% known, ${pl}% learning"><i style="width:${pk}%"></i><i class="lr" style="width:${pl}%"></i></div>
+    return `<div class="wlSum"><div class="dwHead"><i class="ldot" style="background:${esc(l.colour)}"></i><b>${esc(l.name)}</b><span class="note"><b>${pk}% known</b>${pk >= LIST_GOAL ? ' ✓ goal' : ''} · ${k.length} known · ${lr.length} not known · ${un.length} not seen yet</span></div>
+      <div class="prog three" style="--goal:${LIST_GOAL}%" role="img" aria-label="${pk}% known, ${pl}% not known"><i style="width:${pk}%"></i><i class="lr" style="width:${pl}%"></i></div>
       <details><summary>Show the words</summary>
         ${k.length ? `<div class="wlRow"><span class="wlK">✓ Known</span><div class="chips">${k.sort((a, b) => (auDate(a.changed) || 0) - (auDate(b.changed) || 0)).map(x => wordChip(x).replace('</span>', ` <small>${esc(x.changed.slice(0, 5))}</small></span>`)).join('')}</div></div>` : ''}
-        ${lr.length ? `<div class="wlRow"><span class="wlK">Learning</span><div class="chips">${lr.map(wordChip).join('')}</div></div>` : ''}
+        ${lr.length ? `<div class="wlRow"><span class="wlK">✗ Not known</span><div class="chips">${lr.map(wordChip).join('')}</div></div>` : ''}
         ${un.length ? `<div class="wlRow"><span class="wlK">Not seen yet</span><div class="chips">${un.map(wordChip).join('')}</div></div>` : ''}
       </details></div>`; }).join('');
 }

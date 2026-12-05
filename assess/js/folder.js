@@ -188,9 +188,31 @@ function openStudents() {
   if (!root) $('#dsInfo').innerHTML = 'Connect a folder first (📁 Connect folder at the top). Until then the list holds made-up sample students.';
   $('#classList').innerHTML = [...new Set(roster.map(x => x.cls))].map(c => `<option value="${esc(c)}">`).join('');
   $('#groupList').innerHTML = allGroups().map(g => `<option value="${esc(g)}">`).join('');
-  renderYG();
+  renderYG(); renderLeft();
   $('#dlgStudents').showModal();
 }
+// mark a student as left (Active N) or back (Y); their files are untouched
+async function setActive(name, on) {
+  await upgradeRoster();
+  const rows = parseCsv(await readText(root, STU_FILE) || ''), k = stuCols(rows[0]); let hit = 0;
+  for (const r of rows.slice(1)) if (safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`) === name) { while (r.length < rows[0].length) r.push(''); if (k.a >= 0) r[k.a] = on ? 'Y' : 'N'; hit++; }
+  if (!hit) throw new Error('not found');
+  await writeFile(root, STU_FILE, csvFile(rows)); await loadStudents(true);
+}
+// delete a student completely: their row and their folder (recordings, sheets, readings, word lists)
+async function deleteStudent(name) {
+  const rows = parseCsv(await readText(root, STU_FILE) || ''), k = stuCols(rows[0]);
+  await writeFile(root, STU_FILE, csvFile([rows[0], ...rows.slice(1).filter(r => safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`) !== name)]));
+  try { await (await root.getDirectoryHandle(STUDENTS)).removeEntry(safeName(name), { recursive: true }); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+  await rebuildMasters(); await loadStudents(true);
+}
+async function renderLeft() {
+  let left = []; try { left = root ? (await readRoster()).filter(x => !x.active) : []; } catch { }
+  $('#dsLeftWrap').hidden = !left.length; $('#dsLeftT').textContent = `Students who have left (${left.length})`;
+  $('#dsLeft').innerHTML = left.map(x => `<div class="f"><span>${esc(x.name)} <span class="note">${esc(x.cls)}</span></span><button class="btn sm" data-back="${esc(x.name)}">Bring back</button></div>`).join('');
+}
+$('#dsLeft').addEventListener('click', async e => { const b = e.target.closest('[data-back]'); if (!b) return;
+  try { await setActive(b.dataset.back, true); folderMsg(`✓ ${esc(b.dataset.back)} is back on the list.`); renderLeft(); renderYG(); } catch (err) { console.warn(err); } });
 const allGroups = () => [...new Set(roster.flatMap(x => x.groups || []))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 // a small table to set each student's Year group and Groups without opening Excel
 function renderYG() {

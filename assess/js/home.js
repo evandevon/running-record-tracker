@@ -132,7 +132,7 @@ async function renderStudentsPage(force) {
       ${list.map(f => `<tr><td><b>${esc(f.st.name)}</b>${(f.st.groups || []).length ? `<div class="note">${esc(f.st.groups.join(' · '))}</div>` : ''}</td><td>${esc(f.st.cls)}</td><td>${esc(f.st.year)}</td><td>${lastTxt(f)}</td>
         <td>${f.d ? `${f.d.diff}${f.d.label ? ` <span class="note">${esc(f.d.label)}</span>` : ''}` : '–'}</td><td>${spark(f.diffs)}</td><td>${vsTag(f.d && f.d.diff, f.exp) || '<span class="note">–</span>'}</td>
         <td>${f.z && f.z.acc != null ? `${f.z.acc}%` : '–'}</td>
-        <td class="r"><div class="acts"><button class="btn sm recRow" data-rec="${esc(f.st.name)}">● Record</button><button class="btn sm" data-sum="${esc(f.st.name)}">Summary</button><button class="btn sm" data-wl="${esc(f.st.name)}">Word lists</button></div></td></tr>`).join('')
+        <td class="r"><div class="acts"><button class="btn sm recRow" data-rec="${esc(f.st.name)}">● Record</button><button class="btn sm" data-sum="${esc(f.st.name)}">Summary</button><button class="btn sm" data-wl="${esc(f.st.name)}">Word lists</button><button class="btn sm quiet" data-rm="${esc(f.st.name)}" aria-label="Remove ${esc(f.st.name)}">Remove</button></div></td></tr>`).join('')
         || `<tr><td colspan="9" class="note">No one here${stuFilter === 'all' ? '' : ' for this filter'}.</td></tr>`}
     </tbody></table></div></div>
     <p class="note">${expectations.length ? '' : 'Add ⚑ expected-progress markers on the Difficulty ladder (Passages) to fill in “vs expected”. '}Tap ● Record to start with that student; the rest of this list becomes Today’s list.</p>`;
@@ -150,6 +150,7 @@ $('#stuBody').addEventListener('click', e => {
   else if (b.dataset.rec) startList(label(), visible(), b.dataset.rec);
   else if (b.dataset.sum) openStudentSummary(b.dataset.sum);
   else if (b.dataset.wl) openStuLists(b.dataset.wl);
+  else if (b.dataset.rm) openRemove(b.dataset.rm);
 });
 // a session list from the Students page; optionally start with one student
 function startList(label, names, first) {
@@ -158,6 +159,24 @@ function startList(label, names, first) {
   if (first) pickFromQueue(first);
   else say(`Today’s list: ${label}. Tap a name to start with that student.`);
 }
+
+// remove a student: mark as left (keeps everything) or delete permanently (asks twice)
+let rmName = '';
+function openRemove(name) { rmName = name; $('#drT').textContent = `Remove ${name}?`; $('#drMsg').textContent = ''; const d = $('#drDelete'); d.dataset.sure = ''; d.querySelector('b').textContent = 'Delete permanently'; $('#dlgRemove').showModal(); }
+$('#dlgRemove').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'drCancel') { $('#dlgRemove').close(); return; }
+  if (res && res.student === rmName && tEnd === null && t0 !== null) { $('#drMsg').textContent = 'Finish the reading first.'; return; }
+  try {
+    if (b.id === 'drLeft') { await setActive(rmName, false); $('#dlgRemove').close(); say(`${rmName} is marked as left. Bring them back from Students › Add students.`); }
+    else if (b.id === 'drDelete') {
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.querySelector('b').textContent = `Yes, delete ${rmName} and all their readings`; $('#drMsg').textContent = 'Are you sure? Press again to delete. This can’t be undone.'; return; }
+      await deleteStudent(rmName); $('#dlgRemove').close(); say(`Deleted ${rmName} and their folder.`);
+    }
+    if (queue) queue.names = queue.names.filter(x => x !== rmName);
+    allData = null; refreshPages();
+  } catch (err) { console.warn(err); $('#drMsg').textContent = 'Couldn’t change the student list. Is Students.csv open in Excel? Close it and try again.'; }
+});
 
 /* ---------- Record: Today's list ---------- */
 function pickFromQueue(name) {
