@@ -78,7 +78,7 @@ function updateRecHead() {
   const n = res ? res.student : $('#student').value, pOk = res || $('#passageSel').value !== '';
   $('#recName').textContent = n || 'Choose a student';
   const t = $('#termSel').value, w = $('#weekSel').value;
-  $('#recMeta').textContent = pOk ? [P.title, P.label || '', P.num ? 'difficulty ' + P.num : '', t && w ? `Term ${t} Week ${w}` : ''].filter(Boolean).join(' · ') : 'then choose the passage';
+  $('#recMeta').textContent = pOk ? [P.title, P.label || '', P.num ? 'difficulty ' + P.num : '', P.graphemes ? 'sounds: ' + P.graphemes : '', t && w ? `Term ${t} Week ${w}` : ''].filter(Boolean).join(' · ') : 'then choose the passage';
 }
 for (const id of ['#termSel', '#weekSel']) $(id).addEventListener('change', updateRecHead);
 function setStartLabel() {
