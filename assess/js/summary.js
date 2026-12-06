@@ -240,6 +240,10 @@ function renderGroups() {
     <div class="tiles">${tile('Students', students.length, `${rows.filter(r => r.R.length).length} with readings`)}${tile('Average latest difficulty', withD.length ? mean(withD.map(r => r.d.diff)).toFixed(1) : '–')}${tile('Below or well below', below, 'at their latest reading')}${tile('Not read for 10 weeks', stale, 'or never')}</div>
     <section class="card sumCard"><h3>How each group is tracking</h3><div id="gSnap"></div>
       <p class="note">${stLegend()} Each student’s latest reading against what the ⚑ markers expected that term. Hover a dot for the name.</p></section>
+    <section class="card sumCard"><h3>Accuracy and fluency: who needs what kind of help</h3>
+      <div class="quadSet"><label>Accurate from <input type="number" id="qAcc" min="80" max="100" step="1">%</label><label>Fluent from <input type="number" id="qWc" min="5" max="250" step="1"> words correct a minute</label><button class="btn sm" id="qReset">Reset</button><span class="note" id="qNote"></span></div>
+      <div class="chart" id="gQuad"></div><div class="slegend" id="lgQ"></div><div id="gQuadLists"></div>
+      <p class="note">Each dot is a student’s latest reading: across is accuracy, up is words correct per minute (WCPM), colour is how it compared with what was expected. Compare children reading similar difficulty: a harder passage lowers both numbers.</p></section>
     <section class="card sumCard"><h3>Highest difficulty each student reads</h3><div class="chart" id="gBars"></div><div class="slegend" id="lgB"></div>
       <p class="note">Each bar is the hardest passage the student has read with 90%+ accuracy (instructional or easy). A striped bar means they haven’t reached 90% yet: it shows the hardest they’ve tried. <b>?</b> = not read yet. Expected is for the current term (Term ${curTerm()}), from the ⚑ markers.</p></section>
     <section class="card sumCard"><h3>Average difficulty by term</h3><div class="chart" id="gDiff"></div><div class="slegend" id="lgG"></div>
@@ -263,6 +267,7 @@ function renderGroups() {
     const ex = withExp ? byTerm(rs, 'exp').map(p => ({ x: p.x, y: p.y, tip: [`${g.name} expected: ${p.y}`, p.tk] })) : [];
     return [{ name: g.name, colour: SERIES[i], pts }, ...(ex.length ? [{ name: `${g.name} expected`, colour: SERIES[i], pts: ex, dash: true }] : [])]; });
   classSnapshot($('#gSnap'), G.map((g, i) => ({ g, colour: SERIES[i], rows: rows.filter(r => g.has(r.st)) })));
+  quadChart(rows);
   barChart($('#gBars'), rows.map(r => {
     const ok = r.R.filter(x => x.diff != null && (x.acc == null || x.acc >= 90)), tried = r.R.filter(x => x.diff != null);
     const top = a => a.reduce((m, x) => !m || x.diff > m.diff ? x : m, null), best = top(ok) || top(tried);
@@ -312,6 +317,70 @@ function classSnapshot(el, groups) {
       ${ticks}<line x1="${X(0)}" x2="${X(0)}" y1="0" y2="${H - 30}" stroke="var(--st-ok)" stroke-width="2.5" stroke-dasharray="1 5" stroke-linecap="round"/>${dots}</svg></div>
     <p class="note">One term ≈ ${step} difficulty points (from your ⚑ markers). The dotted green line is expected; on track is within 2 of it. Dots past the ends are further out.</p>`;
 }
+/* ---------- accuracy × fluency quadrants (group summary) ----------
+   Across: accuracy of the latest reading; up: WCPM. Two lines split the four kinds of help:
+   accurate and fluent · accurate but slow (fluency practice) · quick but slipping (slow down, self-monitor) · both low (decoding support).
+   The lines are the teacher's (saved in this browser): accuracy 95% (easy), fluency the group's median until changed. */
+const QUADS = [
+  { k: 'af', t: 'Accurate and fluent', n: 'Keep moving them up in difficulty' },
+  { k: 'as', t: 'Accurate but slow', n: 'Fluency practice: repeated reading, phrasing' },
+  { k: 'qs', t: 'Quick but slipping', n: 'Slow down: check it makes sense, self-correct' },
+  { k: 'll', t: 'Both low', n: 'Decoding support: sounds, word attack' }];
+let quadRows = [];
+const median = a => { const b = [...a].sort((x, y) => x - y), h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
+const quadPref = () => { try { return JSON.parse(localStorage.getItem('rrt-quad') || '{}'); } catch { return {}; } };
+function quadChart(rows) {
+  quadRows = rows; const el = $('#gQuad'), P = rows.filter(r => r.z && r.z.acc != null && r.z.wcpm != null);
+  const pref = quadPref(), med = P.length ? Math.round(median(P.map(r => r.z.wcpm))) : 40;
+  const aCut = pref.acc ?? 95, wCut = pref.wc ?? med;
+  $('#qAcc').value = aCut; $('#qWc').value = wCut;
+  $('#qNote').textContent = pref.wc == null ? `(fluency line is this group’s middle WCPM, ${med})` : '';
+  if (!P.length) { el.innerHTML = '<p class="note">No readings with accuracy and WCPM yet.</p>'; $('#gQuadLists').innerHTML = ''; $('#lgQ').innerHTML = ''; return; }
+  const W = el.clientWidth || 640, H = 380, m = { l: 48, r: 16, t: 14, b: 44 }, x0 = 80, x1 = 100;
+  const yMax = Math.max(wCut * 1.6, ...P.map(r => r.z.wcpm)) * 1.08, y1 = Math.ceil(yMax / 20) * 20;
+  const X = a => m.l + (Math.max(x0, Math.min(x1, a)) - x0) / (x1 - x0) * (W - m.l - m.r), Y = w => m.t + (1 - Math.min(w, y1) / y1) * (H - m.t - m.b);
+  const quad = r => r.z.acc >= aCut ? (r.z.wcpm >= wCut ? 'af' : 'as') : (r.z.wcpm >= wCut ? 'qs' : 'll');
+  const short = s => { const [f, ...l] = s.split(' '); return l.length ? `${f} ${l[l.length - 1][0]}` : f; };
+  const cx = X(aCut), cy = Y(wCut), lab = (x, y, a, t) => `<text x="${x}" y="${y}" text-anchor="${a}" class="qLab">${t}</text>`;
+  // names beside dots where they fit (right, left, above, below), never over another name or dot; the rest are in the lists and tooltips
+  const pts = P.map(r => ({ x: X(r.z.acc), y: Y(r.z.wcpm) })), boxes = [];
+  const hits = b => boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y)
+    || pts.some(p => p.x > b.x - 6 && p.x < b.x + b.w + 6 && p.y > b.y - 6 && p.y < b.y + b.h + 6) || b.x < m.l || b.x + b.w > W - m.r || b.y < m.t;
+  const names = P.map((r, i) => { const t = short(r.st.name), w = t.length * 6.6 + 2, { x, y } = pts[i];
+    for (const [bx, by, a] of [[x + 9, y - 6, 'start'], [x - 9 - w, y - 6, 'start'], [x - w / 2, y - 22, 'start'], [x - w / 2, y + 9, 'start']]) {
+      const b = { x: bx, y: by, w, h: 13 }; if (!hits(b)) { boxes.push(b); return `<text x="${bx}" y="${by + 10}" class="ax qName">${esc(t)}</text>`; } }
+    return ''; });
+  const dots = P.map((r, i) => { const x = X(r.z.acc), y = Y(r.z.wcpm), k = r.s && r.s !== 'n' ? r.s : null;
+    const name = names[i];
+    return `<g class="qdot" data-i="${i}" tabindex="0"><circle cx="${x}" cy="${y}" r="6.5" fill="${k ? stColour(k) : 'var(--muted)'}" stroke="var(--card)" stroke-width="2"/>${r.z.acc < x0 ? `<text x="${x - 2}" y="${y - 9}" class="ax">◀</text>` : ''}${name}</g>`; }).join('');
+  const ticksX = [80, 85, 90, 95, 100], ticksY = niceTicks(0, y1, 5);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Scatter of accuracy against words correct per minute, split into four groups">
+    ${ticksX.map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H - m.b}" class="grid"/><text x="${X(t)}" y="${H - m.b + 16}" class="ax" text-anchor="middle">${t}%${t === 80 ? ' or less' : ''}</text>`).join('')}
+    ${ticksY.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${m.l - 6}" y="${Y(t) + 4}" class="ax" text-anchor="end">${t}</text>`).join('')}
+    <line x1="${cx}" x2="${cx}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="${m.l}" x2="${W - m.r}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    ${lab(cx + 8, m.t + 14, 'start', 'Accurate and fluent')}${lab(cx - 8, m.t + 14, 'end', 'Quick but slipping')}${lab(cx + 8, H - m.b - 8, 'start', 'Accurate but slow')}${lab(cx - 8, H - m.b - 8, 'end', 'Both low')}
+    ${dots}
+    <text x="${(m.l + W - m.r) / 2}" y="${H - 6}" class="ax" text-anchor="middle" style="font-weight:700;fill:var(--ink)">Accuracy →</text>
+    <text x="12" y="${(m.t + H - m.b) / 2}" class="ax" text-anchor="middle" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})" style="font-weight:700;fill:var(--ink)">Words correct per minute →</text></svg><div class="tip" hidden></div>`;
+  const used = ST_ORDER.filter(k => P.some(r => r.s === k));
+  $('#lgQ').innerHTML = used.length ? `<span>Dot colour: ${stLegend(used)}</span>` : '';
+  $('#gQuadLists').innerHTML = `<div class="quadLists">${['qs', 'af', 'll', 'as'].map(k => QUADS.find(q => q.k === k)).map(q => { const L = P.filter(r => quad(r) === q.k);
+    return `<div class="quadL q-${q.k}"><b>${q.t} <span class="note">(${L.length})</span></b><span class="note">${q.n}</span><div>${L.map(r => `<button class="linkish" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button>`).join(', ') || '<span class="note">–</span>'}</div></div>`; }).join('')}</div>`
+    + (rows.length > P.length ? `<p class="note">Not shown: ${rows.length - P.length} without a reading that has accuracy and WCPM.</p>` : '');
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip');
+  const show = i => { const r = P[i], x = X(r.z.acc), y = Y(r.z.wcpm); tip.replaceChildren();
+    [r.st.name, `${r.z.acc}% accuracy · ${r.z.wcpm} WCPM`, `${r.z.passage}${r.z.diff != null ? ` · difficulty ${r.z.diff}` : ''} · ${fmtDate(r.z.when)}`, r.s && r.s !== 'n' ? `${ST[r.s].i} ${ST[r.s].t}` : '', QUADS.find(q => q.k === quad(r)).t]
+      .filter(Boolean).forEach((t, k) => { const d = document.createElement(k ? 'div' : 'b'); d.textContent = t; tip.append(d); });
+    tip.hidden = false; const bw = el.clientWidth, tw = tip.offsetWidth;
+    tip.style.left = Math.min(bw - tw - 4, Math.max(4, x / W * bw + 12)) + 'px'; tip.style.top = Math.max(0, y / H * el.clientHeight - tip.offsetHeight / 2) + 'px'; };
+  for (const g of svg.querySelectorAll('.qdot')) { g.addEventListener('pointerenter', () => show(+g.dataset.i)); g.addEventListener('focus', () => show(+g.dataset.i)); g.addEventListener('pointerleave', () => { tip.hidden = true; }); g.addEventListener('blur', () => { tip.hidden = true; }); }
+}
+const saveQuad = () => { const p = quadPref(), a = +$('#qAcc').value, w = +$('#qWc').value;
+  if (a >= 80 && a <= 100) p.acc = a; if (w > 0) p.wc = w; try { localStorage.setItem('rrt-quad', JSON.stringify(p)); } catch { } quadChart(quadRows); };
+$('#sumBody').addEventListener('change', e => { if (e.target.id === 'qAcc' || e.target.id === 'qWc') saveQuad(); });
+$('#sumBody').addEventListener('click', e => {
+  if (e.target.id === 'qReset') { try { localStorage.removeItem('rrt-quad'); } catch { } quadChart(quadRows); }
+});
 // the current school term: the one confirmed for Record, or a guess from the date (NSW terms)
 function curTerm() { if (typeof termConfirmed === 'function' && termConfirmed()) return +$('#termSel').value; const m = new Date().getMonth(); return m < 4 ? 1 : m < 6 ? 2 : m < 9 ? 3 : 4; }
 /* ---------- a bar per student: highest difficulty read; ? outline if never read; dotted expected, solid group average ---------- */
