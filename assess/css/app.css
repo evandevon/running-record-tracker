@@ -593,3 +593,17 @@ span.wchip{cursor:default}
 .quadL{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:3px;font-size:14px}
 .linkish{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:640px){.quadLists{grid-template-columns:1fr}}
+/* % on track trend cards and coverage calendar (summary.js trendCards, coverage) */
+.trendCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.trendCard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.trendCard>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trendNow{font-size:14px}
+.coverWrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.coverTbl{border-collapse:separate;border-spacing:3px;font-size:13px;width:100%}
+.coverTbl th{font-weight:700;color:var(--muted);text-align:center;padding:2px 4px;white-space:nowrap}
+.coverTbl th[scope=row]{text-align:left;color:var(--ink)}
+.coverTbl td{height:24px;min-width:26px;border-radius:5px;background:light-dark(#f1f5f9,#1f2937);text-align:center;padding:0}
+.coverTbl td:last-child{background:none;text-align:left;white-space:nowrap;padding:0 6px;font-weight:600}
+.coverTbl td.cvNone{color:light-dark(#a21caf,#f0abfc);font-style:italic}
+.coverTbl .cv{display:flex;align-items:center;justify-content:center;height:24px;border-radius:5px;background:var(--accent);color:#fff;font-weight:700}
+.coverTbl th[scope=row]{width:1%}

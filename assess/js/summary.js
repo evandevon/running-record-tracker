@@ -246,6 +246,11 @@ function renderGroups() {
       <p class="note">Each dot is a student’s latest reading: across is accuracy, up is words correct per minute (WCPM), colour is how it compared with what was expected. Compare children reading similar difficulty: a harder passage lowers both numbers.</p></section>
     <section class="card sumCard"><h3>Highest difficulty each student reads</h3><div class="chart" id="gBars"></div><div class="slegend" id="lgB"></div>
       <p class="note">Each bar is the hardest passage the student has read with 90%+ accuracy (instructional or easy). A striped bar means they haven’t reached 90% yet: it shows the hardest they’ve tried. <b>?</b> = not read yet. Expected is for the current term (Term ${curTerm()}), from the ⚑ markers.</p></section>
+    <section class="card sumCard"><h3>% on track or above, term by term</h3>
+      <div class="quadSet"><label>School target <input type="number" id="tgtPct" min="10" max="100" step="5">% on track or above</label></div>
+      <div class="trendCards" id="gTrend"></div>
+      <p class="note">For each term: of the students read that term, how many were on track or above (their latest reading that term, against that term’s ⚑ expectation). The dotted green line is the school target. <i>n</i> = students read out of the group. A hollow dot means fewer than half were read, so treat it with care.</p></section>
+    <section class="card sumCard"><h3>Who’s been heard, and when</h3><div id="gCover"></div></section>
     <section class="card sumCard"><h3>Average difficulty by term</h3><div class="chart" id="gDiff"></div><div class="slegend" id="lgG"></div>
       <p class="note">Each point is a grouping’s average for one school term. Dashed lines show what’s expected for the same students, from the ⚑ markers on the Difficulty ladder.</p></section>
     <div class="sumTwo">
@@ -268,6 +273,7 @@ function renderGroups() {
     return [{ name: g.name, colour: SERIES[i], pts }, ...(ex.length ? [{ name: `${g.name} expected`, colour: SERIES[i], pts: ex, dash: true }] : [])]; });
   classSnapshot($('#gSnap'), G.map((g, i) => ({ g, colour: SERIES[i], rows: rows.filter(r => g.has(r.st)) })));
   quadChart(rows);
+  trendCards(G, rows); coverage(rows);
   barChart($('#gBars'), rows.map(r => {
     const ok = r.R.filter(x => x.diff != null && (x.acc == null || x.acc >= 90)), tried = r.R.filter(x => x.diff != null);
     const top = a => a.reduce((m, x) => !m || x.diff > m.diff ? x : m, null), best = top(ok) || top(tried);
@@ -380,6 +386,55 @@ const saveQuad = () => { const p = quadPref(), a = +$('#qAcc').value, w = +$('#q
 $('#sumBody').addEventListener('change', e => { if (e.target.id === 'qAcc' || e.target.id === 'qWc') saveQuad(); });
 $('#sumBody').addEventListener('click', e => {
   if (e.target.id === 'qReset') { try { localStorage.removeItem('rrt-quad'); } catch { } quadChart(quadRows); }
+});
+/* ---------- % on track or above per term, one small chart per grouping (same scale), against the school target ---------- */
+let trendArgs = null;
+const tgtPref = () => { try { return +localStorage.getItem('rrt-target') || 80; } catch { return 80; } };
+function trendCards(G, rows) {
+  trendArgs = [G, rows]; const tgt = tgtPref(); $('#tgtPct').value = tgt;
+  const all = [...new Set(rows.flatMap(r => r.R.map(x => x.tk)).filter(Boolean))].sort((a, b) => { const [ya, ta] = a.split(' T'), [yb, tb] = b.split(' T'); return ya - yb || ta - tb; }).slice(-6);
+  if (!all.length) { $('#gTrend').innerHTML = '<p class="note">No readings yet.</p>'; return; }
+  const w = 300, h = 170, m = { l: 46, r: 16, t: 12, b: 28 }, X = i => m.l + (all.length < 2 ? (w - m.l - m.r) / 2 : i / (all.length - 1) * (w - m.l - m.r)), Y = p => m.t + (1 - p / 100) * (h - m.t - m.b);
+  $('#gTrend').innerHTML = G.map(g => {
+    const kids = rows.filter(r => g.has(r.st));
+    const pts = all.map((tk, i) => {
+      const done = kids.map(r => { const rs = r.R.filter(x => x.tk === tk && x.diff != null && x.exp != null); return rs.length ? rs[rs.length - 1] : null; }).filter(Boolean);
+      return done.length ? { i, tk, n: done.length, p: Math.round(done.filter(x => ['ok', 'a'].includes(statusOf(x.diff, x.exp))).length / done.length * 100), thin: done.length < kids.length / 2 } : null; }).filter(Boolean);
+    const line = pts.length > 1 ? `<polyline points="${pts.map(p => `${X(p.i)},${Y(p.p)}`).join(' ')}" fill="none" stroke="${SERIES[0]}" stroke-width="2.5" stroke-linejoin="round"/>` : '';
+    const last = pts[pts.length - 1];
+    return `<div class="trendCard"><b title="${esc(g.name)}">${esc(g.name)}</b><svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(g.name)}: ${pts.map(p => `${p.tk} ${p.p}% of ${p.n}`).join(', ')}">
+      ${[0, 50, 100].map(t => `<line x1="${m.l}" x2="${w - m.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${m.l - 5}" y="${Y(t) + 4}" class="ax" text-anchor="end">${t}%</text>`).join('')}
+      <line x1="${m.l}" x2="${w - m.r}" y1="${Y(tgt)}" y2="${Y(tgt)}" stroke="var(--st-ok)" stroke-width="2.5" stroke-dasharray="1 5" stroke-linecap="round"/>
+      ${line}${pts.map(p => `<circle cx="${X(p.i)}" cy="${Y(p.p)}" r="4.5" fill="${p.thin ? 'var(--card)' : SERIES[0]}" stroke="${SERIES[0]}" stroke-width="2"><title>${p.tk}: ${p.p}% on track or above (${p.n} of ${kids.length} read)</title></circle>`).join('')}
+      ${all.map((tk, i) => `<text x="${X(i)}" y="${h - 6}" class="ax" text-anchor="middle">${tk.split(' ')[1]}</text>`).join('')}</svg>
+      <span class="trendNow">${last ? `<b>${last.p}%</b> in ${esc(last.tk)} <span class="note">· n = ${last.n} of ${kids.length}</span>${last.p >= tgt ? ' <span class="st st-ok">● at target</span>' : ''}` : '<span class="note">No readings yet</span>'}</span></div>`;
+  }).join('');
+}
+/* ---------- coverage: who has been read in which week of a term (a reading, not how it went: no status colours) ---------- */
+let coverRows = [], coverTk = '';
+function coverage(rows) {
+  coverRows = rows; const now = new Date(), curTk = `${now.getFullYear()} T${curTerm()}`;
+  const tks = [...new Set([curTk, ...rows.flatMap(r => r.R.map(x => x.tk)).filter(Boolean)])].sort((a, b) => { const [ya, ta] = a.split(' T'), [yb, tb] = b.split(' T'); return yb - ya || tb - ta; });
+  if (!tks.includes(coverTk)) coverTk = curTk;
+  const wk = x => parseInt(String(x.week).replace(/\D/g, ''), 10) || null;
+  const inT = rows.map(r => ({ r, rs: r.R.filter(x => x.tk === coverTk) }));
+  const maxW = Math.max(10, ...inT.flatMap(o => o.rs.map(wk)).filter(Boolean)), weeks = Array.from({ length: maxW }, (_, i) => i + 1);
+  const gaps = inT.filter(o => !o.rs.length).map(o => o.r.st.name);
+  $('#gCover').innerHTML = `<div class="quadSet"><label>Term <select id="coverTk">${tks.map(t => `<option${t === coverTk ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <span class="note">${inT.length - gaps.length} of ${inT.length} heard${gaps.length ? `, ${gaps.length} not yet` : ': everyone'}</span>
+      ${gaps.length && coverTk === curTk ? `<button class="btn sm pri" id="coverRec">● Record the ${gaps.length} not heard yet</button>` : ''}</div>
+    <div class="coverWrap"><table class="coverTbl"><thead><tr><th>Student</th>${weeks.map(w => `<th>W${w}</th>`).join('')}<th>This term</th></tr></thead><tbody>
+    ${inT.sort((a, b) => a.r.st.name.localeCompare(b.r.st.name)).map(({ r, rs }) => `<tr><th scope="row"><button class="linkish" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></th>${weeks.map(w => { const n = rs.filter(x => wk(x) === w);
+      return `<td>${n.length ? `<span class="cv" title="${esc(n.map(x => `${x.passage} · ${fmtDate(x.when)}`).join('\n'))}">${n.length > 1 ? n.length : ''}</span>` : ''}</td>`; }).join('')}
+      <td class="${rs.length ? '' : 'cvNone'}">${rs.length ? `${rs.length} reading${rs.length === 1 ? '' : 's'}` : 'Not yet'}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">A filled square is a reading that week (a number = more than one). It shows who has been heard, not how they went, so it’s safe to share when planning who assesses whom.</p>`;
+}
+$('#sumBody').addEventListener('change', e => {
+  if (e.target.id === 'coverTk') { coverTk = e.target.value; coverage(coverRows); }
+  if (e.target.id === 'tgtPct') { const v = +e.target.value; if (v >= 10 && v <= 100) try { localStorage.setItem('rrt-target', v); } catch { } if (trendArgs) trendCards(...trendArgs); }
+});
+$('#sumBody').addEventListener('click', e => {
+  if (e.target.id === 'coverRec') { const names = coverRows.filter(r => !r.R.some(x => x.tk === coverTk)).map(r => r.st.name); startList(`Not heard yet in ${coverTk}`, names); }
 });
 // the current school term: the one confirmed for Record, or a guess from the date (NSW terms)
 function curTerm() { if (typeof termConfirmed === 'function' && termConfirmed()) return +$('#termSel').value; const m = new Date().getMonth(); return m < 4 ? 1 : m < 6 ? 2 : m < 9 ? 3 : 4; }
