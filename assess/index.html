@@ -183,9 +183,9 @@
     <div class="row3">
       <label class="fl">Class <input id="newClass" list="classList" placeholder="e.g. 2B" autocomplete="off"></label>
       <label class="fl">School year<select id="newYear"><option value="">–</option><option value="K">K</option><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option><option value="5">Year 5</option><option value="6">Year 6</option></select></label>
-      <label class="fl">Groups <span class="note">optional; separate with ;</span><input id="newGroups" list="groupList" placeholder="e.g. Reading group A" autocomplete="off"></label>
+      <div class="fl" role="group" aria-labelledby="newGroupsL"><span id="newGroupsL">Groups <span class="note">optional</span></span><div id="newGroups"></div></div>
     </div>
-    <datalist id="classList"></datalist><datalist id="groupList"></datalist>
+    <datalist id="classList"></datalist>
     <label class="fl">Names <span class="note">one per line, e.g. “Ava Thompson” or “Thompson, Ava”, or paste First name and Surname columns from a spreadsheet</span>
       <textarea id="newNames" rows="8" placeholder="Ava Thompson&#10;Lucas Nguyen&#10;Mia Patel"></textarea></label>
     <div class="note" id="namesPreview"></div>
@@ -193,9 +193,9 @@
   </div>
   <details id="dsLeftWrap" hidden><summary id="dsLeftT">Students who have left</summary><p class="note">They’re hidden from lists and summaries. Their readings are still in the folder.</p><div id="dsLeft"></div></details>
   <details id="dsEditWrap"><summary>School year and groups for each student</summary>
-    <p class="note"><b>School year</b> is the year they are in now: change it for a student who repeats or skips. Each reading keeps the year it was made in. <b>Groups</b> can be anything you like to compare (e.g. <b>Reading group A</b>, <b>EAL/D</b>); separate several with <b>;</b></p>
+    <p class="note"><b>School year</b> is the year they are in now: change it for a student who repeats or skips. Each reading keeps the year it was made in. <b>Groups</b> can be anything you like to compare (e.g. <b>Reading group A</b>, <b>EAL/D</b>): pick one from ＋ Add group, or choose “New group…” to make one. Tap a group to remove it (✕) or rename it everywhere (✎). Changes save straight away.</p>
     <div id="dsEdit"></div>
-    <div class="bar"><button class="btn pri" id="btnSaveYG">Save changes</button><span class="note" id="dsEditMsg" role="status"></span></div>
+    <p class="note" id="dsEditMsg" role="status"></p>
   </details>
   <p class="note">The list lives in <b>Students.csv</b> in your folder. Edit it in Excel or Google Sheets at any time: fix a name, change a class or groups, or put <b>N</b> under Active for a student who has left (their folder and readings are kept). Then press Reload.</p>
   <div class="bar"><button class="btn" id="btnReloadStudents">Reload from Students.csv</button><span style="flex:1"></span><button class="btn" id="btnCloseStudents">Close</button></div>
@@ -316,6 +316,7 @@
 <script src="js/recording.js"></script>
 <script src="js/results.js"></script>
 <script src="js/folder.js"></script>
+<script src="js/groups.js"></script>
 <script src="js/pdf.js"></script>
 <script src="js/mp3.js"></script>
 <script src="js/keys.js"></script>

@@ -191,7 +191,7 @@ function openStudents() {
   $('#dsAdd').hidden = !root;
   if (!root) $('#dsInfo').innerHTML = 'Connect a folder first (📁 Connect folder at the top). Until then the list holds made-up sample students.';
   $('#classList').innerHTML = [...new Set(roster.map(x => x.cls))].map(c => `<option value="${esc(c)}">`).join('');
-  $('#groupList').innerHTML = allGroups().map(g => `<option value="${esc(g)}">`).join('');
+  groupPicker($('#newGroups'), 'new', pickerGroups('new'));
   renderYG(); renderLeft();
   $('#dlgStudents').showModal();
 }
@@ -218,26 +218,22 @@ async function renderLeft() {
 $('#dsLeft').addEventListener('click', async e => { const b = e.target.closest('[data-back]'); if (!b) return;
   try { await setActive(b.dataset.back, true); folderMsg(`✓ ${esc(b.dataset.back)} is back on the list.`); renderLeft(); renderYG(); } catch (err) { console.warn(err); } });
 const allGroups = () => [...new Set(roster.flatMap(x => x.groups || []))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-// a small table to set each student's Year group and Groups without opening Excel
+// a small table to set each student's school year and groups without opening Excel; each change saves straight away
 function renderYG() {
   $('#dsEditWrap').hidden = !root || rosterSample || !roster.length; $('#dsEditMsg').textContent = '';
   const list = [...roster].sort((a, b) => (a.cls || '').localeCompare(b.cls || '', 'en', { numeric: true }) || a.name.localeCompare(b.name));
   const yrSel = (v, nm) => `<select class="ygS" aria-label="School year for ${esc(nm)}">${[...new Set([...YEAR_OPTS, v])].map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${o === '' ? '–' : o === 'K' ? 'K' : 'Year ' + esc(o)}</option>`).join('')}</select>`;
   $('#dsEdit').innerHTML = `<table class="yg"><thead><tr><th>Student</th><th>Class</th><th>School year</th><th>Groups</th></tr></thead><tbody>${list.map(x =>
-    `<tr data-n="${esc(x.name)}"><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td>${yrSel(x.year || '', x.name)}</td>`
-    + `<td><input class="ygG" list="groupList" value="${esc((x.groups || []).join('; '))}" aria-label="Groups for ${esc(x.name)}"></td></tr>`).join('')}</tbody></table>`;
+    `<tr data-n="${esc(x.name)}"><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td>${yrSel(x.year || '', x.name)}</td><td><div class="ygG"></div></td></tr>`).join('')}</tbody></table>`;
+  for (const tr of document.querySelectorAll('#dsEdit tr[data-n]')) { const nm = tr.dataset.n, st = roster.find(x => x.name === nm);
+    groupPicker(tr.querySelector('.ygG'), 'yg:' + nm, st.groups || [], g => saveYG(nm, { groups: g })); }
 }
-$('#btnSaveYG').onclick = async () => {
-  try {
-    await upgradeRoster();
-    const rows = parseCsv(await readText(root, STU_FILE) || ''), k = stuCols(rows[0]), set = {};
-    for (const tr of document.querySelectorAll('#dsEdit tr[data-n]')) set[tr.dataset.n.toLowerCase()] = [tr.querySelector('.ygS').value, splitGroups(tr.querySelector('.ygG').value).join('; ')];
-    for (const r of rows.slice(1)) { const v = set[safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`).toLowerCase()]; if (v !== undefined) { while (r.length < rows[0].length) r.push(''); r[k.s] = v[0]; r[k.g] = v[1]; } }
-    await writeFile(root, STU_FILE, csvFile(rows)); await loadStudents(true);
-    $('#groupList').innerHTML = allGroups().map(g => `<option value="${esc(g)}">`).join('');
-    $('#dsEditMsg').textContent = '✓ Saved to Students.csv';
-  } catch (e) { console.warn(e); $('#dsEditMsg').textContent = 'Couldn’t save. Is Students.csv open in Excel? Close it and try again.'; }
-};
+async function saveYG(name, change) {
+  $('#dsEditMsg').textContent = 'Saving…';
+  try { await editStudents(r => r.name.toLowerCase() === name.toLowerCase() ? change : null); $('#dsEditMsg').textContent = `✓ Saved ${name}`; }
+  catch (e) { console.warn(e); $('#dsEditMsg').textContent = 'Couldn’t save. Is Students.csv open in Excel? Close it and try again.'; }
+}
+$('#dsEdit').addEventListener('change', e => { if (e.target.classList.contains('ygS')) saveYG(e.target.closest('tr').dataset.n, { year: e.target.value }); });
 
 window.openStudents = openStudents;
 $('#btnStudents').onclick = openStudents;
@@ -267,8 +263,8 @@ $('#btnAddStudents').onclick = async () => {
   const cls = $('#newClass').value.trim();
   if (!cls) { $('#newClass').focus(); $('#namesPreview').textContent = 'Type the class first.'; return; }
   try {
-    const n = await addStudents(parseNames($('#newNames').value), cls, splitGroups($('#newGroups').value), $('#newYear').value);
-    $('#newNames').value = ''; $('#btnAddStudents').disabled = true; $('#namesPreview').textContent = `✓ Added ${n} student${n === 1 ? '' : 's'} to ${cls}, each with their own folder.`;
+    const n = await addStudents(parseNames($('#newNames').value), cls, pickerGroups('new'), $('#newYear').value);
+    $('#newNames').value = ''; $('#btnAddStudents').disabled = true; groupPicker($('#newGroups'), 'new', []); $('#namesPreview').textContent = `✓ Added ${n} student${n === 1 ? '' : 's'} to ${cls}, each with their own folder.`;
   } catch (e) { $('#namesPreview').textContent = 'Couldn’t add them. Is Students.csv open in Excel? Close it and try again.'; }
 };
 $('#btnSampleStudents').onclick = async () => {

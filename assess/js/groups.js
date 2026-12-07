@@ -1,0 +1,99 @@
+/* Reading check · groups.js — picking groups for students without typing exact names (8 Dec 2026).
+   A group picker shows a student's groups as chips, plus a dropdown: every group already in use, then "New group…".
+   A new group joins every dropdown straight away. Tap a chip to show ✎ (rename everywhere, after a warning) and ✕ (remove
+   from this student). Used by the Students dialog: the School year and groups table (changes save straight away)
+   and Add students. Students.csv stays the only place groups live.
+   Loaded by index.html after folder.js. */
+const gpState = new Map();      // picker key → { el, groups, open, newing, renaming, onChange }
+let gpExtra = [];               // groups made with "New group…" that no student has yet
+const gpAll = () => [...new Set([...allGroups(), ...gpExtra, ...[...gpState.values()].flatMap(s => s.groups)])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+const gpSame = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// show a picker in el; onChange(groups) runs after each add or remove
+function groupPicker(el, key, groups, onChange) {
+  gpState.set(key, { el, groups: [...groups], open: null, newing: false, renaming: null, onChange });
+  el.classList.add('gpk'); el.dataset.gpk = key; gpRender(key);
+}
+const pickerGroups = key => gpState.has(key) ? [...gpState.get(key).groups] : [];
+function gpRender(key) {
+  const s = gpState.get(key); if (!s || !s.el.isConnected) { gpState.delete(key); return; }
+  const left = gpAll().filter(g => !s.groups.some(x => gpSame(x, g)));
+  s.el.innerHTML = s.groups.map(g => s.renaming === g
+    ? `<span class="gtag edit"><input class="gpkRen" value="${esc(g)}" aria-label="New name for ${esc(g)}"><button class="btn sm pri" data-gp="ren-ok" type="button">Rename</button><button class="btn sm" data-gp="ren-no" type="button">Cancel</button></span>`
+    : `<span class="gtag${s.open === g ? ' open' : ''}"><button class="gtagB" type="button" data-gp="open" data-g="${esc(g)}" aria-expanded="${s.open === g}" title="Tap for rename and remove">${esc(g)}</button>${s.open === g
+      ? `<button class="gtagI" type="button" data-gp="ren" data-g="${esc(g)}" aria-label="Rename ${esc(g)} everywhere" title="Rename everywhere">✎</button><button class="gtagI" type="button" data-gp="rm" data-g="${esc(g)}" aria-label="Remove ${esc(g)} from this student" title="Remove from this student">✕</button>` : ''}</span>`).join('')
+    + (s.newing ? `<span class="gtag edit"><input class="gpkNew" placeholder="New group name" aria-label="New group name"><button class="btn sm pri" data-gp="new-ok" type="button">Add</button><button class="btn sm" data-gp="new-no" type="button">Cancel</button></span>`
+      : `<select class="gpkAdd" aria-label="Add a group"><option value="">＋ Add group</option>${left.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}<option value="__new">New group…</option></select>`);
+  const f = s.el.querySelector('.gpkNew, .gpkRen'); if (f) { f.focus(); f.select(); }
+}
+function gpSet(key, groups) {
+  const s = gpState.get(key); s.groups = groups; s.open = null;
+  gpRender(key); if (s.onChange) s.onChange([...groups]);
+  for (const k of gpState.keys()) if (k !== key) gpRender(k);      // a new group shows in every dropdown
+}
+function gpAdd(key, name) {
+  const s = gpState.get(key), n = name.trim().replace(/[;|]/g, ' ').replace(/\s+/g, ' '); if (!n) return;
+  const known = gpAll().find(g => gpSame(g, n)) || n;      // "reading group a" → the existing "Reading group A"
+  if (!gpAll().some(g => gpSame(g, n))) gpExtra.push(known);
+  s.newing = false;
+  if (s.groups.some(g => gpSame(g, known))) { gpRender(key); return; }
+  gpSet(key, [...s.groups, known]);
+}
+// rename a group for every student who has it, after a warning; saves Students.csv straight away
+async function gpRename(key, from, to) {
+  to = to.trim().replace(/[;|]/g, ' ').replace(/\s+/g, ' ');
+  const s = gpState.get(key);
+  if (!to || to === from) { s.renaming = null; gpRender(key); return; }
+  const n = roster.filter(x => (x.groups || []).includes(from)).length, merge = gpAll().find(g => g !== from && gpSame(g, to));
+  if (!(await ask(`<b>Rename “${esc(from)}” to “${esc(merge || to)}” everywhere?</b> It changes for ${n === 1 ? 'the 1 student' : `all ${n} students`} in this group, in Students.csv and in every summary.${merge ? ` “${esc(merge)}” already exists, so the two groups become one.` : ''}`, 'Rename everywhere', 'Cancel'))) { gpRender(key); return; }
+  to = merge || to;
+  try {
+    await editStudents(r => { const g = r.groups.map(x => x === from ? to : x); return { groups: [...new Set(g)] }; });
+    gpExtra = gpExtra.map(x => x === from ? to : x);
+    for (const [k, st] of gpState) { st.groups = [...new Set(st.groups.map(x => x === from ? to : x))]; st.renaming = st.open = null; gpRender(k); }
+    if (typeof grpSel !== 'undefined') grpSel = grpSel.map(id => id === 'g:' + from ? 'g:' + to : id);      // keep it ticked in Summaries
+    say(`✓ Renamed “${from}” to “${to}” for ${n} student${n === 1 ? '' : 's'}.`);
+  } catch (e) { console.warn(e); say('Couldn’t rename it. Is Students.csv open in Excel? Close it and try again.'); s.renaming = null; gpRender(key); }
+}
+// change rows of Students.csv: fn({ name, year, groups }) returns the fields to change (or nothing); one save at a time
+let stuEdits = Promise.resolve();
+function editStudents(fn) {
+  stuEdits = stuEdits.catch(() => { }).then(async () => {
+    await upgradeRoster();
+    const rows = parseCsv(await readText(root, STU_FILE) || ''), k = stuCols(rows[0]); let n = 0;
+    for (const r of rows.slice(1)) {
+      if (!r.some(Boolean)) continue;
+      while (r.length < rows[0].length) r.push('');
+      const c = fn({ name: safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`), year: r[k.s] || '', groups: splitGroups(r[k.g]) }); if (!c) continue;
+      if (c.groups && k.g >= 0) r[k.g] = c.groups.join('; ');
+      if (c.year !== undefined && k.s >= 0) r[k.s] = c.year;
+      n++;
+    }
+    await writeFile(root, STU_FILE, csvFile(rows)); await loadStudents(true);
+    return n;
+  });
+  return stuEdits;
+}
+
+document.addEventListener('change', e => {
+  const sel = e.target.closest('.gpkAdd'); if (!sel) return;
+  const key = sel.closest('[data-gpk]').dataset.gpk, s = gpState.get(key), v = sel.value;
+  if (v === '__new') { s.newing = true; gpRender(key); } else if (v) gpAdd(key, v);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-gp]'); if (!b) return;
+  const key = b.closest('[data-gpk]').dataset.gpk, s = gpState.get(key), g = b.dataset.g, a = b.dataset.gp; if (!s) return;
+  if (a === 'open') { s.open = s.open === g ? null : g; gpRender(key); }
+  else if (a === 'rm') gpSet(key, s.groups.filter(x => x !== g));
+  else if (a === 'ren') { s.renaming = g; s.open = null; gpRender(key); }
+  else if (a === 'ren-no') { s.renaming = null; gpRender(key); }
+  else if (a === 'ren-ok') gpRename(key, s.renaming, s.el.querySelector('.gpkRen').value);
+  else if (a === 'new-ok') gpAdd(key, s.el.querySelector('.gpkNew').value);
+  else if (a === 'new-no') { s.newing = false; gpRender(key); }
+});
+document.addEventListener('keydown', e => {
+  const f = e.target.closest('.gpkNew, .gpkRen'); if (!f) return;
+  const key = f.closest('[data-gpk]').dataset.gpk, s = gpState.get(key);
+  if (e.key === 'Enter') { e.preventDefault(); f.classList.contains('gpkNew') ? gpAdd(key, f.value) : gpRename(key, s.renaming, f.value); }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); s.newing = false; s.renaming = null; gpRender(key); }
+});
