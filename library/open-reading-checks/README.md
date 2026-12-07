@@ -30,7 +30,7 @@ Difficulty goes up by **4 points every school term**, and each passage's number 
 ## Using the passages
 
 - In the Reading check app: open **Passages** and choose **Add the 12 free passages (Kindergarten to Year 2)**. They're added to your Passages folder with their difficulties.
-- Or copy the files from Passages/ into the Passages folder of your Reading checks folder yourself. Each file starts with Difficulty, Label, Edition and Graphemes lines, then a blank line, then the text.
+- Or copy the files from Passages/ into the Passages folder of your Reading checks folder yourself. Each file starts with Difficulty, Label, Edition and Graphemes lines, then a blank line, then the text. Each file ends with a `Questions:` section: 5 comprehension questions (2 literal, 2 inferential, 1 vocabulary), one per line as `Type | Question | Expected answer`. They are drafts: check and edit them for your students.
 - For the ⚑ expected-progress line, copy Expectations.csv into your Reading checks folder, or place the markers on the Difficulty ladder.
 - The first line of each text is its title. Children read it as part of the passage.
 - To print a passage, open its .txt file. The tracker also produces a marked sheet after each reading.

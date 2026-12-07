@@ -12,3 +12,10 @@ Is it Nan's pot?
 It is!
 Nan pats Dot.
 Dot naps on the mat.
+
+Questions:
+Literal | What is Dot? | A dog
+Literal | What did Dot find when she dug? | A pot (Nan’s pot)
+Inferential | How did Nan feel when Dot found the pot? How do you know? | Happy: she patted Dot
+Inferential | Why do you think Dot had a nap at the end? | She was tired from digging
+Vocabulary | What does “digs” mean? | Makes a hole in the ground

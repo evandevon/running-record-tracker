@@ -19,3 +19,10 @@ She held out a crunchy dog treat.
 Dot spat out the coin. Plink!
 "Good girl, Dot," said Min.
 "Now Dot gets a treat and I get a toy boat!"
+
+Questions:
+Literal | What did Min want to get with the coin? | A toy boat
+Literal | Where did Min put the coin? | On the stool by her bed
+Inferential | Who took the coin? How do you know? | Dot: she had a lump in her cheek and spat it out
+Inferential | Why did Min hold out a dog treat? | To swap it so Dot would give back the coin
+Vocabulary | What does “swap” mean? | Give one thing for another

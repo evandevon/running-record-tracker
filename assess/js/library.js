@@ -56,11 +56,13 @@ function parseTxt(text) {
     if (!m) break;
     head[m[1].toLowerCase().replace('color', 'colour')] = m[2].trim();
   }
-  return { head, body: lines.slice(k).join('\n') };
+  // an optional "Questions:" section at the end (questions.js)
+  const rest = lines.slice(k), qi = rest.findIndex(l => /^\s*questions\s*:\s*$/i.test(l));
+  return { head, body: (qi < 0 ? rest : rest.slice(0, qi)).join('\n'), questions: qi < 0 ? [] : parseQs(rest.slice(qi + 1)) };
 }
 const passTxt = p => { const h = [p.num ? `Difficulty: ${p.num}` : '', p.label ? `Label: ${oneLine(p.label)}` : '',
     p.edition ? `Edition: ${oneLine(p.edition)}` : '', p.graphemes ? `Graphemes: ${oneLine(p.graphemes)}` : ''].filter(Boolean);
-  return (h.length ? h.join('\r\n') + '\r\n\r\n' : '') + p.text + '\r\n'; };
+  return (h.length ? h.join('\r\n') + '\r\n\r\n' : '') + p.text + '\r\n' + qsTxt(p.questions); };
 // difficulty 1–100 (p.num) and label from a passage's header; older files: a numeric "Level:" is the difficulty, a text one the label
 const isDiff = v => /^\s*\d{1,3}\s*$/.test(v || '') && +v >= 1 && +v <= 100;
 function levelInfo(head) {
@@ -85,8 +87,8 @@ async function loadLibrary() {
   librarySig().then(s => { libSig = s; }).catch(() => { });
   let ps, ls;
   try { ps = await txtFiles(PASS_DIR); ls = await txtFiles(LIST_DIR); } catch (e) { console.warn(e); folderMsg('Couldn’t read the Passages or Word lists folder.'); return; }
-  const mine = ps.map(f => { const { head, body } = parseTxt(f.text); const stem = f.file.replace(/\.txt$/i, '');
-    return { id: 'F:' + f.file, file: f.file, title: head.title || stem, ...levelInfo(head), text: oneLine(body) }; }).filter(p => p.text);
+  const mine = ps.map(f => { const { head, body, questions } = parseTxt(f.text); const stem = f.file.replace(/\.txt$/i, '');
+    return { id: 'F:' + f.file, file: f.file, title: head.title || stem, ...levelInfo(head), text: oneLine(body), questions }; }).filter(p => p.text);
   myPass = mine; passSample = !mine.length;
   setPassages(passSample ? SAMPLE_PASSAGES : mine);
   const myLists = ls.map((f, k) => { const { head, body } = parseTxt(f.text);
@@ -148,7 +150,7 @@ function renderLibrary() {
 function fillForm() {
   const isP = libTab === 'p', x = libEdit.item || {};
   $('#dlNameLbl').textContent = isP ? 'Title' : 'List name';
-  $('#dlLevelL').hidden = !isP; $('#dlSoundsL').hidden = !isP; $('#dlColourL').hidden = isP;
+  $('#dlLevelL').hidden = !isP; $('#dlSoundsL').hidden = !isP; $('#dlColourL').hidden = isP; $('#dlQs').hidden = !isP;
   $('#dlTextLbl').textContent = isP ? 'Passage' : 'Words';
   $('#dlTextNote').textContent = isP ? 'type or paste it in; line breaks become spaces' : 'one per line, or separated by spaces or commas';
   if (!libEdit.filled) {
@@ -157,6 +159,7 @@ function fillForm() {
     $('#dlEdition').value = x.edition || ''; $('#dlGraphemes').value = x.graphemes || '';
     $('#dlColour').value = isHex(x.colour) ? x.colour : LIST_COLOURS[lists.length % LIST_COLOURS.length];
     $('#dlText').value = isP ? x.text || '' : listWordArr(x.words).join('\n');
+    if (isP) qEditorFill(x.questions);
     libEdit.filled = true;
   }
   previewForm();
@@ -172,7 +175,7 @@ async function saveItem() {
   if (file.toLowerCase() !== (old || '').toLowerCase() && await exists(dir, file)) { $('#dlPreview').textContent = `There’s already one called “${name}”. Choose another name.`; return; }
   const lv = parseInt($('#dlLevel').value, 10);
   const data = isP ? passTxt({ num: lv >= 1 && lv <= 100 ? lv : null, label: $('#dlLabel').value.trim(), edition: $('#dlEdition').value.trim(),
-      graphemes: $('#dlGraphemes').value.trim(), text: oneLine($('#dlText').value) }) : listTxt({ colour: $('#dlColour').value, words: $('#dlText').value });
+      graphemes: $('#dlGraphemes').value.trim(), text: oneLine($('#dlText').value), questions: qEditorValue() }) : listTxt({ colour: $('#dlColour').value, words: $('#dlText').value });
   try {
     await writeFile(dir, file, data);
     if (old && old !== file) { try { await dir.removeEntry(old); } catch { } }

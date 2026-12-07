@@ -42,8 +42,7 @@ function endResolved() {
   if (!res || tEnd === null || !res.awaitEnd) return;
   res.awaitEnd = false; $('#endPrompt').hidden = true; $('#btnShowRes').hidden = false;
   syncRes(); renderSession();
-  if (root) { clearTimeout(saveTimer); saveReading(res, { show: true }); }
-  openResult(); updateStatus();
+  askQuestions(() => { if (root) { clearTimeout(saveTimer); saveReading(res, { show: true }); } openResult(); updateStatus(); });
 }
 
 /* ---------- one-minute beep (soft; recording carries on) ---------- */

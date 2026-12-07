@@ -111,8 +111,8 @@ function finishReading() {
       $('#endPrompt').hidden = false; $('#endPrompt').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       say(`Finished. Now show where ${res.student.split(' ')[0]} stopped.`); updateStatus();
     } else {
-      if (root) saveReading(res, { show: true });
-      $('#btnShowRes').hidden = false; say('Finished.'); openResult();
+      $('#btnShowRes').hidden = false; say('Finished.');
+      askQuestions(() => { if (root) saveReading(res, { show: true }); openResult(); });
     }
   };
   if (rec && rec.state !== 'inactive') { rec.onstop = done; rec.stop(); } else done();

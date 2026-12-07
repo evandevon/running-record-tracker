@@ -11,3 +11,10 @@ Some volcanoes ooze lava slowly. Others blow apart in a huge explosion and blast
 When lava cools, it turns into new rock. Over thousands of years, layers of rock can build a mountain.
 Australia has volcanoes too, but most have been quiet for thousands of years.
 Scientists who study volcanoes watch for signs that an eruption is coming. Their key job is to warn people so they can stay safe.
+
+Questions:
+Literal | What is melted rock under the ground called? | Magma
+Literal | What happens to lava when it cools? | It turns into new rock
+Inferential | Why do scientists watch volcanoes? | To warn people so they can stay safe
+Inferential | Should people in Australia worry much about volcanoes? Why? | Not much: most have been quiet for thousands of years
+Vocabulary | What does “ooze” mean? | Flow out slowly

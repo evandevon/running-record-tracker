@@ -15,3 +15,10 @@ Dot kept the hat on.
 Mum was not mad.
 "It is Dot's hat," said Mum.
 Dot can nap in it.
+
+Questions:
+Literal | What colour was the hat? | Red
+Literal | What got on the hat? | Mud
+Inferential | Why didn’t the hat fit Tad? | It was too big for him
+Inferential | Why do you think Mum said “It is Dot’s hat”? | It fits Dot / it is muddy now / Dot likes it
+Vocabulary | What does “fits” mean? | Is the right size

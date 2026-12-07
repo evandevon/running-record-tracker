@@ -382,6 +382,9 @@ async function saveReading(r, opts = {}) {
     else await writeFile(rDir, r.base + ' - sheet.html', sheetPage(r));      // fallback if the PDF tools can't load
     saveProgress(r, 2, false);
     step = 'the word file'; await writeFile(rDir, r.base + ' - words.csv', csvFile([r.words.head, ...r.words.rows]));
+    if (r.q && r.q.skipped) { try { await rDir.removeEntry(r.base + ' - questions.csv'); } catch { } }      // skipped after all: no stale answers
+    if (r.q && r.q.items) { step = 'the questions file'; await writeFile(rDir, r.base + ' - questions.csv', csvFile([['Type', 'Question', 'Expected answer', 'Result', 'Score'],
+      ...r.q.items.map(x => [x.type, x.q, x.a, x.score === 1 ? 'Correct' : x.score === 0.5 ? 'Half' : 'Incorrect', x.score])])); }
     saveProgress(r, 3, false);
     step = `${r.student} - readings.csv`;
     const fname = `${safeName(r.student)} - readings.csv`;

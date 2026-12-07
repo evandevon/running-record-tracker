@@ -15,3 +15,10 @@ He does not eat or drink.
 Next spring, sit under a tree.
 Can you spot a bird with a twig in its beak?
 It might be starting a nest!
+
+Questions:
+Literal | Where does a magpie put its nest? | High up in a tree
+Literal | Who sits on the emu eggs? | The emu dad
+Inferential | Why are lapwing eggs spotted? | So they are hard to see (hidden)
+Inferential | Why does a lapwing squawk and flap if you come by? | To protect its eggs / scare you away
+Vocabulary | What does “snug” mean? | Warm and cosy

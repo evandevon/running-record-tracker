@@ -172,6 +172,7 @@
     <p class="note" style="margin-top:0">With a folder connected you don't need these: everything is already saved there. </p>
   </details>
   <div class="msg" id="resMsg" role="status"></div>
+  <p class="resQs" id="resQs" hidden></p>
   <div class="upnext" id="resUpNext"></div>
   <div class="bar resbar"><label class="nextpick">Next student<select id="nextSel" aria-label="Choose the next student"></select></label><button class="btn" id="btnFix">Change annotations</button><button class="btn" id="btnRedo">Redo this reading</button></div>
 </dialog>
@@ -228,6 +229,7 @@
     </div>
     <label class="fl" id="dlColourL">Colour<input type="color" id="dlColour" class="colour"></label>
     <label class="fl"><span><span id="dlTextLbl">Passage</span> <span class="note" id="dlTextNote"></span></span><textarea id="dlText" rows="9"></textarea></label>
+    <div id="dlQs" class="qEd"></div>
     <div class="note" id="dlPreview"></div>
     <div class="bar"><button class="btn pri" id="dlSave">Save</button><button class="btn" id="dlCancel">Cancel</button></div>
   </div>
@@ -265,6 +267,13 @@
 <dialog id="dlgAsk" aria-labelledby="daBody">
   <p id="daBody" style="font-size:16px;margin:4px 0 14px"></p>
   <div class="bar"><button class="btn pri" id="fmYes">Yes</button><button class="btn" id="fmNo">Cancel</button></div>
+</dialog>
+<dialog id="dlgQs" class="wide" aria-labelledby="dqT">
+  <h2 id="dqT">Questions</h2>
+  <p class="note">Recording has stopped. Ask each question and tap how they answered. Tap <b>Skip questions</b> if there isn’t time: the summaries will show it was skipped.</p>
+  <div id="dqList"></div>
+  <p class="note" id="dqSum" role="status"></p>
+  <div class="bar"><button class="btn" id="dqSkip">Skip questions</button><span style="flex:1"></span><button class="btn pri" id="dqDone" disabled>Done</button></div>
 </dialog>
 <dialog id="dlgTry" aria-labelledby="dtyT">
   <h2 id="dtyT">Try it first, without saving</h2>
@@ -311,6 +320,7 @@
 <script src="js/mp3.js"></script>
 <script src="js/keys.js"></script>
 <script src="js/tutorial.js"></script>
+<script src="js/questions.js"></script>
 <script src="js/library.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/stulists.js"></script>

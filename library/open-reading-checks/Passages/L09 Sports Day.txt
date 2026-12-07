@@ -19,3 +19,10 @@ The red team tugged and tugged.
 Tad's blue team tugged harder.
 The red team toppled onto the grass in a heap.
 "We did it!" yelled Tad.
+
+Questions:
+Literal | What was the first event? | The sack jump
+Literal | Which team was Tad on? | The blue team
+Inferential | How did Tad feel when his lip went wobbly? | Sad / upset / about to cry
+Inferential | Why did Jess say “That is the best bit”? | Getting back up matters more than winning
+Vocabulary | What does “toppled” mean? | Fell over

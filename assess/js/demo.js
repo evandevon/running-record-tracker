@@ -65,10 +65,13 @@ async function buildDemo() {
   // readings: one or two a term this year, up to last week; the passage nearest each student's level at the time
   const sd = await h.getDirectoryHandle(STUDENTS, { create: true }), now = new Date(), Y = now.getFullYear(), wav = silentWav();
   const TERM_STARTS = [[1, 30], [4, 27], [6, 20], [9, 13]];       // roughly NSW: month (0-based), day
-  const head = ['Reading ID', 'Date', 'Year', 'Term', 'Week', 'Student', 'Class', 'School year', 'Passage', 'Level', 'Difficulty (1-100)', 'Words read', 'Stopping point', 'Total words in passage', 'Errors', 'Self-corrections', 'Accuracy %', 'Band', 'WCPM', 'SC rate', 'Expression (1-4)', 'Note', 'Recording'];
+  const head = ['Reading ID', 'Date', 'Year', 'Term', 'Week', 'Student', 'Class', 'School year', 'Passage', 'Level', 'Difficulty (1-100)', 'Words read', 'Stopping point', 'Total words in passage', 'Errors', 'Self-corrections', 'Accuracy %', 'Band', 'WCPM', 'SC rate', 'Expression (1-4)', 'Note', 'Questions', 'Comprehension %', 'Literal', 'Inferential', 'Vocabulary', 'Recording'];
   const rnd = (() => { let s = 7; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();     // same data every time
   const MARKS = ['Substituted', 'Omitted', 'Self-corrected', 'Told', 'Sounded out', 'Substituted', 'Self-corrected'];
-  const PS = SAMPLE_PASSAGES.map(p => ({ t: p.title, d: p.num, l: p.label, words: p.text.split(' ') }));
+  const PS = SAMPLE_PASSAGES.map(p => ({ t: p.title, d: p.num, l: p.label, words: p.text.split(' '), qs: p.questions || [] }));
+  // comprehension follows reading ability loosely, with a few clear profiles: fluent but not understanding, slow but understanding
+  const DEMO_ZC = { 'Archie Fox': -2.2, 'Isla Patel': -2, 'Charlotte Reid': -1.8, 'Harry Brown': 2, 'Layla Haddad': 1.8, 'Leo Ahmed': 1.6 };
+  const qProb = (zc, type) => 1 / (1 + Math.exp(-(1.3 + zc * 1.4 - (type === 'Inferential' ? 0.8 : type === 'Vocabulary' ? 0.4 : 0))));
   for (const kid of DEMO_STUDENTS) {
     const name = kid.name, cls = kid.cls, yr = kid.yr, z = kid.z, dir = await sd.getDirectoryHandle(name, { create: true }), rows = [head];
     const lists = SAMPLE_LISTS.slice(0, z < -1 ? 2 : 1);
@@ -91,8 +94,13 @@ async function buildDemo() {
       const ws = pas.words, marked = new Set(); while (marked.size < Math.min(ws.length, err + sc)) marked.add(Math.floor(rnd() * ws.length));
       await writeFile(rdir, base + ' - words.csv', csvFile([['Word', 'List', 'Result', 'Marks'], ...ws.map((w, i) => { const mk = marked.has(i) ? MARKS[Math.floor(rnd() * MARKS.length)] : '';
         return [w, '', mk && !['Self-corrected', 'Sounded out'].includes(mk) ? 'Error' : 'Correct', mk]; })]));
+      // questions: about 1 in 5 skipped; otherwise each marked correct, half or incorrect
+      const zc = DEMO_ZC[name] ?? (0.6 * z + 0.8 * (rnd() - 0.5) * 2), skipQ = rnd() < 0.2;
+      const qi = skipQ || !pas.qs.length ? null : pas.qs.map(q => { const p = qProb(zc, q.type), u = rnd(); return { ...q, score: u < p ? 1 : u < p + 0.15 ? 0.5 : 0 }; });
+      const qc = qColumns(qi ? { items: qi } : skipQ ? { skipped: true } : null, pas.qs.length > 0).map(c => c[1]);
+      if (qi) await writeFile(rdir, base + ' - questions.csv', csvFile([['Type', 'Question', 'Expected answer', 'Result', 'Score'], ...qi.map(x => [x.type, x.q, x.a, x.score === 1 ? 'Correct' : x.score === 0.5 ? 'Half' : 'Incorrect', x.score])]));
       rows.push([`R${day.getTime().toString(36).toUpperCase()}`, day.toLocaleDateString('en-AU'), day.getFullYear(), t + 1, week, name, cls, yr, pas.t, pas.l, pas.d, words, words, words, err, sc, acc, band(acc), wcpm,
-        sc ? `1:${Math.max(1, Math.round((err + sc) / sc))}` : '–', String(2 + Math.floor(rnd() * 3)), k++ === 0 ? 'Sample data' : '', `${stem}/${base}.wav`]);
+        sc ? `1:${Math.max(1, Math.round((err + sc) / sc))}` : '–', String(2 + Math.floor(rnd() * 3)), k++ === 0 ? 'Sample data' : '', ...qc, `${stem}/${base}.wav`]);
     }
     await writeFile(dir, `${name} - readings.csv`, csvFile(rows));
   }

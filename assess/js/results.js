@@ -100,6 +100,7 @@ $('#passageSel').addEventListener('change', () => { if (t0 === null) setStartLab
 setStartLabel();
 function openResult() {
   if (!res) return;
+  renderResultQs();
   const s = summary();
   $('#resTitle').textContent = `${res.student} · ${P.title}`;
   const tile = (k, v) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`;
