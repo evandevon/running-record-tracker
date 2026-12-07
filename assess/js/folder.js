@@ -72,12 +72,12 @@ async function useFolder(h, fresh, opts = {}) {
   if (!ours) await setUp(h);
   await loadStudents(!fresh);
   if (typeof loadLibrary === 'function') await loadLibrary();
-  if (!ours && !opts.demo && typeof addFreeStart === 'function') await addFreeStart();      // a new folder starts with the free passages (firstrun.js)
+  const free = !ours && !opts.demo && typeof addFreeStart === 'function' && await addFreeStart();      // a new folder starts with the free passages (firstrun.js)
   if (typeof refreshPages === 'function') { allData = null; refreshPages(); }
   if (opts.demo) { setFolder('demo', 'Sample data (demo)'); return; }      // the demo is never remembered
   try { await idbSet('root', h); } catch { }
   setFolder('ok', `Saving to “${h.name}”`);
-  folderMsg(fresh ? (ours ? `✓ Connected to the existing reading checks in “${esc(h.name)}”.` : `✓ Set up “${esc(h.name)}” for reading checks.${typeof frWantFree === 'function' && frWantFree() ? ' The 12 free passages are in it.' : ''} Next, add your students.`) : '');
+  folderMsg(fresh ? (ours ? `✓ Connected to the existing reading checks in “${esc(h.name)}”.` : `✓ Set up “${esc(h.name)}” for reading checks.${free ? ' The 12 free passages are in it.' : ''} Next, add your students.`) : '');
   if (fresh) setTimeout(() => { if (/^✓/.test($('#folderMsg').textContent)) folderMsg(''); }, 6000);
 }
 async function setUp(h) {

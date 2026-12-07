@@ -53,7 +53,7 @@ function spark(vals) {
 
 /* ---------- Home ---------- */
 async function renderHome(force) {
-  if (root) { $('#homeBody').innerHTML = $('#homeBody').innerHTML || '<p class="note">Reading the folder…</p>'; await readAll(force); }
+  if (root) { $('#homeBody').innerHTML = $('#homeBody').innerHTML || '<p class="note">Reading the folder…</p>'; await readAll(force); if (libFor !== root) await loadLibrary(); }      // passages always from the connected folder
   const fr = typeof frStep === 'function' ? frStep() : 0; if (fr && fr !== 'done') { renderFirstRun(fr); return; }      // first-run steps (firstrun.js) until the first reading
   const F = root ? roster.map(factsOf) : [];
   const due = F.filter(f => f.due && !f.never).length, wb = F.filter(f => f.wb).length, below = F.filter(f => f.s === 'b').length, never = F.filter(f => f.never).length;

@@ -1,5 +1,5 @@
 /* Reading check · firstrun.js — First-run steps (8 Dec 2026): from nothing to the first reading, on the Home page.
-     1 Where to save   choose a folder; "Start with the 12 free passages and expected levels" is ticked by default
+     1 Where to save   choose a folder (a new one starts with the 12 free passages and expected levels), or the demo
      2 Your class      paste names, class and school year (or import a CSV)
      3 First reader    practise the marks, or choose a child (their class becomes Today's list), term, week and the
                        suggested passage for their year, then go to Record
@@ -9,7 +9,6 @@
    Loaded by index.html after home.js (renderHome asks frStep first). */
 const frGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const frSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } };
-const frWantFree = () => frGet('rrt-free') !== '0';
 const frReadCount = () => Object.values(allData || {}).reduce((n, x) => n + (x.reads || []).length, 0);
 // which step to show: 1–3, 'done' (the card after the first reading), or 0 (the normal Home page)
 function frStep() {
@@ -38,8 +37,7 @@ function renderFirstRun(s) {
     <p>Pick or make a folder called <b>Reading checks</b>. Inside OneDrive is best: it’s backed up and you can open it from other computers.
       Every reading saves there by itself: the recording, the marked sheet and the results.</p>
     <div class="bar"><button class="btn pri big" data-fr="folder">📁 Choose a folder</button><button class="btn" data-fr="try">Just look around first (demo)</button></div>
-    <label class="frTick"><input type="checkbox" id="frFree"${frWantFree() ? ' checked' : ''}><span><b>Start with the 12 free passages and expected levels (Kindergarten to Year 2)</b>
-      <small>Ready to read straight away, with their difficulty set and questions to ask. Add, edit or remove passages later in Passages.</small></span></label>
+    <p class="frFree"><b>Ready to read straight away:</b> a new folder starts with the 12 free passages (Kindergarten to Year 2), with their difficulty, expected levels and questions set. Add your own or remove them any time in Passages.</p>
     <p class="note">Already have a Reading checks folder? Choose it: everything in it is picked up and this set-up is skipped.</p>`;
   if (s === 2) body = `<h1>Who’s in your class?</h1>
     <p>Paste names from a spreadsheet or your roll, one per line. Class and school year are used for the expected levels; groups can wait.</p>
@@ -60,7 +58,7 @@ function renderFirstRun(s) {
       <section class="frOpt frRec"><h2>Record a reading</h2>
         <label>Student<select id="frStu"><option value="">Choose a child…</option>${Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => `<optgroup label="${esc(c)}">${by[c].map(st => `<option value="${esc(st.name)}">${esc(st.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
         <div class="frTW"><label>Term<select id="frTerm">${tOpts('#termSel')}</select></label><label>Week<select id="frWeek">${tOpts('#weekSel')}</select></label></div>
-        <label>Passage<select id="frPass">${PASSAGES.map((p, i) => `<option value="${i}">${esc(p.title)}${p.num ? ` · ${p.num}` : ''}</option>`).join('')}</select></label>
+        <label>Passage<select id="frPass">${frPassOpts()}</select></label>
         <p class="note" id="frWhy"></p>
         <button class="btn pri big" data-fr="record" id="frGo" disabled>● Go to Record</button>
         <p class="note">Mark as they read, then press Finish. Their class becomes Today’s list, so the next child is one tap away.</p></section></div>`;
@@ -69,6 +67,16 @@ function renderFirstRun(s) {
   if (s === 2) frCount();
   if (s === 3) frSuggest();
 }
+const frPassOpts = () => PASSAGES.map((p, i) => `<option value="${i}">${esc(p.title)}${p.num ? ` · ${p.num}` : ''}${passSample ? ' (sample)' : ''}</option>`).join('');
+// the folder's passages changed (loaded, or edited outside the app): refresh the list, keeping the child, term and week
+function frLibChanged() {
+  const sel = $('#frPass'); if (!sel) return;
+  const keep = frPicked && sel.selectedOptions[0] ? PASSAGES.findIndex(p => { const t = sel.selectedOptions[0].textContent.replace(/ \(sample\)$/, ''); return t === p.title || t.startsWith(p.title + ' · '); }) : -1;
+  sel.innerHTML = frPassOpts();
+  if (keep >= 0) sel.value = String(keep); else frSuggest();      // a passage the teacher chose stays chosen
+}
+let frPicked = false;
+document.addEventListener('change', e => { if (e.target.id === 'frPass') frPicked = true; if (e.target.id === 'frStu') frPicked = false; });
 // the card on Home after the first reading
 function firstDoneHtml() {
   const z = Object.values(allData || {}).flatMap(x => x.reads || []).sort((a, b) => a.when - b.when)[0]; if (!z) return '';
@@ -96,21 +104,20 @@ function frSuggest() {
   $('#frPass').value = String(g.i);
   $('#frWhy').textContent = g.e == null ? 'No expected level for their year and term yet.' : `Suggested: difficulty ${PASSAGES[g.i].num}, the closest to what’s expected for ${yearName(st.year)} Term ${+$('#frTerm').value || curTerm()} (${g.e}).`;
 }
-// a new folder: the 12 free passages and K–Year 2 ⚑ markers, unless the teacher unticked it (called by useFolder in folder.js)
+// a new folder: the 12 free passages and K–Year 2 ⚑ markers, if it has no passages of its own (called by useFolder in folder.js)
 async function addFreeStart() {
-  if (!frWantFree() || !passSample) return;
+  if (!passSample) return false;
   try {
     const dir = await root.getDirectoryHandle(PASS_DIR, { create: true });
     for (const x of SAMPLE_PASSAGES) await writeFile(dir, orcFile(x), passTxt(x));
     await loadExpectations(); let ex = 0;
     for (const [y, t, n] of ORC_EXPECT) if (!expectations.some(e => e.year === y && e.term === t)) { expectations.push({ year: y, term: t, num: n }); ex++; }
     if (ex) await saveExpectations();
-    await loadLibrary();
-  } catch (e) { console.warn(e); say('Couldn’t add the free passages. Add them later in Passages › Free passages.'); }
+    await loadLibrary(); return true;
+  } catch (e) { console.warn(e); say('Couldn’t add the free passages. Add them later in Passages › Free passages.'); return false; }
 }
 
 $('#homeBody').addEventListener('change', e => {
-  if (e.target.id === 'frFree') frSet('rrt-free', e.target.checked ? '1' : '0');
   if (e.target.id === 'frYear') frCount();
   if (e.target.id === 'frStu' || e.target.id === 'frTerm') frSuggest();
 });

@@ -661,8 +661,7 @@ span.wchip{cursor:default}
 .frSteps li.done span{background:var(--st-ok);border-color:var(--st-ok);color:#fff}
 .frCard{padding:22px 26px}.frCard h1{margin:0 0 8px;font-size:26px}.frCard>p{font-size:16px;max-width:66ch}
 .frCard .bar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
-.frTick{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);cursor:pointer;margin:6px 0 10px}
-.frTick input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--accent)}.frTick small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.frFree{padding:12px 16px;border-radius:12px;background:var(--soft);font-size:15px;margin:6px 0 10px}
 .frClass{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-top:10px}
 .frClass label,.frRec label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .frClass textarea,.frClass input,.frClass select,.frRec select{font:inherit;font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink);padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);min-height:44px;box-sizing:border-box;width:100%}

@@ -96,7 +96,10 @@ async function loadLibrary() {
   listSample = !myLists.length;
   libLists = listSample ? SAMPLE_LISTS : myLists; applyLists();
   if ($('#dlgLibrary').open) renderLibrary();
+  libFor = root;
+  if (typeof frLibChanged === 'function') frLibChanged();      // the first-run passage list follows the folder too
 }
+let libFor = null;      // the folder the passages were last read from
 function setPassages(arr) {
   const keep = $('#passageSel').value === '' ? null : P && P.title;
   PASSAGES.splice(0, PASSAGES.length, ...arr);
