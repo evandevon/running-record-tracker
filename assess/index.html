@@ -264,6 +264,15 @@
   <p class="tutMsg" id="tutMsg" role="status"></p>
   <div class="bar"><button class="btn" id="tutPrev">← Back</button><span style="flex:1"></span><button class="btn" id="tutNext">Skip →</button></div>
 </dialog>
+<dialog id="dlgSaveErr" class="saveErr" aria-labelledby="dseT" aria-describedby="dseWhy">
+  <h2 id="dseT">Couldn’t save</h2>
+  <p class="note">Something went wrong, so this change is <b>not saved</b> yet:</p>
+  <ul id="dseFiles"></ul><p class="note" id="dseWhere"></p>
+  <h3>What to check</h3>
+  <ol id="dseWhy"></ol>
+  <details><summary class="note">Details for IT</summary><p class="note" id="dseTech"></p></details>
+  <div class="bar"><button class="btn pri" id="dseRetry">Try again</button><button class="btn" id="dseLater">Not now</button></div>
+</dialog>
 <dialog id="dlgAsk" aria-labelledby="daBody">
   <p id="daBody" style="font-size:16px;margin:4px 0 14px"></p>
   <div class="bar"><button class="btn pri" id="fmYes">Yes</button><button class="btn" id="fmNo">Cancel</button></div>

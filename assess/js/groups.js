@@ -54,7 +54,7 @@ async function gpRename(key, from, to) {
     for (const k of [...gpState.keys()]) gpRender(k);      // after every picker is updated, so no dropdown still lists the old name
     if (typeof grpSel !== 'undefined') grpSel = grpSel.map(id => id === 'g:' + from ? 'g:' + to : id);      // keep it ticked in Summaries
     say(`✓ Renamed “${from}” to “${to}” for ${n} student${n === 1 ? '' : 's'}.`);
-  } catch (e) { console.warn(e); say('Couldn’t rename it. Is Students.csv open in Excel? Close it and try again.'); s.renaming = null; gpRender(key); }
+  } catch (e) { console.warn(e); say('Not renamed: nothing was changed. Close Students.csv in Excel, then try again.'); s.renaming = null; gpRender(key); }
 }
 // delete a group: off every student who has it, after a warning; saves Students.csv straight away
 async function gpDelete(key, g) {
@@ -67,7 +67,7 @@ async function gpDelete(key, g) {
     for (const k of [...gpState.keys()]) gpRender(k);
     if (typeof grpSel !== 'undefined') grpSel = grpSel.filter(id => id !== 'g:' + g);
     say(`✓ Deleted the group “${g}”${n ? ` from ${n} student${n === 1 ? '' : 's'}` : ''}.`);
-  } catch (e) { console.warn(e); say('Couldn’t delete it. Is Students.csv open in Excel? Close it and try again.'); gpRender(key); }
+  } catch (e) { console.warn(e); say('Not deleted: nothing was changed. Close Students.csv in Excel, then try again.'); gpRender(key); }
 }
 // change rows of Students.csv: fn({ name, year, groups }) returns the fields to change (or nothing); one save at a time
 let stuEdits = Promise.resolve();

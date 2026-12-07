@@ -690,3 +690,9 @@ span.wchip{cursor:default}
 .gtag.edit{border-style:dashed;background:var(--card);padding:4px;gap:4px;flex-wrap:wrap;border-radius:14px;max-width:100%}
 .gtag.edit input{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 10px;flex:1 1 140px;min-width:0;background:var(--card);color:var(--ink)}
 .gpkAdd{font:600 14px/1 system-ui,sans-serif;padding:7px 10px;min-height:36px;border-radius:999px;border:1.5px dashed var(--muted);background:var(--card);color:var(--ink);cursor:pointer;max-width:200px}
+
+/* save problem pop-up (folder.js saveProblem) */
+dialog.saveErr{max-width:560px;border:2px solid var(--st-wb)}
+dialog.saveErr h2{margin:0 0 6px;color:var(--st-wb)}dialog.saveErr h3{margin:12px 0 4px;font-size:16px}
+dialog.saveErr ol{margin:0;padding-left:22px}dialog.saveErr li{margin:4px 0}
+#dseFiles{margin:4px 0;padding-left:20px;font-weight:700}

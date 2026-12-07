@@ -20,7 +20,56 @@ let root = null, pendingRoot = null;
 function idb() { return new Promise((ok, no) => { const r = indexedDB.open('rrt-assess', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
 async function idbDo(mode, fn) { const db = await idb(); return new Promise((ok, no) => { const tx = db.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); }); }
 const idbGet = k => idbDo('readonly', st => st.get(k)), idbSet = (k, v) => idbDo('readwrite', st => st.put(v, k)), idbDel = k => idbDo('readwrite', st => st.delete(k));
-async function writeFile(dir, name, data) { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(data); await w.close(); }
+/* Every save goes through writeFile. It reads the file back to check it really saved, and if not, a pop-up says which
+   file, the likely cause (e.g. open in Excel) and what to check, with Try again. "Not now" lets the caller carry on
+   knowing it wasn't saved (the error is thrown as before). */
+async function writeFile(dir, name, data) {
+  for (;;) {
+    try { await writeOnce(dir, name, data); return; }
+    catch (e) { console.warn('Save failed:', name, e); if (!(await saveProblem(dir, name, e))) throw e; }
+  }
+}
+async function writeOnce(dir, name, data) {
+  const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable();
+  try { await w.write(data); await w.close(); } catch (e) { try { await w.abort(); } catch { } throw e; }
+  // read it back: the same bytes for text, the same size for recordings and PDFs
+  const f = await fh.getFile(), bad = () => Object.assign(new Error(`${name} didn’t save completely`), { name: 'VerifyError' });
+  if (typeof data === 'string') {
+    const want = new TextEncoder().encode(data), got = new Uint8Array(await f.arrayBuffer());
+    if (got.length !== want.length || got.some((b, i) => b !== want[i])) throw bad();
+  } else { const size = data.size ?? data.byteLength; if (size != null && f.size !== size) throw bad(); }
+}
+// one pop-up for every save that fails, however many at once; resolves true to try again, false for not now
+let saveAsk = null, saveSnooze = {};
+function saveProblem(dir, name, e) {
+  if (typeof demoMode !== 'undefined' && demoMode) return Promise.resolve(false);
+  if (saveSnooze[name] > Date.now()) return Promise.resolve(false);      // "Not now" for this file: don't nag again for 2 minutes
+  const d = $('#dlgSaveErr'), files = saveAsk ? saveAsk.files : new Set(); files.add(name);
+  const excel = /\.csv$/i.test(name), kind = e && e.name;
+  const why = kind === 'NotAllowedError' || kind === 'SecurityError'
+    ? ['This page no longer has permission to save in the folder.', 'Press <b>Try again</b>, then choose <b>Allow</b> (or <b>Edit files</b>) when Chrome or Edge asks.']
+    : kind === 'NotFoundError'
+    ? ['The folder (or a folder inside it) can’t be found.', 'Check it hasn’t been moved, renamed or deleted, and that OneDrive is signed in and has finished syncing.', 'If it moved, use <b>Change</b> at the top to choose it again.']
+    : kind === 'QuotaExceededError'
+    ? ['The disk or OneDrive is full.', 'Free up some space, then press <b>Try again</b>.']
+    : [excel ? `Is <b>${esc(name)}</b> open in Excel (or another program)? Excel locks a file while it’s open, so nothing else can save it.` : `Is <b>${esc(name)}</b> open in another program?`,
+       excel ? 'Save any changes you want to keep in Excel, <b>close the file</b>, then press <b>Try again</b>.' : 'Close it, then press <b>Try again</b>.',
+       'Check OneDrive is signed in and not paused.'];
+  $('#dseT').textContent = files.size > 1 ? `Couldn’t save ${files.size} files` : `Couldn’t save ${name}`;
+  $('#dseFiles').innerHTML = [...files].map(f => `<li>${esc(f)}</li>`).join('');
+  $('#dseWhere').textContent = `In ${root && dir !== root ? `${root.name} › … › ${dir.name}` : (dir && dir.name) || 'your folder'}.`;
+  $('#dseWhy').innerHTML = why.map(t => `<li>${t}</li>`).join('');
+  $('#dseTech').textContent = `${kind || 'Error'}: ${(e && e.message) || ''}`;
+  if (saveAsk) return saveAsk.p;
+  let done; const p = new Promise(r => { done = r; });
+  saveAsk = { p, files };
+  const end = again => { if (!again) for (const f of files) saveSnooze[f] = Date.now() + 120000; saveAsk = null; d.onclose = null; if (d.open) d.close(); done(again); };
+  $('#dseRetry').onclick = async () => { if (root && root.requestPermission) { try { await root.requestPermission({ mode: 'readwrite' }); } catch { } } end(true); };
+  $('#dseLater').onclick = () => end(false); d.onclose = () => end(false);
+  if (!d.open) d.showModal(); $('#dseRetry').focus();
+  return p;
+}
+
 async function readText(dir, name) { try { return await (await (await dir.getFileHandle(name)).getFile()).text(); } catch (e) { if (e.name === 'NotFoundError') return null; throw e; } }
 async function exists(dir, name) { try { await dir.getFileHandle(name); return true; } catch { return false; } }
 function setFolder(state, text) {
@@ -231,7 +280,7 @@ function renderYG() {
 async function saveYG(name, change) {
   $('#dsEditMsg').textContent = 'Saving…';
   try { await editStudents(r => r.name.toLowerCase() === name.toLowerCase() ? change : null); $('#dsEditMsg').textContent = `✓ Saved ${name}`; }
-  catch (e) { console.warn(e); $('#dsEditMsg').textContent = 'Couldn’t save. Is Students.csv open in Excel? Close it and try again.'; }
+  catch (e) { console.warn(e); await loadStudents(true); renderYG(); $('#dsEditMsg').textContent = `⚠ Not saved: ${name}’s change was undone. Close Students.csv in Excel, then make the change again.`; }
 }
 $('#dsEdit').addEventListener('change', e => { if (e.target.classList.contains('ygS')) saveYG(e.target.closest('tr').dataset.n, { year: e.target.value }); });
 

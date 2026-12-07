@@ -52,7 +52,7 @@ Older, separate pieces (leave alone unless asked): `../index.html` (v0.4 recorde
       <Name> - YYYY-MM-DD (T4 W08) - <Passage>.mp3 / - sheet.pdf / - words.csv
   (older readings sit loose in the student folder with a sheet.html; both still open in the Folder view)
 ```
-CSVs are written with a UTF-8 BOM. Hand edits and extra columns in a student's readings file are kept.
+CSVs are written with a UTF-8 BOM. **Every save goes through `writeFile`** (folder.js): it reads the file back to check it saved (same bytes for text, same size otherwise); if not, `saveProblem` shows one pop-up (`#dlgSaveErr`) naming the files, the likely cause (open in Excel, permission lost, folder moved, disk full) and what to check, with Try again / Not now (Not now throws as before and snoozes that file's pop-up for 2 minutes; never in the demo). Callers that show a change before saving put the screen back when it fails (School year and groups table, rename, delete). Hand edits and extra columns in a student's readings file are kept.
 
 ## Rules to keep
 - Privacy: CSP blocks all network requests (`connect-src 'none'`); nothing is uploaded. Student data stays in the chosen folder.
