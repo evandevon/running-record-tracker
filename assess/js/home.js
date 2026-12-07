@@ -52,19 +52,9 @@ function spark(vals) {
 }
 
 /* ---------- Home ---------- */
-function setupSteps() {
-  const own = !passSample && PASSAGES.length;
-  return [
-    { done: !!root, txt: 'Choose where to auto-save', go: () => $('#btnFolder').click() },
-    { done: !!root && !rosterSample && roster.length > 0, txt: 'Add your students', go: () => showView('students') },
-    { done: !!root && !!own, txt: 'Add passages', go: () => openLibrary('p') },
-    { done: !!root && !!own && PASSAGES.every(p => p.num), txt: 'Put passages in order of difficulty', go: () => openLibrary('d') },
-    { done: !!root && expectations.length > 0, txt: 'Expected progress (optional)', go: () => openLibrary('d') },
-  ];
-}
 async function renderHome(force) {
   if (root) { $('#homeBody').innerHTML = $('#homeBody').innerHTML || '<p class="note">Reading the folder…</p>'; await readAll(force); }
-  const steps = setupSteps(), nDone = steps.filter(s => s.done).length;
+  const fr = typeof frStep === 'function' ? frStep() : 0; if (fr && fr !== 'done') { renderFirstRun(fr); return; }      // first-run steps (firstrun.js) until the first reading
   const F = root ? roster.map(factsOf) : [];
   const due = F.filter(f => f.due && !f.never).length, wb = F.filter(f => f.wb).length, below = F.filter(f => f.s === 'b').length, never = F.filter(f => f.never).length;
   const recent = root && allData ? Object.values(allData).flatMap(x => x.reads).sort((a, b) => b.when - a.when).slice(0, 6) : [];
@@ -76,6 +66,7 @@ async function renderHome(force) {
   $('#homeBody').innerHTML = `<div class="homeGrid">
     <section class="homeMain">
       <h1>${root ? 'What would you like to do?' : 'Welcome to Reading check'}</h1>
+      ${fr === 'done' ? firstDoneHtml() : ''}
       ${!root ? `<div class="card welcome"><p>Reading check records and marks students reading aloud, and keeps everything in a folder you choose (for example in OneDrive). Start by choosing that folder: every reading auto-saves there.</p>
         <div class="bar"><button class="btn pri big" data-go="folder">📁 Choose where to auto-save</button><button class="btn" data-go="try">Try it first, without saving</button></div></div>` : ''}
       <button class="bigRec" data-view="record"><span class="recIcon" aria-hidden="true"></span><span><b>Record readings</b><small>${queue ? `Carry on with ${esc(queue.label)}` : 'Choose a class or group, then work through the list: start, mark, finish, next.'}</small></span></button>
@@ -87,9 +78,6 @@ async function renderHome(force) {
       ${recent.length ? `<div class="card"><div class="cardHead"><h2>Recent readings</h2></div><table class="yg recTbl"><tbody>${recent.map(r => `<tr><td><button class="linkbtn" data-sum="${esc(r.student)}">${esc(r.student)}</button></td><td>${esc(r.passage)}${r.diff != null ? ` · ${r.diff}` : ''}</td><td>${r.acc != null ? r.acc + '%' : '–'}</td><td class="note">${fmtDate(r.when)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     </section>
     <aside class="homeSide">
-      ${nDone < steps.length ? `<div class="card"><h2>Getting set up</h2><p class="note">${nDone} of ${steps.length} done · this hides itself when finished</p>
-        <div class="prog"><i style="width:${nDone / steps.length * 100}%"></i></div>
-        <ol class="steps">${steps.map((s, i) => s.done ? `<li class="done">✓ ${s.txt}</li>` : `<li><button class="linkbtn" data-step="${i}">→ ${s.txt}</button></li>`).join('')}</ol></div>` : ''}
       ${root && roster.length && !rosterSample ? `<div class="card"><h2>Needs attention</h2><div class="attn">
         <button data-att="due"><span>Not read for 10 weeks</span><b class="${due ? '' : 'zero'}">${due}</b></button>
         <button data-att="wb"><span>${stChip('wb')}</span><b class="${wb ? 'stN st-wb' : 'zero'}">${wb}</b></button>
@@ -103,7 +91,6 @@ $('#homeBody').addEventListener('click', e => {
   else if (b.dataset.go === 'folder') $('#btnFolder').click();
   else if (b.dataset.go === 'passages') openLibrary('p');
   else if (b.dataset.go === 'try') openTry();
-  else if (b.dataset.step) setupSteps()[+b.dataset.step].go();
   else if (b.dataset.att) { stuGroup = 'all'; stuFilter = b.dataset.att; showView('students'); }
   else if (b.dataset.sum) openStudentSummary(b.dataset.sum);
 });
