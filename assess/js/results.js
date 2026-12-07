@@ -101,6 +101,7 @@ setStartLabel();
 function openResult() {
   if (!res) return;
   renderResultQs();
+  $('#btnResSum').textContent = `Go to ${res.student.split(' ')[0]}’s summary`;
   const s = summary();
   $('#resTitle').textContent = `${res.student} · ${P.title}`;
   const tile = (k, v) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`;
@@ -119,6 +120,12 @@ function openResult() {
 }
 $('#nextSel').addEventListener('change', () => { if ($('#nextSel').value) goNext($('#nextSel').value); });
 $('#btnShowRes').onclick = openResult;
+// straight to this student's summary, with this reading saved first so it's included
+$('#btnResSum').onclick = async () => {
+  if (!res) return; const name = res.student; $('#result').close();
+  syncRes(); renderSession(); if (root) { clearTimeout(saveTimer); await saveReading(res); }
+  allData = null; openStudentSummary(name);
+};
 $('#btnFix').onclick = () => { $('#result').close(); say('Change any annotations on the passage (they save as you go), then choose the next student at the top.'); };
 function summaryText() {
   const s = summary(), r = res;
