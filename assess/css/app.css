@@ -632,14 +632,13 @@ span.wchip{cursor:default}
 .stepHint{display:block;font-size:12px;font-weight:600;color:var(--accent)}
 .hbarSub{margin:-3px 0 8px 128px;font-size:12.5px}
 .chart .okBand{fill:var(--st-ok);opacity:.12}
-.gTabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:4px 0 0;position:sticky;top:var(--headH,64px);background:var(--bg);z-index:3;padding-top:4px}
-.gTab{font:600 15px/1 system-ui,sans-serif;padding:12px 18px;min-height:44px;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:none;color:var(--muted);cursor:pointer;border-radius:8px 8px 0 0}
-.gTab:hover{color:var(--ink);background:var(--soft)}
-.gTab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);background:var(--card)}
-.gIntro{margin:16px 0 8px}.gIntro p{margin:0;font-size:19px;font-weight:700}
-.gPdfH{display:none}.gAll .gPdfH,.sumPdf .gPdfH{display:block;margin:18px 0 2px;font-size:22px}
-.gAll .gIntro p,.sumPdf .gIntro p{font-size:14px;font-weight:500;color:var(--muted)}
-.gAll .gPanel,.sumPdf .gPanel{display:block!important}
+.gJump{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:var(--headH,64px);z-index:3;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);margin:4px 0 0}
+.gJump a{font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
+.gJump a:hover{border-color:var(--accent);color:var(--accent)}
+.gPanel{scroll-margin-top:calc(var(--headH,64px) + 56px);padding-top:8px;margin-top:28px;border-top:3px solid var(--ink)}
+.gPanel:first-of-type{margin-top:12px}
+.gIntro{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:10px 0 6px}
+.gIntro h2{margin:0;font-size:30px;line-height:1.15}.gIntro p{margin:0;font-size:17px;color:var(--muted);font-weight:500}
 .gGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr));gap:12px;margin:12px 0}
 .gGrid>.sumCard{margin:0;min-width:0}.gGrid>.span2{grid-column:1/-1}
 .gTiles .bigTile b{font-size:30px}
@@ -651,7 +650,7 @@ span.wchip{cursor:default}
 .ns b{display:flex;justify-content:space-between;gap:8px;font-size:15px}
 .nsN{background:var(--c);color:#fff;border-radius:999px;min-width:24px;text-align:center;font-size:13px;padding:1px 7px}
 @media (max-width:900px){.sumTwo.wideL{grid-template-columns:1fr}.hbarSub{margin-left:0}}
-@media print{.gTabs{display:none!important}.gPanel{display:block!important}}
+@media print{.gJump{display:none!important}}
 
 /* first-run steps (firstrun.js) */
 .frWrap{max-width:860px;margin:0 auto}

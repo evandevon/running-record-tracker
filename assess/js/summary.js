@@ -47,10 +47,8 @@ async function exportSummaryPdf() {
   try {
     const box = document.createElement('div'); box.className = 'sheet-render sumPdf'; box.style.width = '1100px';
     const today = new Date(), ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    if (!one) { $('#sumBody').classList.add('gAll'); for (const p of document.querySelectorAll('.gPanel')) p.hidden = false; for (const t of GTABS) drawGTab(t.k); }      // every tab, one after another
     box.innerHTML = `<div class="pdfHead"><b>${one ? 'Reading summary' : 'Group reading summary'}: ${esc(who)}</b><span>Made ${fmtDate(today)} with Reading check · from the readings saved in ${esc(root ? root.name : '')}</span></div>` + $('#sumBody').innerHTML;
-    if (!one) { $('#sumBody').classList.remove('gAll'); showGTab(grpTab); }
-    for (const x of box.querySelectorAll('.gTabs')) x.remove();
+    for (const x of box.querySelectorAll('.gJump')) x.remove();
     for (const d of box.querySelectorAll('details')) d.open = true;
     for (const x of box.querySelectorAll('.player, audio, #plNow, .sumTbl td:first-child, .sumTbl th:first-child, .sumTbl td:last-child, .sumTbl th:last-child, .grpTbl .linkbtn ~ *')) x.remove();
     for (const l of box.querySelectorAll('.grpTbl .linkbtn')) l.replaceWith(document.createTextNode(l.textContent));
@@ -121,13 +119,12 @@ function fillGroupChoices() {
   // Groups: tick any to compare
   const had = grpSel.length; grpSel = grpSel.filter(id => G.some(g => g.id === id)); if (had && !grpSel.length) grpInit = false;      // another folder: start again
   if (!grpInit) { grpInit = true; if (!grpSel.length) grpSel = [G.find(g => g.kind === 'Class') ? G.find(g => g.kind === 'Class').id : 'all']; }      // only the first time: after that, none chosen is allowed
-  $('#sumPick').innerHTML = `<div class="gpHead"><b>Show</b><span class="note">Tap to turn a group on or off (up to ${SERIES.length} at once). Its colour matches its lines on the charts.</span>${grpSel.length ? `<button class="btn sm" id="gpClear">Clear all</button>` : ''}</div>`
+  $('#sumPick').innerHTML = `<div class="gpHead"><b>Show</b><span class="note">Tap a group to turn it on or off (up to ${SERIES.length} at once). Its colour matches its lines on the charts.</span></div>`
     + ['All', 'Class', 'School year', 'Group'].map(k => { const xs = G.filter(g => g.kind === k); if (!xs.length) return '';
       return `<div class="gpRow"><span class="gpK">${k === 'All' ? '' : k}</span>${xs.map(g => { const i = grpSel.indexOf(g.id);
         return `<button class="gchip" data-gid="${esc(g.id)}" aria-pressed="${i >= 0}"${i >= 0 ? ` style="--c:${SERIES[i]}"` : ''} title="${i >= 0 ? 'Showing: tap to hide' : 'Tap to show'}"><i aria-hidden="true"></i>${esc(g.name)}</button>`; }).join('')}</div>`; }).join('');
 }
 $('#sumPick').addEventListener('click', e => {
-  if (e.target.id === 'gpClear') { grpSel = []; fillGroupChoices(); renderGroups(); return; }
   const b = e.target.closest('[data-gid]'); if (!b) return;
   const id = b.dataset.gid, i = grpSel.indexOf(id);
   if (i >= 0) grpSel.splice(i, 1); else if (grpSel.length < SERIES.length) grpSel.push(id); else { say(`Up to ${SERIES.length} at once: untick one first.`); return; }
@@ -290,21 +287,19 @@ function wordListsHtml() {
 }
 
 /* ---------- Groups ---------- */
-/* The group summary is split into tabs, each answering one question. Only the open tab's charts are drawn
-   (a hidden chart has no width); they are drawn again when the tab opens or the window is resized.
-   The PDF draws every tab, one after another. */
+/* The group summary is one page in five sections, each under a big heading that names the question it answers.
+   The charts are drawn again when the window is resized, so they always fill the width. */
 const GTABS = [
   { k: 'ov', t: 'Overview', q: 'How is this group going?' },
   { k: 'help', t: 'Who needs help', q: 'Who needs what kind of help next?' },
   { k: 'prog', t: 'Progress', q: 'Are we improving term by term?' },
   { k: 'cov', t: 'Coverage', q: 'Who have we heard this term?' },
   { k: 'tbl', t: 'Table', q: 'Every student, every number' }];
-let grpTab = 'ov', grpRows = [], grpG = [];
+let grpRows = [], grpG = [];
 function renderGroups() {
   const G = grpSel.map(groupById).filter(Boolean);
-  const tabs = `<div class="gTabs" role="tablist" aria-label="Group summary sections">${GTABS.map(t => `<button role="tab" class="gTab" data-gtab="${t.k}" aria-selected="${t.k === grpTab}">${t.t}</button>`).join('')}</div>`;
   if (!G.length) { grpG = []; grpRows = [];
-    $('#sumBody').innerHTML = tabs + `<div class="gEmpty"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
+    $('#sumBody').innerHTML = `<div class="gEmpty"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>
       <b>No groups chosen</b><p>Tap a class, school year or group above to see its summary. Tap more than one to compare them side by side.</p></div>`; return; }
   const students = [...new Map(G.flatMap(g => roster.filter(g.has).map(st => [st.name, st]))).values()];
   const now = new Date();
@@ -317,9 +312,9 @@ function renderGroups() {
   const curTk = `${now.getFullYear()} T${curTerm()}`, notHeard = rows.filter(r => !r.R.some(x => x.tk === curTk));
   const okPct = withS.length ? Math.round(okN / withS.length * 100) : null;
   const card = (h, body, cls = '') => `<section class="card sumCard ${cls}"><h3>${h}</h3>${body}</section>`;
-  const intro = k => { const t = GTABS.find(x => x.k === k); return `<div class="gIntro"><h2 class="gPdfH">${t.t}</h2><p>${t.q}</p></div>`; };
-  $('#sumBody').innerHTML = tabs + `
-  <div class="gPanel" data-panel="ov" role="tabpanel">${intro('ov')}
+  const intro = k => { const t = GTABS.find(x => x.k === k); return `<div class="gIntro"><h2>${t.t}</h2><p>${t.q}</p></div>`; };
+  $('#sumBody').innerHTML = `<nav class="gJump" aria-label="Jump to a section">${GTABS.map(t => `<a href="#gs-${t.k}">${t.t}</a>`).join('')}</nav>
+  <div class="gPanel" id="gs-ov" data-panel="ov">${intro('ov')}
     <div class="tiles gTiles">
       ${tile('Students', students.length, `${rows.filter(r => r.R.length).length} with readings`)}
       <div class="tile bigTile"><span>On track or above</span><b>${okPct != null ? okPct + '%' : '–'}</b><small>${withS.length ? `${okN} of ${withS.length} · target ${tgt}%${okPct >= tgt ? ' <span class="st st-ok">● at target</span>' : ''}` : 'no readings with an expectation yet'}</small></div>
@@ -331,7 +326,7 @@ function renderGroups() {
       ${card('Highest difficulty each student reads', `<div class="chart" id="gBars"></div><div class="slegend" id="lgB"></div>
         <p class="note">Each bar is the hardest passage the student has read with 90%+ accuracy (instructional or easy). Striped: not at 90% yet, so it shows the hardest they’ve tried. <b>?</b> = not read yet. Expected is for the current term (Term ${curTerm()}).</p>`, 'span2')}
     </div></div>
-  <div class="gPanel" data-panel="help" role="tabpanel" hidden>${intro('help')}
+  <div class="gPanel" id="gs-help" data-panel="help">${intro('help')}
     <section class="card sumCard nextSteps"><h3>Next steps</h3><div id="gNext"></div>
       <p class="note">From the two charts below: each student’s latest reading, grouped by what to teach. A child can appear twice.</p></section>
     <div class="gGrid">
@@ -343,7 +338,7 @@ function renderGroups() {
         <p class="note">Across is speed compared with what’s typical for that difficulty (100% = typical, from all readings in your folder at about the same difficulty). Up is the % of questions right (½ marks count half).</p>`)}
       ${card('Every student: behind or ahead of expected', '<div id="gDots"></div>', 'span2')}
     </div></div>
-  <div class="gPanel" data-panel="prog" role="tabpanel" hidden>${intro('prog')}
+  <div class="gPanel" id="gs-prog" data-panel="prog">${intro('prog')}
     ${card('% on track or above, term by term', `<div class="quadSet"><label>School target <input type="number" id="tgtPct" min="10" max="100" step="5">% on track or above</label></div>
       <div class="trendCards" id="gTrend"></div>
       <p class="note">Of the students read each term, how many were on track or above (their latest reading that term, against that term’s ⚑ expectation). Dotted green = the school target. <i>n</i> = students read. A hollow dot means fewer than half were read.</p>`)}
@@ -352,9 +347,9 @@ function renderGroups() {
       ${card('Average accuracy % by term', '<div class="chart sm" id="gAcc"></div><div class="slegend" id="lgGa"></div>')}
       ${card('Average WCPM by term', '<div class="chart sm" id="gWcpm"></div><div class="slegend" id="lgGw"></div>')}
     </div></div>
-  <div class="gPanel" data-panel="cov" role="tabpanel" hidden>${intro('cov')}
+  <div class="gPanel" id="gs-cov" data-panel="cov">${intro('cov')}
     ${card('Who’s been heard, and when', '<div id="gCover"></div>')}</div>
-  <div class="gPanel" data-panel="tbl" role="tabpanel" hidden>${intro('tbl')}
+  <div class="gPanel" id="gs-tbl" data-panel="tbl">${intro('tbl')}
     <section class="card sumCard"><h3>Students</h3><p class="note">Tap a name for their own summary. Tap a heading to sort.</p>
       <div class="tblWrap"><table class="yg grpTbl"><thead><tr>${['Student', 'Class', 'Year', 'Groups', 'Readings', 'Latest difficulty', 'Expected then', 'vs expected', 'Terms', 'Change', 'Accuracy', 'WCPM', 'Compr.', 'Last read'].map((h, i) => `<th data-sort="${i}">${h}</th>`).join('')}</tr></thead><tbody>
       ${rows.map(r => { const last = r.z ? r.z.when : null, days = last ? Math.floor((now - last) / 864e5) : null, off = r.d ? termsOff(r.d.diff, r.expNow) : null, c = [...r.R].reverse().find(x => x.comp != null);
@@ -365,15 +360,10 @@ function renderGroups() {
         <td data-v="${r.z && r.z.wcpm != null ? r.z.wcpm : -1}">${r.z && r.z.wcpm != null ? r.z.wcpm : '–'}</td><td data-v="${c ? c.comp : -1}">${c ? c.comp + '%' : '–'}</td>
         <td data-v="${days ?? 99999}"><span class="lastRead ${days == null ? 'never' : days < 1 ? 'today' : 'past'}">${last ? fmtDate(last) : 'never'}</span></td></tr>`; }).join('')}
       </tbody></table></div></section></div>`;
-  showGTab(grpTab);
+  drawAllG();
 }
-function showGTab(k) {
-  grpTab = k;
-  for (const b of document.querySelectorAll('[data-gtab]')) b.setAttribute('aria-selected', String(b.dataset.gtab === k));
-  for (const p of document.querySelectorAll('.gPanel')) p.hidden = p.dataset.panel !== k;
-  drawGTab(k);
-}
-// draw one tab's charts (they need the tab on screen to know their width)
+function drawAllG() { for (const t of GTABS) drawGTab(t.k); }
+// draw one section's charts
 function drawGTab(k) {
   const G = grpG, rows = grpRows; if (!G.length || !document.querySelector(`.gPanel[data-panel="${k}"]`)) return;
   if (k === 'ov') {
@@ -410,17 +400,11 @@ function nextSteps() {
   $('#gNext').innerHTML = `<div class="nsGrid">${S.map(x => `<div class="ns" style="--c:${x.c}"><b>${x.t} <span class="nsN">${x.names.length}</span></b><span class="note">${x.n} · ${x.why}</span>
     <div>${x.names.map(n => `<button class="linkish" data-open="${esc(n)}">${esc(n)}</button>`).join(', ') || '<span class="note">nobody</span>'}</div></div>`).join('')}</div>`;
 }
-$('#sumBody').addEventListener('click', e => { const t = e.target.closest('[data-gtab]'); if (t) showGTab(t.dataset.gtab); });
-$('#sumBody').addEventListener('keydown', e => {      // arrow keys move between the tabs
-  const t = e.target.closest('[data-gtab]'); if (!t || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-  const i = GTABS.findIndex(x => x.k === t.dataset.gtab), n = GTABS[(i + (e.key === 'ArrowRight' ? 1 : GTABS.length - 1)) % GTABS.length].k;
-  showGTab(n); document.querySelector(`[data-gtab="${n}"]`).focus(); e.preventDefault();
-});
 // redraw the charts when the window changes size, so they always fill the width
 let sumResizeT = 0, sumLastW = 0;
 addEventListener('resize', () => { clearTimeout(sumResizeT); sumResizeT = setTimeout(() => {
   if ($('#sumView').hidden) return; const w = $('#sumBody').clientWidth; if (w === sumLastW) return; sumLastW = w;
-  if (sumMode === 'one' && sumData) drawOne(); else if (sumMode === 'grp') drawGTab(grpTab); }, 200); });
+  if (sumMode === 'one' && sumData) drawOne(); else if (sumMode === 'grp') drawAllG(); }, 200); });
 $('#sumBody').addEventListener('click', e => {
   const o = e.target.closest('[data-open]');
   if (o) { wantStudent = o.dataset.open; sumMode = 'one'; $('#sumCmp').value = ''; openSummaries(); return; }
