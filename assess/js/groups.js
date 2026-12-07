@@ -1,7 +1,7 @@
 /* Reading check · groups.js — picking groups for students without typing exact names (8 Dec 2026).
    A group picker shows a student's groups as chips, plus a dropdown: every group already in use, then "New group…".
-   A new group joins every dropdown straight away. Tap a chip to show ✎ (rename everywhere, after a warning) and ✕ (remove
-   from this student). Used by the Students dialog: the School year and groups table (changes save straight away)
+   A new group joins every dropdown straight away. Tap a chip to show ✎ (rename everywhere, after a warning), ✕ (remove
+   from this student) and a bin (delete the group for everyone, after a warning). Used by the Students dialog: the School year and groups table (changes save straight away)
    and Add students. Students.csv stays the only place groups live.
    Loaded by index.html after folder.js. */
 const gpState = new Map();      // picker key → { el, groups, open, newing, renaming, onChange }
@@ -21,7 +21,7 @@ function gpRender(key) {
   s.el.innerHTML = s.groups.map(g => s.renaming === g
     ? `<span class="gtag edit"><input class="gpkRen" value="${esc(g)}" aria-label="New name for ${esc(g)}"><button class="btn sm pri" data-gp="ren-ok" type="button">Rename</button><button class="btn sm" data-gp="ren-no" type="button">Cancel</button></span>`
     : `<span class="gtag${s.open === g ? ' open' : ''}"><button class="gtagB" type="button" data-gp="open" data-g="${esc(g)}" aria-expanded="${s.open === g}" title="Tap for rename and remove">${esc(g)}</button>${s.open === g
-      ? `<button class="gtagI" type="button" data-gp="ren" data-g="${esc(g)}" aria-label="Rename ${esc(g)} everywhere" title="Rename everywhere">✎</button><button class="gtagI" type="button" data-gp="rm" data-g="${esc(g)}" aria-label="Remove ${esc(g)} from this student" title="Remove from this student">✕</button>` : ''}</span>`).join('')
+      ? `<button class="gtagI" type="button" data-gp="ren" data-g="${esc(g)}" aria-label="Rename ${esc(g)} everywhere" title="Rename everywhere">✎</button><button class="gtagI" type="button" data-gp="rm" data-g="${esc(g)}" aria-label="Remove ${esc(g)} from this student" title="Remove from this student">✕</button><button class="gtagI del" type="button" data-gp="del" data-g="${esc(g)}" aria-label="Delete the group ${esc(g)} for everyone" title="Delete this group for everyone"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>` : ''}</span>`).join('')
     + (s.newing ? `<span class="gtag edit"><input class="gpkNew" placeholder="New group name" aria-label="New group name"><button class="btn sm pri" data-gp="new-ok" type="button">Add</button><button class="btn sm" data-gp="new-no" type="button">Cancel</button></span>`
       : `<select class="gpkAdd" aria-label="Add a group"><option value="">＋ Add group</option>${left.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}<option value="__new">New group…</option></select>`);
   const f = s.el.querySelector('.gpkNew, .gpkRen'); if (f) { f.focus(); f.select(); }
@@ -29,7 +29,7 @@ function gpRender(key) {
 function gpSet(key, groups) {
   const s = gpState.get(key); s.groups = groups; s.open = null;
   gpRender(key); if (s.onChange) s.onChange([...groups]);
-  for (const k of gpState.keys()) if (k !== key) gpRender(k);      // a new group shows in every dropdown
+  for (const k of [...gpState.keys()]) if (k !== key) gpRender(k);      // a new group shows in every dropdown
 }
 function gpAdd(key, name) {
   const s = gpState.get(key), n = name.trim().replace(/[;|]/g, ' ').replace(/\s+/g, ' '); if (!n) return;
@@ -50,10 +50,24 @@ async function gpRename(key, from, to) {
   try {
     await editStudents(r => { const g = r.groups.map(x => x === from ? to : x); return { groups: [...new Set(g)] }; });
     gpExtra = gpExtra.map(x => x === from ? to : x);
-    for (const [k, st] of gpState) { st.groups = [...new Set(st.groups.map(x => x === from ? to : x))]; st.renaming = st.open = null; gpRender(k); }
+    for (const st of gpState.values()) { st.groups = [...new Set(st.groups.map(x => x === from ? to : x))]; st.renaming = st.open = null; }
+    for (const k of [...gpState.keys()]) gpRender(k);      // after every picker is updated, so no dropdown still lists the old name
     if (typeof grpSel !== 'undefined') grpSel = grpSel.map(id => id === 'g:' + from ? 'g:' + to : id);      // keep it ticked in Summaries
     say(`✓ Renamed “${from}” to “${to}” for ${n} student${n === 1 ? '' : 's'}.`);
   } catch (e) { console.warn(e); say('Couldn’t rename it. Is Students.csv open in Excel? Close it and try again.'); s.renaming = null; gpRender(key); }
+}
+// delete a group: off every student who has it, after a warning; saves Students.csv straight away
+async function gpDelete(key, g) {
+  const n = roster.filter(x => (x.groups || []).includes(g)).length;
+  if (!(await ask(`<b>Delete the group “${esc(g)}”?</b> It’s removed from ${n === 1 ? 'the 1 student' : `all ${n} students`} who ${n === 1 ? 'has' : 'have'} it, and from the group lists and Summaries. Their readings are kept.`, 'Delete group', 'Cancel'))) { gpRender(key); return; }
+  try {
+    if (n) await editStudents(r => r.groups.includes(g) ? { groups: r.groups.filter(x => x !== g) } : null);
+    gpExtra = gpExtra.filter(x => x !== g);
+    for (const st of gpState.values()) { st.groups = st.groups.filter(x => x !== g); st.open = null; }
+    for (const k of [...gpState.keys()]) gpRender(k);
+    if (typeof grpSel !== 'undefined') grpSel = grpSel.filter(id => id !== 'g:' + g);
+    say(`✓ Deleted the group “${g}”${n ? ` from ${n} student${n === 1 ? '' : 's'}` : ''}.`);
+  } catch (e) { console.warn(e); say('Couldn’t delete it. Is Students.csv open in Excel? Close it and try again.'); gpRender(key); }
 }
 // change rows of Students.csv: fn({ name, year, groups }) returns the fields to change (or nothing); one save at a time
 let stuEdits = Promise.resolve();
@@ -85,6 +99,7 @@ document.addEventListener('click', e => {
   const key = b.closest('[data-gpk]').dataset.gpk, s = gpState.get(key), g = b.dataset.g, a = b.dataset.gp; if (!s) return;
   if (a === 'open') { s.open = s.open === g ? null : g; gpRender(key); }
   else if (a === 'rm') gpSet(key, s.groups.filter(x => x !== g));
+  else if (a === 'del') gpDelete(key, g);
   else if (a === 'ren') { s.renaming = g; s.open = null; gpRender(key); }
   else if (a === 'ren-no') { s.renaming = null; gpRender(key); }
   else if (a === 'ren-ok') gpRename(key, s.renaming, s.el.querySelector('.gpkRen').value);
