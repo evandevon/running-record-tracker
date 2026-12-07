@@ -30,7 +30,7 @@ function parseAnyCsv(text) {
 }
 function openImport() {
   if (!root) { say('Connect a folder first: the class list is saved in it.'); return; }
-  imp = null; $('#diName').textContent = 'Nothing chosen yet.'; $('#diGo').hidden = $('#diStep3').hidden = true; $('#diMap').innerHTML = ''; $('#diPreview').innerHTML = ''; $('#diMsg').textContent = ''; $('#diGo').disabled = true; $('#diFile').value = '';
+  imp = null; $('#diName').textContent = 'Nothing chosen yet.'; $('#diGo').hidden = $('#diStep3').hidden = true; $('#diMap').innerHTML = ''; $('#diPreview').innerHTML = ''; $('#diMsg').textContent = ''; $('#diGo').disabled = true; $('#diFile').value = ''; $('#diClose').textContent = 'Close'; $('#diClose').classList.remove('pri');
   $('#dlgImport').showModal();
 }
 $('#diPick').onclick = () => $('#diFile').click();
@@ -110,9 +110,13 @@ $('#diGo').onclick = async () => {
       if (x.groups && x.groups.length && k.g >= 0) row[k.g] = [...new Set([...splitGroups(row[k.g]), ...x.groups])].join('; ');
     }
     await writeFile(root, STU_FILE, csvFile(out)); await loadStudents(true);
-    $('#diMsg').textContent = `✓ Added ${added} and updated ${updated} in Students.csv.`; $('#diGo').disabled = true;
+    // done: the Import button goes, so nothing looks like it still needs pressing
+    $('#diGo').hidden = $('#diStep3').hidden = true; $('#diGo').disabled = true; $('#diMap').innerHTML = ''; $('#diPreview').innerHTML = '';
+    $('#diMsg').innerHTML = `<div class="diDone"><b>✓ Import finished</b><span>${[added ? `${added} new student${added === 1 ? '' : 's'} added, each with their own folder` : '', updated ? `${updated} updated` : ''].filter(Boolean).join(' · ') || 'No changes'}. Saved in Students.csv.</span><button class="btn" id="diSeeStu" type="button">See them on the Students page</button></div>`;
+    $('#diClose').textContent = 'Done'; $('#diClose').classList.add('pri'); $('#diClose').focus();
     if (typeof refreshPages === 'function') refreshPages();
   } catch (e) { console.warn(e); $('#diMsg').textContent = 'Couldn’t save. Is Students.csv open in Excel? Close it and try again.'; }
 };
 $('#diClose').onclick = () => $('#dlgImport').close();
+$('#diMsg').addEventListener('click', e => { if (e.target.id === 'diSeeStu') { $('#dlgImport').close(); showView('students'); } });
 $('#btnImportCsv').onclick = () => { $('#dlgStudents').close(); openImport(); };
