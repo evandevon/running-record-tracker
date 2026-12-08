@@ -50,12 +50,16 @@ const oneLine = s => String(s || '').replace(/\s+/g, ' ').trim();
 // "Level: Year 2" / "Colour: #123456" lines at the top, then the body
 function parseTxt(text) {
   const lines = (text || '').replace(/^﻿/, '').split(/\r?\n/), head = {};
-  let k = 0;
+  // the header: "Key: value" lines at the top, with blank lines allowed between them (e.g. a gap before Edition and
+  // Graphemes), so none of it ends up in the text the child reads. It ends at the first other line.
+  let k = 0, end = 0;
   for (; k < lines.length; k++) {
-    const m = /^\s*(title|difficulty|level|scheme|label|edition|graphemes|colour|color)\s*:\s*(.*)$/i.exec(lines[k]);
+    if (!lines[k].trim()) continue;
+    const m = /^\s*(title|difficulty|level|scheme|label|edition|graphemes|sounds|colour|color)\s*:\s*(.*)$/i.exec(lines[k]);
     if (!m) break;
-    head[m[1].toLowerCase().replace('color', 'colour')] = m[2].trim();
+    head[m[1].toLowerCase().replace('color', 'colour').replace('sounds', 'graphemes')] = m[2].trim(); end = k + 1;
   }
+  k = end;
   // an optional "Questions:" section at the end (questions.js)
   const rest = lines.slice(k), qi = rest.findIndex(l => /^\s*questions\s*:\s*$/i.test(l));
   return { head, body: (qi < 0 ? rest : rest.slice(0, qi)).join('\n'), questions: qi < 0 ? [] : parseQs(rest.slice(qi + 1)) };
