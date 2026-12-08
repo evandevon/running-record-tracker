@@ -29,9 +29,41 @@ async function refreshPages() {
   if (curView === 'home') await renderHome(true);
   else if (curView === 'students') await renderStudentsPage(true);
 }
+/* Coming back to the window: if the folder's readings or student list changed (another teacher's readings synced by
+   OneDrive, or edits in Excel), the page in view refreshes itself. Never mid-reading, with a window open, or while
+   a recording plays in Summaries. */
+let folderSig = '', sigBusy = false;
+async function readingsSig() {
+  const parts = [];
+  try { const f = await (await root.getFileHandle(STU_FILE)).getFile(); parts.push(f.size + ':' + f.lastModified); } catch { }
+  let sd = null; try { sd = await root.getDirectoryHandle(STUDENTS); } catch { return parts.join('|'); }
+  for await (const [n, h] of sd.entries()) {
+    if (h.kind !== 'directory') continue;
+    try { const f = await (await h.getFileHandle(`${n} - readings.csv`)).getFile(); parts.push(n + ':' + f.size + ':' + f.lastModified); } catch { parts.push(n); }
+  }
+  return parts.sort().join('|');
+}
+async function refreshIfChanged() {
+  if (!root || sigBusy || !['home', 'students', 'sum'].includes(curView) || document.querySelector('dialog[open]')) return;
+  if (typeof t0 !== 'undefined' && t0 !== null && tEnd === null) return;      // a reading in progress
+  const a = $('#sumAudio'); if (curView === 'sum' && a && !a.paused) return;
+  sigBusy = true;
+  try {
+    const sig = await readingsSig();
+    if (folderSig && sig !== folderSig) {
+      const y = scrollY; allData = null;
+      if (curView === 'sum') { if (sumMode === 'one') wantStudent = $('#sumStudent').value; await openSummaries(true); } else await refreshPages();
+      scrollTo(0, y);
+    }
+    folderSig = sig;
+  } catch (e) { console.warn(e); } finally { sigBusy = false; }
+}
+addEventListener('focus', () => setTimeout(refreshIfChanged, 300));      // after the student list has re-read itself
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refreshIfChanged, 300); });
+setInterval(() => { if (!document.hidden) refreshIfChanged(); }, 30000);      // and every 30 s while open
 async function readAll(force) {
   if (!root) { allData = null; return null; }
-  if (!allData || force) { await loadExpectations(); allData = await loadEveryone(); }
+  if (!allData || force) { await loadExpectations(); allData = await loadEveryone(); folderSig = await readingsSig().catch(() => ''); }      // what's on screen now
   return allData;
 }
 

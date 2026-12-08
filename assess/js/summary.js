@@ -23,7 +23,7 @@ async function openSummaries(force) {
     $('#sumConnect').onclick = () => { showView('record'); $('#btnFolder').click(); }; $('#sumStudent').innerHTML = ''; $('#sumPick').innerHTML = ''; return; }
   $('#sumBody').innerHTML = '<p class="note">Reading the folder…</p>';
   await loadExpectations();
-  if (!allData || force) allData = await loadEveryone();
+  if (!allData || force) { allData = await loadEveryone(); folderSig = await readingsSig().catch(() => ''); }
   fillGroupChoices();
   if (sumMode === 'one') {
     const keep = wantStudent || (res ? res.student : $('#student').value) || $('#sumStudent').value, by = {}; wantStudent = '';
@@ -190,9 +190,9 @@ function renderSummary() {
       <div class="player"><button class="btn pri" id="plAll">▶ Play all</button><button class="btn" id="plPrev" aria-label="Previous">⏮</button><button class="btn" id="plPause">❚❚ Pause</button><button class="btn" id="plNext" aria-label="Next">⏭</button>
         <span id="plNow" class="note" role="status"></span></div>
       <audio id="sumAudio" controls preload="none"></audio>
-      <div class="tblWrap"><table class="yg sumTbl"><thead><tr><th></th><th>Date</th><th>Term</th><th>Year</th><th>Passage</th><th>Label</th><th>Difficulty</th><th title="The passage’s difficulty compared with what was expected for this student that term">Passage vs expected</th><th>Words read</th><th>Errors</th><th>Self-corr.</th><th>Accuracy</th><th>WCPM</th><th>SC rate</th><th>Expr.</th><th>Compr.</th><th>Note</th><th>Sheet</th></tr></thead><tbody>
+      <div class="tblWrap"><table class="yg sumTbl"><thead><tr><th></th><th>Date</th><th>Term</th><th>Year</th><th>Passage</th><th>Label</th><th>Difficulty</th><th title="The passage’s difficulty compared with what was expected for this student that term">Passage vs expected</th><th>Words read</th><th>Errors</th><th>Self-corr.</th><th>Accuracy</th><th>WCPM</th><th>SC rate</th><th>Expr.</th><th>Compr.</th><th>Note</th><th>Sheet</th><th><span class="sr">Delete</span></th></tr></thead><tbody>
       ${[...R].reverse().map(x => { const i = R.indexOf(x); return `<tr data-ri="${i}"><td>${x.rec ? `<button class="btn sm" data-play="${i}" aria-label="Play ${esc(fmtDate(x.when))}">▶</button>` : ''}</td><td>${esc(x.date)}</td><td>T${esc(x.term ?? '')} W${esc(x.week)}</td><td>${esc(x.year)}</td><td>${esc(x.passage)}</td><td>${esc(x.label)}</td><td>${x.diff ?? '–'}</td><td>${x.exp != null ? `<span class="note">exp. ${x.exp}</span> ${vsTag(x.diff, x.exp)}${x.diff != null ? `<small class="tOff">${termsTxt(termsOff(x.diff, x.exp))}</small>` : ''}` : '–'}</td><td>${esc(x.wordsRead)}${x.total ? ' / ' + esc(x.total) : ''}</td><td>${x.errors ?? '–'}</td><td>${x.scn ?? '–'}</td>
-        <td>${x.acc != null ? `${x.acc}% <span class="bandTag" style="--b:${BAND_COL[x.band] || '#888'}">${BAND_ICON[x.band] || ''} ${esc(x.band)}</span>${stepHint(x)}` : '–'}</td><td>${x.wcpm ?? '–'}</td><td>${esc(x.sc)}</td><td>${esc(x.expr)}</td><td>${x.comp != null ? `<span title="${esc(Q_TYPES.filter(t => x.qt[t]).map(t => `${t} ${x.qt[t]}`).join(' · '))}">${x.comp}%</span>` : x.qs === 'Skipped' ? '<span class="note">skipped</span>' : x.qs === 'Not asked' ? '<span class="note">not asked</span>' : '<span class="note">–</span>'}</td><td>${esc(x.note)}</td><td>${x.base ? `<button class="btn sm" data-sheet="${i}">Open</button>` : ''}</td></tr>`; }).join('')}
+        <td>${x.acc != null ? `${x.acc}% <span class="bandTag" style="--b:${BAND_COL[x.band] || '#888'}">${BAND_ICON[x.band] || ''} ${esc(x.band)}</span>${stepHint(x)}` : '–'}</td><td>${x.wcpm ?? '–'}</td><td>${esc(x.sc)}</td><td>${esc(x.expr)}</td><td>${x.comp != null ? `<span title="${esc(Q_TYPES.filter(t => x.qt[t]).map(t => `${t} ${x.qt[t]}`).join(' · '))}">${x.comp}%</span>` : x.qs === 'Skipped' ? '<span class="note">skipped</span>' : x.qs === 'Not asked' ? '<span class="note">not asked</span>' : '<span class="note">–</span>'}</td><td>${esc(x.note)}</td><td>${x.base ? `<button class="btn sm" data-sheet="${i}">Open</button>` : ''}</td><td><button class="btn sm delRd" data-delrd="${i}" aria-label="Delete the reading of ${esc(x.passage)} on ${esc(fmtDate(x.when))}" title="Delete this reading"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></td></tr>`; }).join('')}
       </tbody></table></div></section>
     <div class="sumTwo">
       <section class="card sumCard"><h3>Marks across all readings</h3>${marksHtml()}</section>
@@ -729,6 +729,36 @@ async function playAt(i) {
   $('#plNow').textContent = `${playAll ? `Playing ${k} of ${n}: ` : 'Playing: '}${fmtDate(x.when)} · ${x.passage}`;
   try { await a.play(); } catch { }
 }
+/* Delete one reading for good: its folder (recording, marked sheet, words and questions files) and its row in the
+   student's readings.csv, after a warning; then the masters, known words and summaries are rebuilt. */
+async function deleteReading(x) {
+  const D = sumData, first = x.student.split(' ')[0];
+  if (!(await ask(`<b>Delete ${esc(first)}’s reading of “${esc(x.passage)}” on ${esc(fmtDate(x.when))}?</b> This removes the recording, marked sheet and results for good. It can’t be undone.`, 'Delete reading', 'Cancel'))) return;
+  stopPlay();
+  const sDir = D.sDir, fname = `${safeName(x.student)} - readings.csv`;
+  // the reading's own folder: from its recording's path, or by its date, term, week and passage
+  let dir = x.base && x.base.includes('/') ? x.base.split('/')[0] : '';
+  if (!dir && sDir) {
+    const stem = safeName(`${ymd(x.when)} (T${x.term || '?'} W${String(x.week || '?').padStart(2, '0')}) - ${x.passage}`), hits = [];
+    for await (const [n, h] of sDir.entries()) if (h.kind === 'directory' && (n === stem || n.startsWith(stem + ' ('))) hits.push(n);
+    if (hits.length === 1) dir = hits[0];
+  }
+  try {
+    const rows = parseCsv(await readText(sDir, fname) || ''), h = rows[0] || [], ci = k => h.indexOf(k);
+    const keep = [h, ...rows.slice(1).filter(r => x.id ? r[ci('Reading ID')] !== x.id
+      : !(r[ci('Date')] === x.date && r[ci('Passage')] === x.passage && String(r[ci('Term')]) === String(x.term ?? '') && String(r[ci('Week')]) === String(x.week)))];
+    if (keep.length === rows.length) throw new Error('That reading isn’t in the readings file any more.');
+    await writeFile(sDir, fname, csvFile(keep));
+  } catch (e) { console.warn(e); $('#plNow').textContent = `Not deleted: ${e.message && !/^[A-Z][a-z]+Error/.test(e.name || '') ? e.message : 'the readings file couldn’t be changed (is it open in Excel?).'}`; return; }
+  let left = '';
+  if (dir) { try { await sDir.removeEntry(dir, { recursive: true }); } catch (e) { console.warn(e); left = ` Its folder “${dir}” couldn’t be removed (is a file in it open?), so delete it by hand.`; } }
+  else if (x.base) { for (const ext of ['.mp3', '.webm', '.m4a', '.wav', ' - sheet.pdf', ' - sheet.html', ' - words.csv', ' - questions.csv']) { try { await sDir.removeEntry(x.base + ext); } catch { } } }
+  else left = ' Its files couldn’t be found automatically, so check the student’s folder.';
+  try { await rebuildMasters(); } catch (e) { console.warn(e); }
+  if (typeof refreshWordFile === 'function') await refreshWordFile(x.student);      // known words come from the readings
+  allData = null; wantStudent = x.student; await openSummaries(true);
+  say(`✓ Deleted ${first}’s reading of “${x.passage}” (${fmtDate(x.when)}).${left}`);
+}
 function stopPlay() { const a = $('#sumAudio'); if (a) a.pause(); playIdx = -1; for (const tr of document.querySelectorAll('.sumTbl tr.playing')) tr.classList.remove('playing'); }
 $('#sumBody').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !sumData || sumMode !== 'one') return;
@@ -737,6 +767,7 @@ $('#sumBody').addEventListener('click', async e => {
   else if (b.id === 'plNext') playAt(playIdx + 1);
   else if (b.id === 'plPrev') { let i = playIdx - 1; while (i > 0 && !sumData.reads[i].rec) i--; playAt(Math.max(0, i)); }
   else if (b.id === 'plPause') { const a = $('#sumAudio'); if (a.paused) a.play().catch(() => { }); else a.pause(); }
+  else if (b.dataset.delrd) deleteReading(sumData.reads[+b.dataset.delrd]);
   else if (b.dataset.sheet) {
     const x = sumData.reads[+b.dataset.sheet];
     const f = await fileIn(sumData.sDir, x.base + ' - sheet.pdf') || await fileIn(sumData.sDir, x.base + ' - sheet.html');
