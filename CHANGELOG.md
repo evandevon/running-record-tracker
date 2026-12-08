@@ -1,5 +1,16 @@
 # Changelog
 
+## Reading check (2026-12-08): easier marking, recordings you can see and trim
+- Tap a word: its marks float around it as buttons with their full names. Tap one, or drag the word onto it; tap anywhere else to close. Sounded out is in the menu too (long press still works).
+- With a mouse, anything written above a word marks it Substituted and keeps the writing.
+- Hesitated (read right, but slowly or unsure) is now a standard mark.
+- Recordings show a waveform with a playhead; click or drag to move through them. After a reading, drag the handles and press Trim to cut the ends; the saved MP3 is replaced.
+- The tall "stopped here" bar asks whether to finish the reading, and finishes the recording if you say yes.
+- The passage list shows the difficulty first, easiest to hardest.
+- Scrolling: a finger scrolls the passage once a pen has been used; checked with mouse, finger, stylus and keys. The Record panel no longer runs off the right edge while recording.
+- Students: an "All groups" list above the table to add, rename and delete groups.
+- Summaries: a group's average is a line across each term (not a dot); a day's readings show times on the axis.
+
 ## Reading check (2026-12-08): passage files get a Text: heading
 - Passage files now have a `Text:` heading: everything above it (Difficulty, Label, Edition, Graphemes) is details, never part of the text to mark. Line breaks in the text are kept when the app saves a passage (moving it on the ladder used to join it into one line).
 - Older files still read, including ones with a blank line before Edition/Graphemes, and ones where an older save joined `Edition: … Graphemes: …` onto the story. The 12 free passages use the new layout.

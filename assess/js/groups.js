@@ -15,8 +15,21 @@ function groupPicker(el, key, groups, onChange) {
   el.classList.add('gpk'); el.dataset.gpk = key; gpRender(key);
 }
 const pickerGroups = key => gpState.has(key) ? [...gpState.get(key).groups] : [];
+// every group in one place, above the table: tap one for rename and delete; ＋ New group adds one to every dropdown
+function groupManager(el) { gpState.set('all', { el, groups: [], open: null, newing: false, renaming: null, manager: true }); el.classList.add('gpk', 'gpMgr'); el.dataset.gpk = 'all'; gpRender('all'); }
+function gpRenderMgr(key, s) {
+  const all = gpAll(), count = g => roster.filter(x => (x.groups || []).includes(g)).length;
+  s.el.innerHTML = (all.length ? '' : '<span class="note">No groups yet.</span>') + all.map(g => s.renaming === g
+    ? `<span class="gtag edit"><input class="gpkRen" value="${esc(g)}" aria-label="New name for ${esc(g)}"><button class="btn sm pri" data-gp="ren-ok" type="button">Rename</button><button class="btn sm" data-gp="ren-no" type="button">Cancel</button></span>`
+    : `<span class="gtag${s.open === g ? ' open' : ''}"><button class="gtagB" type="button" data-gp="open" data-g="${esc(g)}" aria-expanded="${s.open === g}" title="Tap to rename or delete">${esc(g)} <span class="gcount">${count(g)}</span></button>${s.open === g
+      ? `<button class="gtagI" type="button" data-gp="ren" data-g="${esc(g)}" aria-label="Rename ${esc(g)} everywhere" title="Rename everywhere">✎</button><button class="gtagI del" type="button" data-gp="del" data-g="${esc(g)}" aria-label="Delete the group ${esc(g)} for everyone" title="Delete this group for everyone"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>` : ''}</span>`).join('')
+    + (s.newing ? `<span class="gtag edit"><input class="gpkNew" placeholder="New group name" aria-label="New group name"><button class="btn sm pri" data-gp="new-ok" type="button">Add</button><button class="btn sm" data-gp="new-no" type="button">Cancel</button></span>`
+      : `<button type="button" class="btn sm gpNewB" data-gp="new">＋ New group</button>`);
+  const f = s.el.querySelector('.gpkNew, .gpkRen'); if (f) { f.focus(); f.select(); }
+}
 function gpRender(key) {
   const s = gpState.get(key); if (!s || !s.el.isConnected) { gpState.delete(key); return; }
+  if (s.manager) { gpRenderMgr(key, s); return; }
   const left = gpAll().filter(g => !s.groups.some(x => gpSame(x, g)));
   s.el.innerHTML = s.groups.map(g => s.renaming === g
     ? `<span class="gtag edit"><input class="gpkRen" value="${esc(g)}" aria-label="New name for ${esc(g)}"><button class="btn sm pri" data-gp="ren-ok" type="button">Rename</button><button class="btn sm" data-gp="ren-no" type="button">Cancel</button></span>`
@@ -36,6 +49,7 @@ function gpAdd(key, name) {
   const known = gpAll().find(g => gpSame(g, n)) || n;      // "reading group a" → the existing "Reading group A"
   if (!gpAll().some(g => gpSame(g, n))) gpExtra.push(known);
   s.newing = false;
+  if (s.manager) { for (const k of [...gpState.keys()]) gpRender(k); say(`✓ “${known}” added: pick it from ＋ Add group for each student.`); return; }
   if (s.groups.some(g => gpSame(g, known))) { gpRender(key); return; }
   gpSet(key, [...s.groups, known]);
 }
@@ -105,6 +119,7 @@ document.addEventListener('click', e => {
   else if (a === 'ren-ok') gpRename(key, s.renaming, s.el.querySelector('.gpkRen').value);
   else if (a === 'new-ok') gpAdd(key, s.el.querySelector('.gpkNew').value);
   else if (a === 'new-no') { s.newing = false; gpRender(key); }
+  else if (a === 'new') { s.newing = true; gpRender(key); }
 });
 document.addEventListener('keydown', e => {
   const f = e.target.closest('.gpkNew, .gpkRen'); if (!f) return;

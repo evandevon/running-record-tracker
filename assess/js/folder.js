@@ -274,6 +274,7 @@ function renderYG() {
   const yrSel = (v, nm) => `<select class="ygS" aria-label="School year for ${esc(nm)}">${[...new Set([...YEAR_OPTS, v])].map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${o === '' ? '–' : o === 'K' ? 'K' : 'Year ' + esc(o)}</option>`).join('')}</select>`;
   $('#dsEdit').innerHTML = `<table class="yg"><thead><tr><th>Student</th><th>Class</th><th>School year</th><th>Groups</th></tr></thead><tbody>${list.map(x =>
     `<tr data-n="${esc(x.name)}"><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td>${yrSel(x.year || '', x.name)}</td><td><div class="ygG"></div></td></tr>`).join('')}</tbody></table>`;
+  groupManager($('#dsGroups'));
   for (const tr of document.querySelectorAll('#dsEdit tr[data-n]')) { const nm = tr.dataset.n, st = roster.find(x => x.name === nm);
     groupPicker(tr.querySelector('.ygG'), 'yg:' + nm, st.groups || [], g => saveYG(nm, { groups: g })); }
 }
@@ -420,7 +421,7 @@ async function saveReading(r, opts = {}) {
     }
     const rDir = r.dir ? await sDir.getDirectoryHandle(r.dir, { create: true }) : sDir;
     const rel = f => (r.dir ? r.dir + '/' : '') + f;
-    if (r.audio && !r.mp3Saved) { step = 'the recording'; const mp3 = await ensureMp3(r); r.audioFile = r.base + (mp3 ? '.mp3' : r.audio.type.includes('mp4') ? '.m4a' : '.webm'); await writeFile(rDir, r.audioFile, mp3 || r.audio); r.mp3Saved = true; }
+    if (r.audio && r.mp3Saved !== (r.audioRev || 1)) { step = 'the recording'; const rev = r.audioRev || 1, mp3 = await ensureMp3(r); r.audioFile = r.base + (mp3 ? '.mp3' : r.audio.type.includes('mp4') ? '.m4a' : '.webm'); await writeFile(rDir, r.audioFile, mp3 || r.audio); r.mp3Saved = rev; }      // audioRev goes up when the recording is trimmed
     saveProgress(r, 1, false);
     step = 'the marked sheet';
     let pdf = null; try { pdf = await sheetPdf(r); } catch (e) { console.warn('PDF', e); }

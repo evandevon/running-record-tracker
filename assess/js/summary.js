@@ -133,7 +133,7 @@ $('#sumPick').addEventListener('click', e => {
 // one point per term: the average of a set of readings, placed at their average date
 function byTerm(reads, k) {
   const t = {}; for (const r of reads) { if (!r.tk || r[k] == null) continue; (t[r.tk] = t[r.tk] || []).push(r); }
-  return Object.entries(t).map(([tk, rs]) => ({ tk, x: new Date(mean(rs.map(r => +r.when))), y: Math.round(mean(rs.map(r => r[k])) * 10) / 10, n: rs.length, students: new Set(rs.map(r => r.student)).size }))
+  return Object.entries(t).map(([tk, rs]) => ({ tk, x: new Date(mean(rs.map(r => +r.when))), from: new Date(Math.min(...rs.map(r => +r.when))), to: new Date(Math.max(...rs.map(r => +r.when))), y: Math.round(mean(rs.map(r => r[k])) * 10) / 10, n: rs.length, students: new Set(rs.map(r => r.student)).size }))
     .sort((a, b) => a.x - b.x);
 }
 const readsOf = g => roster.filter(g.has).flatMap(st => (allData[st.name] || { reads: [] }).reads);
@@ -189,7 +189,7 @@ function renderSummary() {
     <section class="card sumCard"><h3>Recordings</h3>
       <div class="player"><button class="btn pri" id="plAll">▶ Play all</button><button class="btn" id="plPrev" aria-label="Previous">⏮</button><button class="btn" id="plPause">❚❚ Pause</button><button class="btn" id="plNext" aria-label="Next">⏭</button>
         <span id="plNow" class="note" role="status"></span></div>
-      <audio id="sumAudio" controls preload="none"></audio>
+      <audio id="sumAudio" preload="none" hidden></audio><div id="sumWave"><p class="note">Press Play all, or ▶ on a reading, to hear it here.</p></div>
       <div class="tblWrap"><table class="yg sumTbl"><thead><tr><th></th><th>Date</th><th>Term</th><th>Year</th><th>Passage</th><th>Label</th><th>Difficulty</th><th title="The passage’s difficulty compared with what was expected for this student that term">Passage vs expected</th><th>Words read</th><th>Errors</th><th>Self-corr.</th><th>Accuracy</th><th>WCPM</th><th>SC rate</th><th>Expr.</th><th>Compr.</th><th>Note</th><th>Sheet</th><th><span class="sr">Delete</span></th></tr></thead><tbody>
       ${[...R].reverse().map(x => { const i = R.indexOf(x); return `<tr data-ri="${i}"><td>${x.rec ? `<button class="btn sm" data-play="${i}" aria-label="Play ${esc(fmtDate(x.when))}">▶</button>` : ''}</td><td>${esc(x.date)}</td><td>T${esc(x.term ?? '')} W${esc(x.week)}</td><td>${esc(x.year)}</td><td>${esc(x.passage)}</td><td>${esc(x.label)}</td><td>${x.diff ?? '–'}</td><td>${x.exp != null ? `<span class="note">exp. ${x.exp}</span> ${vsTag(x.diff, x.exp)}${x.diff != null ? `<small class="tOff">${termsTxt(termsOff(x.diff, x.exp))}</small>` : ''}` : '–'}</td><td>${esc(x.wordsRead)}${x.total ? ' / ' + esc(x.total) : ''}</td><td>${x.errors ?? '–'}</td><td>${x.scn ?? '–'}</td>
         <td>${x.acc != null ? `${x.acc}% <span class="bandTag" style="--b:${BAND_COL[x.band] || '#888'}">${BAND_ICON[x.band] || ''} ${esc(x.band)}</span>${stepHint(x)}` : '–'}</td><td>${x.wcpm ?? '–'}</td><td>${esc(x.sc)}</td><td>${esc(x.expr)}</td><td>${x.comp != null ? `<span title="${esc(Q_TYPES.filter(t => x.qt[t]).map(t => `${t} ${x.qt[t]}`).join(' · '))}">${x.comp}%</span>` : x.qs === 'Skipped' ? '<span class="note">skipped</span>' : x.qs === 'Not asked' ? '<span class="note">not asked</span>' : '<span class="note">–</span>'}</td><td>${esc(x.note)}</td><td>${x.base ? `<button class="btn sm" data-sheet="${i}">Open</button>` : ''}</td><td><button class="btn sm delRd" data-delrd="${i}" aria-label="Delete the reading of ${esc(x.passage)} on ${esc(fmtDate(x.when))}" title="Delete this reading"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></td></tr>`; }).join('')}
@@ -205,7 +205,9 @@ function drawOne() {
   const D = sumData, R = D.reads; if (!R.length || !$('#chDiff')) return;
   const cmp = groupById($('#sumCmp').value);
   const mine = k => R.filter(x => x[k] != null).map(x => ({ x: x.when, y: x[k], r: x }));
-  const grp = k => cmp ? byTerm(readsOf(cmp), k).map(p => ({ x: p.x, y: p.y, tip: [`${cmp.name} average: ${p.y}`, `${p.tk} · ${p.n} reading${p.n === 1 ? '' : 's'}, ${p.students} student${p.students === 1 ? '' : 's'}`] })) : [];
+  // a group's average for each term, drawn as a level line across the dates of that term's readings (one term = a line, not a dot)
+  const grp = k => cmp ? byTerm(readsOf(cmp), k).flatMap(p => { const tip = [`${cmp.name} average: ${p.y}`, `${p.tk} · ${p.n} reading${p.n === 1 ? '' : 's'}, ${p.students} student${p.students === 1 ? '' : 's'}`];
+    return (p.from < p.to ? [p.from, p.to] : [p.x]).map(x => ({ x, y: p.y, tip })); }) : [];
   const expPts = R.filter(x => x.exp != null).map(x => ({ x: x.when, y: x.exp, tip: [`Expected: ${x.exp}`, `${x.year === 'K' ? 'Kindergarten' : 'Year ' + x.year} Term ${x.term}`] }));
   const series = k => [...(k === 'diff' && expPts.length ? [{ name: 'Expected', colour: 'var(--st-ok)', pts: expPts, band: 2 }] : []),
     { name: D.name.split(' ')[0], colour: k === 'diff' && expPts.length ? 'var(--ink)' : SERIES[0], pts: mine(k), colourBy: k === 'diff' ? (expPts.length ? 'status' : 'band') : false },
@@ -688,7 +690,7 @@ function lineChart(el, series, o) {
     ${ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${m.l - 6}" y="${Y(t) + 4}" class="ax" text-anchor="end">${t}${unit}</text>`).join('')}
     ${o.okBand ? `<rect x="${m.l}" width="${W - m.l - m.r}" y="${Y(o.okBand)}" height="${Y(-o.okBand) - Y(o.okBand)}" class="okBand"/>` : ''}
     ${(o.refs || []).filter(r => r[0] >= y0 && r[0] <= y1).map((r, k) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(r[0])}" y2="${Y(r[0])}" class="ref"/><text x="${m.l + 6}" y="${Y(r[0]) + (k ? 13 : -4)}" class="ax refl">${r[1]}</text>`).join('')}
-    ${dTicks.map(t => `<text x="${X(t)}" y="${H - 8}" class="ax" text-anchor="middle">${new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', ...(x1 - x0 > 300 * 864e5 ? { year: '2-digit' } : {}) })}</text>`).join('')}
+    ${dTicks.map(t => `<text x="${X(t)}" y="${H - 8}" class="ax" text-anchor="middle">${x1 - x0 < 2 * 864e5 ? new Date(t).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', ...(x1 - x0 > 300 * 864e5 ? { year: '2-digit' } : {}) })}</text>`).join('')}
     ${series.map(s => s.pts.length > 1 ? `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + X(+p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="${s.colour}" stroke-width="${s.band ? 2.5 : 2}" stroke-linejoin="round" stroke-linecap="round" ${s.band ? 'stroke-dasharray="1 5"' : s.dash ? 'stroke-dasharray="6 5"' : ''}/>` : '').join('')}
     <line class="cross" y1="${m.t}" y2="${H - m.b}" x1="0" x2="0" visibility="hidden"/>
     ${flat.map((p, i) => { const s = series[p.si], r = s.band ? 2.5 : s.dash ? 3.5 : s.small ? 4.5 : s.colourBy === 'status' ? 7 : 5.5, k = pStatus(s, p);
@@ -723,6 +725,7 @@ async function playAt(i) {
   if (!f) { $('#plNow').textContent = `Couldn’t find the recording for ${x.date}.`; if (playAll) return playAt(i + 1); return; }
   if (sumAudioUrl) URL.revokeObjectURL(sumAudioUrl); sumAudioUrl = URL.createObjectURL(f);
   const a = $('#sumAudio'); a.src = sumAudioUrl; playIdx = i;
+  if (typeof waveFor === 'function') waveFor($('#sumWave'), a, f);      // its shape, with a playhead to move through it
   for (const tr of document.querySelectorAll('.sumTbl tr[data-ri]')) tr.classList.toggle('playing', +tr.dataset.ri === i);
   const row = document.querySelector(`.sumTbl tr[data-ri="${i}"]`); if (row) row.scrollIntoView({ block: 'nearest' });
   const n = D.reads.filter(r => r.rec).length, k = D.reads.slice(0, i + 1).filter(r => r.rec).length;

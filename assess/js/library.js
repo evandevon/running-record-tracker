@@ -143,7 +143,10 @@ let libFor = null;      // the folder the passages were last read from
 function setPassages(arr) {
   const keep = $('#passageSel').value === '' ? null : P && P.title;
   PASSAGES.splice(0, PASSAGES.length, ...arr);
-  $('#passageSel').innerHTML = '<option value="">Choose a passage…</option>' + PASSAGES.map((p, k) => `<option value="${k}">${esc(p.title)}${p.level ? ' · ' + esc(p.level) : ''} · ${p.text.split(' ').length} words${passSample ? ' (sample)' : ''}</option>`).join('');
+  // easiest first; the difficulty leads each name (passages with no difficulty go last, by title)
+  const order = PASSAGES.map((p, k) => k).sort((a, b) => (PASSAGES[a].num || 999) - (PASSAGES[b].num || 999) || PASSAGES[a].title.localeCompare(PASSAGES[b].title, 'en', { numeric: true }));
+  $('#passageSel').innerHTML = '<option value="">Choose a passage…</option>' + order.map(k => { const p = PASSAGES[k];
+    return `<option value="${k}">${p.num ? p.num + ' · ' : ''}${esc(p.title)}${p.label ? ' · ' + esc(p.label) : ''} · ${p.text.split(' ').length} words${passSample ? ' (sample)' : ''}</option>`; }).join('');
   const k = keep === null ? -1 : PASSAGES.findIndex(p => p.title === keep), np = PASSAGES[k];
   $('#passageSel').value = k < 0 ? '' : k;
   if (typeof setStartLabel === 'function' && t0 === null) setStartLabel();

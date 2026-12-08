@@ -25,7 +25,7 @@ function syncRes() {
 }
 function sheetHtml() {
   const s = summary(), sr = stage.getBoundingClientRect();
-  const pas = passage.cloneNode(true); pas.removeAttribute('id'); pas.querySelectorAll('.pick').forEach(e => e.remove());
+  const pas = passage.cloneNode(true); pas.removeAttribute('id'); pas.querySelectorAll('.wmenu').forEach(e => e.remove());
   const labs = [...stage.querySelectorAll('.endbar-lab')].map(e => e.outerHTML).join('');
   const marks = rows().map(x => `<tr><td>${esc(x.word)}</td><td>${esc(x.type)}</td><td>${esc(x.ref.said || '')}</td><td>${x.ref.t == null ? '' : x.ref.t + ' s'}</td></tr>`).join('');
   const when = res ? res.when : new Date();

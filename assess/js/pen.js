@@ -1,4 +1,4 @@
-/* Reading check · pen.js — Pen input: handwriting reader, layout helpers, stroke classification, handwriting, insertions, the tap row.
+/* Reading check · pen.js — Pen input: handwriting reader, layout helpers, stroke classification, handwriting, insertions, the word menu.
    Loaded in order by assess/index.html; all files share one global scope. */
 /* ---------- handwriting reader (Chrome's on-device recogniser) ---------- */
 let HR = null;
@@ -56,9 +56,17 @@ let lpDot = null;
 stage.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'pen') penSeen = true;
-  if (e.pointerType === 'touch' && ($('#penOnly').checked || penSeen)) return; // palm or finger: ignore
-  e.preventDefault(); closeRing(); cv.setPointerCapture(e.pointerId);
-  const p = pt(e);
+  const p0 = pt(e);
+  // a finger when a pen is in use: it never draws, but dragging it scrolls the passage (the page can't pan here)
+  if (e.pointerType === 'touch' && ($('#penOnly').checked || penSeen)) { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { scroll: true, y: e.clientY, top: scroller.scrollTop, pts: [p0] }; return; }
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  // the word menu is open: drag the word itself onto a button, or a click anywhere else just closes the menu
+  if ($('#ring')) {
+    const w = ringFor !== null && anchorBox({ kind: 'w', idx: ringFor });
+    if (w && inBox(p0, w, 6)) { cur = { ghost: ghostStart(e), pts: [p0] }; return; }
+    closeRing(); cur = null; return;
+  }
+  const p = p0;
   if (inScrollZone(p)) { cur = { scroll: true, y: e.clientY, top: scroller.scrollTop, pts: [p] }; return; }
   if (t0 === null) { needStart(); return; }      // marks only once the reading (and its timer) has started
   // the Eraser button, or the eraser end of a pen
@@ -87,12 +95,14 @@ function removeLp() { if (lpDot) { lpDot.remove(); lpDot = null; } }
 cv.addEventListener('pointermove', e => {
   if (!cur) return;
   if (cur.scroll) { scroller.scrollTop = cur.top - (e.clientY - cur.y); return; }
+  if (cur.ghost) { ghostMove(e); return; }
   if (cur.erase) { for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { const q = pt(ev); cur.pts.push(q); cur.hits += eraseAt(q); } draw(); return; }
   for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) cur.pts.push(pt(ev));
   if (plen(cur.pts) >= 8) { clearTimeout(lpTimer); removeLp(); }
   draw();
 });
-const up = () => { clearTimeout(lpTimer); removeLp(); if (!cur) return; const s = cur; cur = null; if (s.scroll) return;
+const up = e => { clearTimeout(lpTimer); removeLp(); if (!cur) return; const s = cur; cur = null; if (s.scroll) return;
+  if (s.ghost) { ghostDrop(e); return; }
   if (s.erase) { if (!s.hits) undoStack.pop(); say(s.hits ? `Rubbed out ${s.hits} thing${s.hits === 1 ? '' : 's'}. Undo brings ${s.hits === 1 ? 'it' : 'them'} back.` : 'Nothing to rub out there.'); render(); return; }
   if (!s.long) handleStroke(s); else draw(); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -162,6 +172,9 @@ function handleStroke(s) {
   if (pending === null && selAnn !== null) { selAnn = null; }
   // 1b. A scribble (back and forth sideways at least 5 times, like a tight zigzag) rubs out what it covers
   if (isScribble(pts) && scribbleErase(pts)) return;   // a scribble over nothing carries on as an ordinary stroke (e.g. writing "mum")
+  // 1c. With a mouse, anything drawn in the writing space above a word is writing: it marks the word Substituted
+  // and keeps the ink (no above-the-word strokes, which are hard to draw straight with a mouse)
+  if (s.ptype === 'mouse' && aboveWord(pts)) { addInk(s); return; }
   // 2. A tall vertical line in a gap: where the child stopped reading
   if (straight > 0.85 && Math.abs(z.y - a.y) > Math.abs(z.x - a.x) * 2.5) {
     const mid = { x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 };
@@ -176,7 +189,14 @@ function handleStroke(s) {
       endIdx = g - 1;
       $('#endPrompt').hidden = true;
       say(`Stopped after “${clean(WORDS[endIdx])}”. ${N - 1 - endIdx} word${N - 1 - endIdx === 1 ? '' : 's'} after it won't be counted.`);
-      render(); endResolved(); return;
+      render(); endResolved();
+      // still recording: the stopping line can finish the reading too, after a check
+      if (t0 !== null && tEnd === null) {
+        const first = curStudent().split(' ')[0] || 'They';
+        ask(`<b>Finish the reading here?</b> ${esc(first)} stopped after “${esc(clean(WORDS[endIdx]))}”. This stops the recording and the timer.`, 'Finish reading', 'Keep recording')
+          .then(yes => { if (yes && t0 !== null && tEnd === null) finishReading(); });
+      }
+      return;
     }
   }
   // 3. A straight stroke through, just above or just under a word: a mark, by place and direction
@@ -262,9 +282,14 @@ function scribbleErase(pts) {
   say(`Scribbled out ${hits} thing${hits === 1 ? '' : 's'}. Undo brings ${hits === 1 ? 'it' : 'them'} back.`); render();
   return hits;
 }
+// the stroke sits in the writing space above a word, clear of the word itself
+function aboveWord(pts) {
+  const b = bbox(pts), cx = b.x + b.w / 2;
+  return inWritingSpace(pts) && tokens().some(w => cx > w.x - 30 && cx < w.x + w.w + 30 && b.y + b.h <= w.y + w.h * 0.2 && b.y + b.h > w.y - w.h * 1.8);
+}
 function inWritingSpace(pts) {
   const b = bbox(pts), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-  return tokens().some(w => cx > w.x - 30 && cx < w.x + w.w + 30 && cy > w.y - 54 && cy < w.y + w.h * 0.3);
+  return tokens().some(w => cx > w.x - 30 && cx < w.x + w.w + 30 && cy > w.y - Math.max(54, w.h * 1.6) && cy < w.y + w.h * 0.3);
 }
 // "creek." -> "c-r-e-e-k." (letters only; punctuation stays where it is)
 const soundOut = w => w.replace(/([A-Za-zÀ-ÿ])(?=[A-Za-zÀ-ÿ])/g, '$1-');
@@ -400,37 +425,64 @@ function removeAnn(id) {
   selAnn = null; render();
 }
 
-/* ---------- the icon ring ---------- */
-let ringFor = null;
+/* ---------- the word menu (8 Dec 2026) ----------
+   A click or tap on a word floats its marks around it as buttons with full names. Tap a button, or drag the word
+   itself onto one (a ghost of the word follows the pointer). A mark the word already has is filled in; tapping it
+   again takes it off. A click anywhere else only closes the menu. A long press is still Sounded out. */
+let ringFor = null, ghostEl = null, ghostOver = null;
+const MENU_NAME = { Inserted: 'Inserted before' };
 function openRing(w) {
   closeRing(); commitInk();
   ringFor = w.idx;
-  const r = document.createElement('div'); r.className = 'pick'; r.id = 'ring';
+  const have = new Set((anns[w.idx] || []).map(x => x.type));
+  const items = TYPES.filter(isActive).map(t => ({ t, name: MENU_NAME[t] || t, on: have.has(t) }));
+  if (have.size) items.push({ t: '', name: 'Clear all', on: false });
+  const r = document.createElement('div'); r.className = 'wmenu'; r.id = 'ring';
   r.setAttribute('role', 'toolbar'); r.setAttribute('aria-label', `Marks for “${clean(WORDS[w.idx])}”`);
-  const SHORT = { 'Self-corrected': 'Self-corr.', Mispronounced: 'Mispron.', Substituted: 'Substit.', Inserted: 'Insert before', 'Sounded out': 'Sounded out' };
-  r.innerHTML = TYPES.filter(isActive).map(t => `<button style="--c:var(${VAR[t]})" data-t="${t}" aria-label="${t === 'Inserted' ? 'Inserted word before this one' : t}">${icon(t)}<span>${SHORT[t] || t}</span></button>`).join('')
-    + '<button class="x" data-t="" aria-label="Clear all marks on this word"><b>×</b><span>Clear</span></button>';
+  r.innerHTML = items.map(x => `<button type="button" class="wmb${x.on ? ' on' : ''}${x.t ? '' : ' clr'}" style="--c:var(${x.t ? VAR[x.t] : '--ink'})" data-t="${x.t}" aria-pressed="${x.on}"${x.t === 'Inserted' ? ' aria-label="Inserted word before this one"' : ''}>${x.t ? icon(x.t) : ''}<span>${esc(x.name)}</span></button>`).join('');
   stage.appendChild(r);
-  // under the word's line of text, kept inside the passage area, with a pointer up to the word
-  const sw = stage.clientWidth, rw = r.offsetWidth;
-  const left = Math.max(4, Math.min(sw - rw - 4, w.x + w.w / 2 - rw / 2));
-  r.style.left = left + 'px'; r.style.top = (w.y + w.h + 10) + 'px';
-  r.style.setProperty('--ax', Math.max(12, Math.min(rw - 24, w.x + w.w / 2 - left - 6)) + 'px');
-  r.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const t = b.dataset.t, i = ringFor;
-    closeRing();
-    if (t === 'Inserted') { insertAt(i, 'tap'); return; }
-    snapshot();
-    if (!t) { (anns[i] || []).forEach(x => { if (x.inkId) inks = inks.filter(g => g.id !== x.inkId); }); delete anns[i]; say(`Cleared “${clean(WORDS[i])}”.`); }
-    else {
-      const list = anns[i] || (anns[i] = []);
-      if (list.some(x => x.type === t)) { undoStack.pop(); say(`Already marked ${t}.`); }
-      else { list.push({ id: seq++, type: t, how: 'tap', t: stamp() }); say(`${t}: “${clean(WORDS[i])}”`); }
-    }
-    render();
+  // around the word on an ellipse, starting at the top and going clockwise; kept inside the passage area
+  const cx = w.x + w.w / 2, cy = w.y + w.h / 2, btns = [...r.children], n = btns.length;
+  const bw = Math.max(...btns.map(b => b.offsetWidth)), bh = btns[0].offsetHeight;
+  const rx = Math.max(w.w / 2 + bw / 2 + 14, bw * 1.05 + 10), ry = w.h / 2 + bh / 2 + Math.max(26, n * 4.2);
+  btns.forEach((b, k) => {
+    const a = -Math.PI / 2 + 2 * Math.PI * k / n;
+    let x = cx + rx * Math.cos(a) - b.offsetWidth / 2, y = cy + ry * Math.sin(a) - bh / 2;
+    x = Math.max(4, Math.min(stage.clientWidth - 62 - b.offsetWidth, x)); y = Math.max(4, y);
+    b.style.left = x + 'px'; b.style.top = y + 'px';
   });
+  r.addEventListener('click', e => { const b = e.target.closest('button'); if (b) applyMenu(b.dataset.t); });
   r.querySelector('button').focus({ preventScroll: true });
+  say(`“${clean(WORDS[w.idx])}”: tap a mark, or drag the word onto one. Click anywhere else to close.`);
 }
-function closeRing() { const r = $('#ring'); if (r) r.remove(); ringFor = null; }
+function applyMenu(t) {
+  const i = ringFor; if (i === null) return;
+  closeRing();
+  if (t === 'Inserted') { insertAt(i, 'menu'); return; }
+  snapshot();
+  if (!t) { (anns[i] || []).forEach(x => { if (x.inkId) inks = inks.filter(g => g.id !== x.inkId); }); delete anns[i]; say(`Cleared “${clean(WORDS[i])}”.`); }
+  else {
+    const list = anns[i] || (anns[i] = []), k = list.findIndex(x => x.type === t);
+    if (k >= 0) { const [x] = list.splice(k, 1); if (x.inkId) inks = inks.filter(g => g.id !== x.inkId); if (!list.length) delete anns[i]; say(`Took ${t} off “${clean(WORDS[i])}”.`); }
+    else { list.push({ id: seq++, type: t, how: 'menu', t: stamp() }); say(`${t}: “${clean(WORDS[i])}”`); }
+  }
+  render();
+}
+// dragging the word onto a button
+function ghostStart(e) {
+  ghostEl = document.createElement('div'); ghostEl.className = 'wghost'; ghostEl.textContent = clean(WORDS[ringFor]) || WORDS[ringFor];
+  ghostEl.style.fontSize = getComputedStyle(passage).fontSize; document.body.appendChild(ghostEl); ghostMove(e); return true;
+}
+function ghostMove(e) {
+  if (!ghostEl) return;
+  ghostEl.style.left = e.clientX + 'px'; ghostEl.style.top = e.clientY + 'px';
+  const b = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.closest && el.closest('#ring button'));
+  const btn = b ? b.closest('button') : null;
+  if (btn !== ghostOver) { if (ghostOver) ghostOver.classList.remove('hot'); ghostOver = btn; if (btn) btn.classList.add('hot'); }
+}
+function ghostDrop() {
+  const btn = ghostOver; if (ghostEl) ghostEl.remove(); ghostEl = null; ghostOver = null;
+  if (btn) applyMenu(btn.dataset.t);
+}
+function closeRing() { const r = $('#ring'); if (r) r.remove(); ringFor = null; if (ghostEl) { ghostEl.remove(); ghostEl = null; } }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeRing(); if (selAnn !== null) { selAnn = null; render(); } } });

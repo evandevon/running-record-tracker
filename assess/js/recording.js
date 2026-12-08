@@ -99,7 +99,8 @@ function finishReading() {
     mp3Blob = null;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     audioUrl = audioBlob ? URL.createObjectURL(audioBlob) : null;
-    $('#player').hidden = !audioUrl; if (audioUrl) $('#player').src = audioUrl;
+    if (audioUrl) $('#player').src = audioUrl;
+    if (typeof showResultWave === 'function') showResultWave();      // waveform with trim handles (wave.js)
     $('#dlAudio').disabled = !audioBlob;
     res = { id: 'R' + Date.now().toString(36).toUpperCase(), student: $('#student').value, className: className(), schoolYear: (roster.find(x => x.name === $('#student').value) || {}).year || '', passage: P, when: new Date(), term: $('#termSel').value, week: $('#weekSel').value };
     session.push(res); syncRes(); renderSession();
@@ -164,6 +165,7 @@ function resetReading() {
   $('#btnFinish').hidden = true;
   rec = null; chunks = []; audioBlob = null; mp3Blob = null; res = null;
   if (audioUrl) { $('#player').removeAttribute('src'); audioUrl = null; }
+  if ($('#resWave')._waveOff) $('#resWave')._waveOff(); $('#resWave').innerHTML = '';
   if ($('#result').open) $('#result').close();
   $('#endPrompt').hidden = true; $('#btnShowRes').hidden = true;
   rating = null; $('#note').value = ''; $('.rate').querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', 'false'));
