@@ -23,17 +23,17 @@ const orcHave = x => myPass.find(p => p.file.toLowerCase() === orcFile(x).toLowe
    copy stays, and Passages › Free passages offers Update. Past readings keep the difficulty they were read at. */
 const orcNorm = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const orcHash = t => { let x = 5381; for (const c of orcNorm(t)) x = ((x * 33) ^ c.charCodeAt(0)) >>> 0; return x.toString(36); };
-const ORC_OLD = new Set(['ib4btf', '1m8s7uy', 'ec3pt9']);      // L06 Nests, L07 Min's Coin, L08 Make a Mud Cake before 9 Dec 2026
+const ORC_OLD = { ib4btf: 24, '1m8s7uy': 28, ec3pt9: 32 };      // text fingerprint → difficulty: L06 Nests, L07 Min's Coin, L08 Make a Mud Cake before 9 Dec 2026
 async function orcRefresh() {
   let n = 0; const dir = await root.getDirectoryHandle(PASS_DIR, { create: true });
   for (const x of SAMPLE_PASSAGES) { const have = orcHave(x);
-    if (!orcOld(x, have) || !(orcNorm(have.text) === orcNorm(x.text) || ORC_OLD.has(orcHash(have.text)))) continue;
+    if (!have || ORC_OLD[orcHash(have.text)] !== have.num) continue;      // only an untouched old copy (a teacher's own ladder change is left alone)
     try { await writeFile(dir, orcFile(x), passTxt(x)); if (have.file.toLowerCase() !== orcFile(x).toLowerCase()) await dir.removeEntry(have.file); n++; } catch (e) { console.warn(e); return 0; } }
   if (n) say(`Updated ${n} free passage${n === 1 ? '' : 's'} to the latest version (Year 1 re-ordered, 9 Dec 2026). Past readings keep their difficulty.`);
   return n;
 }
 // a free passage in the folder from an older release (re-ordered 9 Dec 2026: different difficulty or file name)
-const orcOld = (x, have) => have && (have.num !== x.num || have.file.toLowerCase() !== orcFile(x).toLowerCase());
+const orcOld = (x, have) => have && (have.file.toLowerCase() !== orcFile(x).toLowerCase() || ORC_OLD[orcHash(have.text)] === have.num && have.num !== x.num);
 const ORC_EXPECT = [['K', 1, 4], ['K', 2, 8], ['K', 3, 12], ['K', 4, 16], ['1', 1, 20], ['1', 2, 24], ['1', 3, 28], ['1', 4, 32], ['2', 1, 36], ['2', 2, 40], ['2', 3, 44], ['2', 4, 48]];
 function orcHtml() {
   if (!orcPick) orcPick = new Set(SAMPLE_PASSAGES.filter(orcHave).map(x => x.id));
@@ -154,10 +154,14 @@ async function loadLibrary() {
   listSample = !myLists.length;
   libLists = listSample ? SAMPLE_LISTS : myLists; applyLists();
   if ($('#dlgLibrary').open) renderLibrary();
+  // readings take their passage's current difficulty, so a ladder change re-reads everyone (summaries, Home, Students)
+  const sig = PASSAGES.map(p => p.title + '=' + p.num).join('|');
+  if (libFor === root && sig !== passSig && typeof allData !== 'undefined' && allData) { allData = null; if (curView === 'sum') { if (sumMode === 'one') wantStudent = $('#sumStudent').value; openSummaries(true); } else if (['home', 'students'].includes(curView)) refreshPages(); }
+  passSig = sig;
   libFor = root;
   if (typeof frLibChanged === 'function') frLibChanged();      // the first-run passage list follows the folder too
 }
-let libFor = null;      // the folder the passages were last read from
+let libFor = null, passSig = '';      // the folder the passages were last read from; their titles and difficulties then
 function setPassages(arr) {
   const keep = $('#passageSel').value === '' ? null : P && P.title;
   PASSAGES.splice(0, PASSAGES.length, ...arr);

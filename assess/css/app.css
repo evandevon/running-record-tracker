@@ -758,3 +758,6 @@ dialog.saveErr ol{margin:0;padding-left:22px}dialog.saveErr li{margin:4px 0}
 .sumHead .finBtn{margin-left:8px}.sumHead .st-f{margin-left:10px}
 .sugGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.sugCol{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}
 .sugCol.k{border-top:4px solid #0f766e}.sugCol.t{border-top:4px solid #257de0}.sugCol.h{border-top:4px solid #7c3aed}.sugCol .chips{margin-top:6px}
+.sugChip.k{border-color:#0f766e;background:color-mix(in srgb,#0f766e 10%,transparent)}.sugChip.t{border-color:#257de0;background:color-mix(in srgb,#257de0 10%,transparent)}.sugChip.h{border-color:#7c3aed;background:color-mix(in srgb,#7c3aed 10%,transparent)}
+.wlSum.sugList{border-left:0;box-shadow:inset 0 4px 0 var(--c);padding-top:10px}.sugWhy{flex-basis:100%;font-style:italic}
+.sugList .dwHead{flex-wrap:wrap}

@@ -93,9 +93,18 @@ async function readStudent(name) {
       // comprehension questions: Asked / Skipped / Not asked (passage had questions) / '' (none), and scores
       qs: get(r, 'Questions'), comp: num(get(r, 'Comprehension %')), qt: Object.fromEntries(Q_TYPES.map(t => [t, get(r, t)])) };
     x.exp = expected(x.year, x.term); x.tk = termKey(x);
+    // the passage's difficulty NOW (Ev, 9 Dec 2026): moving a passage on the ladder moves every reading of it.
+    // The difficulty saved in readings.csv stays as it was (savedDiff) and is used if the passage is no longer in the folder.
+    const lp = livePassage(x.passage);
+    if (lp && lp.num != null && lp.num !== x.diff) { x.savedDiff = x.diff; x.diff = lp.num; if (lp.label) x.label = lp.label; }
     return x;
   }).filter(x => x.when).sort((a, b) => a.when - b.when);
   return { st, sDir, reads };
+}
+// a reading's passage in the folder today: same title, or the same story under a new level number (free passages)
+function livePassage(title) {
+  if (!title) return null; const t = String(title).trim(), L = myPass && myPass.length ? myPass : PASSAGES;
+  return L.find(p => p.title === t) || L.find(p => orcName(p.title) === orcName(t)) || null;
 }
 async function loadEveryone() { const out = {}; for (const st of roster) out[st.name] = await readStudent(st.name); return out; }
 // a school term in a calendar year: "2026 T3" (readings are grouped by this)
@@ -180,7 +189,7 @@ function renderSummary() {
         <span id="plNow" class="note" role="status"></span></div>
       <audio id="sumAudio" preload="none" hidden></audio><div id="sumWave"><p class="note">Press Play all, or ▶ on a reading, to hear it here.</p></div>
       <div class="tblWrap"><table class="yg sumTbl"><thead><tr><th></th><th>Date</th><th>Term</th><th>Year</th><th>Passage</th><th>Label</th><th>Difficulty</th><th title="The passage’s difficulty compared with what was expected for this student that term">Passage vs expected</th><th>Words read</th><th>Errors</th><th>Self-corr.</th><th>Accuracy</th><th>WCPM</th><th>SC rate</th><th>Expr.</th><th>Compr.</th><th>Note</th><th>Sheet</th><th><span class="sr">Delete</span></th></tr></thead><tbody>
-      ${[...R].reverse().map(x => { const i = R.indexOf(x); return `<tr data-ri="${i}"><td>${x.rec ? `<button class="btn sm" data-play="${i}" aria-label="Play ${esc(fmtDate(x.when))}">▶</button>` : ''}</td><td>${esc(x.date)}</td><td>T${esc(x.term ?? '')} W${esc(x.week)}</td><td>${esc(x.year)}</td><td>${esc(x.passage)}</td><td>${esc(x.label)}</td><td>${x.diff ?? '–'}</td><td>${x.exp != null ? `<span class="note">exp. ${x.exp}</span> ${vsTag(x.diff, x.exp)}${x.diff != null ? `<small class="tOff">${termsTxt(termsOff(x.diff, x.exp))}</small>` : ''}` : '–'}</td><td>${esc(x.wordsRead)}${x.total ? ' / ' + esc(x.total) : ''}</td><td>${x.errors ?? '–'}</td><td>${x.scn ?? '–'}</td>
+      ${[...R].reverse().map(x => { const i = R.indexOf(x); return `<tr data-ri="${i}"><td>${x.rec ? `<button class="btn sm" data-play="${i}" aria-label="Play ${esc(fmtDate(x.when))}">▶</button>` : ''}</td><td>${esc(x.date)}</td><td>T${esc(x.term ?? '')} W${esc(x.week)}</td><td>${esc(x.year)}</td><td>${esc(x.passage)}</td><td>${esc(x.label)}</td><td>${x.diff ?? '–'}${x.savedDiff != null ? ` <span class="note" title="The passage has moved on the ladder since this reading">(was ${x.savedDiff})</span>` : ''}</td><td>${x.exp != null ? `<span class="note">exp. ${x.exp}</span> ${vsTag(x.diff, x.exp)}${x.diff != null ? `<small class="tOff">${termsTxt(termsOff(x.diff, x.exp))}</small>` : ''}` : '–'}</td><td>${esc(x.wordsRead)}${x.total ? ' / ' + esc(x.total) : ''}</td><td>${x.errors ?? '–'}</td><td>${x.scn ?? '–'}</td>
         <td>${x.acc != null ? `${x.acc}% <span class="bandTag" style="--b:${BAND_COL[x.band] || '#888'}">${BAND_ICON[x.band] || ''} ${esc(x.band)}</span>${stepHint(x)}` : '–'}</td><td>${x.wcpm ?? '–'}</td><td>${esc(x.sc)}</td><td>${esc(x.expr)}</td><td>${x.comp != null ? `<span title="${esc(Q_TYPES.filter(t => x.qt[t]).map(t => `${t} ${x.qt[t]}`).join(' · '))}">${x.comp}%</span>` : x.qs === 'Skipped' ? '<span class="note">skipped</span>' : x.qs === 'Not asked' ? '<span class="note">not asked</span>' : '<span class="note">–</span>'}</td><td>${esc(x.note)}</td><td>${x.base ? `<button class="btn sm" data-sheet="${i}">Open</button>` : ''}</td><td><button class="btn sm delRd" data-delrd="${i}" aria-label="Delete the reading of ${esc(x.passage)} on ${esc(fmtDate(x.when))}" title="Delete this reading"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></td></tr>`; }).join('')}
       </tbody></table></div></section>
     <section class="card sumCard" id="sugCard"><h3>Suggested word list</h3><div id="sugWords"><p class="note">Working it out from their readings…</p></div></section>
@@ -271,7 +280,8 @@ function wordListsHtml() {
   return `<p class="note">From the readings: ✓ known if read correctly the last time it came up (self-corrections count), ✗ not known if read wrongly last time. ${LIST_GOAL}% of a list known is a common goal.</p>` + L.map(l => {
     const k = l.words.filter(x => x.known), lr = l.words.filter(x => !x.known && x.seen), un = l.words.filter(x => !x.seen), n = l.words.length || 1;
     const pk = Math.round(k.length / n * 100), pl = Math.round(lr.length / n * 100);
-    return `<div class="wlSum"><div class="dwHead"><i class="ldot" style="background:${esc(l.colour)}"></i><b>${esc(l.name)}</b><span class="note"><b>${pk}% known</b>${pk >= LIST_GOAL ? ' ✓ goal' : ''} · ${k.length} known · ${lr.length} not known · ${un.length} not seen yet</span></div>
+    const sk = sugKindOf(l.name);
+    return `<div class="wlSum${sk ? ' sugList' : ''}"${sk ? ` style="--c:${sk.c}"` : ''}><div class="dwHead"><i class="ldot" style="background:${esc(l.colour)}"></i><b>${esc(l.name)}</b>${sk ? `<span class="note sugWhy">Suggested: ${esc(sk.why)}</span>` : ''}<span class="note"><b>${pk}% known</b>${pk >= LIST_GOAL ? ' ✓ goal' : ''} · ${k.length} known · ${lr.length} not known · ${un.length} not seen yet</span></div>
       <div class="prog three" style="--goal:${LIST_GOAL}%" role="img" aria-label="${pk}% known, ${pl}% not known"><i style="width:${pk}%"></i><i class="lr" style="width:${pl}%"></i></div>
       <details><summary>Show the words</summary>
         ${k.length ? `<div class="wlRow"><span class="wlK">✓ Known</span><div class="chips">${k.sort((a, b) => (auDate(a.changed) || 0) - (auDate(b.changed) || 0)).map(x => wordChip(x).replace('</span>', ` <small>${esc(x.changed.slice(0, 5))}</small></span>`)).join('')}</div></div>` : ''}

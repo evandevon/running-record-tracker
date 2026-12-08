@@ -1,5 +1,10 @@
 # Changelog
 
+## Reading check (2026-12-09, morning): readings follow the ladder, colour-coded suggested lists
+- **Moving a passage on the Difficulty ladder now moves every reading of it.** Levels, statuses, charts and summaries all use the passage's current difficulty. A reading of a moved passage shows "(was 12)" in the child's reading table. readings.csv still holds the difficulty at the time, which is used if the passage is no longer in the folder.
+- **Suggested words save as three colour-coded lists:** Known words (teal), Trickier words (blue) and Very hard words (purple), each dated, with a line explaining what it means.
+- Fixed: the automatic update of older free passages no longer undoes a teacher's own ladder change.
+
 ## Reading check (2026-12-09, later): suggested word lists, old free passages replaced
 - **Suggested word list** on each child's summary, from every word they've read. It has three groups: a few **known** words (read with no marks the last two times), **trickier** words (self-corrected, hesitated, sounded out or wrong at some point) and a small set of **very hard** words (wrong more than once, or told last time). One button adds them as one of the child's own word lists.
 - Unedited copies of the older free passages in a folder (before the Year 1 re-order) are replaced automatically when the folder opens. Edited copies stay, and Passages › Free passages offers Update.

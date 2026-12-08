@@ -189,10 +189,15 @@ async function suggestWords(name, n = { known: 4, tricky: 6, hard: 3 }) {
   const known = all.filter(w => w.clean2).sort((a, b) => (b.w.length + b.top / 8) - (a.w.length + a.top / 8)).slice(0, n.known);
   return { known, tricky, hard, seen: all.length };
 }
-// save a suggested list as one of the child's own word lists ("Suggested 9 Dec"); returns its name
-async function addSuggestedList(name, words) {
-  const ls = await loadStuLists(name, true), base = 'Suggested ' + new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
-  let ln = base, i = 2; while (ls.some(l => l.name === ln)) ln = `${base} (${i++})`;
-  ls.push({ name: ln, colour: LIST_COLOURS[ls.length % LIST_COLOURS.length], words: words.map(w => ({ w, known: false, status: 'Not seen yet', changed: '' })) });
-  stuLists[name] = ls; await saveStuLists(name); return ln;
+// the three kinds of suggested word, each saved as its own colour-coded list ("Known words · 9 Dec" and so on)
+const SUG_KINDS = [{ k: 'known', t: 'Known words', c: '#0f766e', why: 'read with no marks the last two times: for confidence' },
+  { k: 'tricky', t: 'Trickier words', c: '#257de0', why: 'self-corrected, hesitated, sounded out or wrong at some point: practise these' },
+  { k: 'hard', t: 'Very hard words', c: '#7c3aed', why: 'wrong more than once, or told last time: a small stretch' }];
+const sugKindOf = listName => SUG_KINDS.find(x => String(listName).startsWith(x.t + ' · '));
+async function addSuggestedList(name, S) {
+  const ls = await loadStuLists(name, true), day = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }), made = [];
+  for (const K of SUG_KINDS) { const W = (S[K.k] || []).map(w => w.w); if (!W.length) continue;
+    let ln = `${K.t} · ${day}`, i = 2; while (ls.some(l => l.name === ln)) ln = `${K.t} · ${day} (${i++})`;
+    ls.push({ name: ln, colour: K.c, words: W.map(w => ({ w, known: false, status: 'Not seen yet', changed: '' })) }); made.push(ln); }
+  stuLists[name] = ls; await saveStuLists(name); return made;
 }
