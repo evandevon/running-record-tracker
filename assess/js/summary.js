@@ -106,7 +106,11 @@ function livePassage(title) {
   if (!title) return null; const t = String(title).trim(), L = myPass && myPass.length ? myPass : PASSAGES;
   return L.find(p => p.title === t) || L.find(p => orcName(p.title) === orcName(t)) || null;
 }
-async function loadEveryone() { const out = {}; for (const st of roster) out[st.name] = await readStudent(st.name); return out; }
+async function loadEveryone() {
+  const out = {}, job = busyStart('Loading your data', roster.length);
+  try { for (const st of roster) { job.step(`${st.name} - readings.csv`); out[st.name] = await readStudent(st.name); } } finally { job.done(); }
+  return out;
+}
 // a school term in a calendar year: "2026 T3" (readings are grouped by this)
 const termKey = x => x.when && x.term ? `${x.when.getFullYear()} T${x.term}` : null;
 

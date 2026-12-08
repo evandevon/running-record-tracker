@@ -137,8 +137,10 @@ const listWordArr = w => [...new Set(String(w || '').split(/[\s,;]+/).map(x => x
 const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
 
 async function txtFiles(dirName) {
-  const d = await root.getDirectoryHandle(dirName, { create: true }), out = [];
-  for await (const [n, e] of d.entries()) if (e.kind === 'file' && /\.txt$/i.test(n) && !n.startsWith('~$')) out.push({ file: n, text: await (await e.getFile()).text() });
+  const d = await root.getDirectoryHandle(dirName, { create: true }), out = [], fs = [];
+  for await (const [n, e] of d.entries()) if (e.kind === 'file' && /\.txt$/i.test(n) && !n.startsWith('~$')) fs.push([n, e]);
+  const job = busyStart(`Loading ${dirName.toLowerCase()}`, fs.length);
+  try { for (const [n, e] of fs) { job.step(`${dirName}/${n}`); out.push({ file: n, text: await (await e.getFile()).text() }); } } finally { job.done(); }
   return out.sort((a, b) => a.file.localeCompare(b.file, 'en', { numeric: true }));
 }
 async function loadLibrary() {

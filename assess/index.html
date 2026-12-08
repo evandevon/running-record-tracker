@@ -29,6 +29,7 @@
 </header>
 <div class="folderMsg" id="folderMsg" role="status"></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="busy" id="busy" role="status" aria-live="polite" hidden><span class="busySpin" aria-hidden="true"></span><div class="busyTxt"><b id="busyTitle">Loading your data</b><div class="busyBar" id="busyBar"><i id="busyFill"></i></div><small id="busyFile"></small></div></div>
 <div class="demoBar" id="demoBar" role="status" hidden><b>Demo:</b> you’re exploring 36 made-up students. Try anything: nothing is saved to your computer. <button class="btn" id="demoLeave">Leave demo</button></div>
 <div class="wrap">
   <div class="grid" hidden>
@@ -321,6 +322,7 @@
 </dialog>
 <script src="../vendor/lame.min.js"></script>
 <script src="js/content.js"></script>
+<script src="js/busy.js"></script>
 <script src="js/pen.js"></script>
 <script src="js/render.js"></script>
 <script src="js/data.js"></script>

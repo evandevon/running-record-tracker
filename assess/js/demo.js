@@ -72,7 +72,8 @@ async function buildDemo() {
   // comprehension follows reading ability loosely, with a few clear profiles: fluent but not understanding, slow but understanding
   const DEMO_ZC = { 'Archie Fox': -2.2, 'Isla Patel': -2, 'Charlotte Reid': -1.8, 'Harry Brown': 2, 'Layla Haddad': 1.8, 'Leo Ahmed': 1.6 };
   const qProb = (zc, type) => 1 / (1 + Math.exp(-(1.3 + zc * 1.4 - (type === 'Inferential' ? 0.8 : type === 'Vocabulary' ? 0.4 : 0))));
-  for (const kid of DEMO_STUDENTS) {
+  const job = busyStart('Making the sample data', DEMO_STUDENTS.length);
+  try { for (const kid of DEMO_STUDENTS) { job.step(`${kid.name}’s readings`, 'Making');
     const name = kid.name, cls = kid.cls, yr = kid.yr, z = kid.z, dir = await sd.getDirectoryHandle(name, { create: true }), rows = [head];
     const lists = SAMPLE_LISTS.slice(0, z < -1 ? 2 : 1);
     await writeFile(dir, `${name} - word lists.csv`, csvFile([['List', 'Colour', 'Word', 'Status', 'Date changed'],
@@ -103,21 +104,23 @@ async function buildDemo() {
         sc ? `1:${Math.max(1, Math.round((err + sc) / sc))}` : '–', String(2 + Math.floor(rnd() * 3)), k++ === 0 ? 'Sample data' : '', ...qc, `${stem}/${base}.wav`]);
     }
     await writeFile(dir, `${name} - readings.csv`, csvFile(rows));
-  }
+  } } finally { job.done(); }
   return h;
 }
 async function startDemo() {
   if (!navigator.storage || !navigator.storage.getDirectory) { say('This browser can’t make the sample data. Try Chrome or Edge.'); return; }
   say('Setting up the sample data…');
+  const outer = busyStart('Setting up the sample data');      // one card for every step below
   try {
     const h = await buildDemo();
     demoMode = true; document.body.classList.add('demo');
     await useFolder(h, false, { demo: true });
     await rebuildMasters();
-    for (const st of roster) await refreshWordFile(st.name);      // fill in the known words from the sample readings
+    const wj = busyStart('Working out known words', roster.length);      // fill in the known words from the sample readings
+    try { for (const st of roster) { wj.step(`${st.name} - word lists.csv`); await refreshWordFile(st.name); } } finally { wj.done(); }
     $('#demoBar').hidden = false;
     allData = null; showView('home');
     say(`You’re exploring sample data: ${DEMO_STUDENTS.length} made-up students. Nothing is saved to your computer.`);
-  } catch (e) { console.warn(e); say('Couldn’t set up the sample data.'); }
+  } catch (e) { console.warn(e); say('Couldn’t set up the sample data.'); } finally { outer.done(); }
 }
 $('#demoLeave').onclick = () => disconnect();

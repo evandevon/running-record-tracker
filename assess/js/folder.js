@@ -118,10 +118,14 @@ async function useFolder(h, fresh, opts = {}) {
     if (n > 0 && !(await ask(`<b>“${esc(h.name)}” already has other things in it.</b> Set up reading checks here anyway? It adds Students, Passages and Word lists folders, two master spreadsheets and a READ ME.`, 'Set up here', 'Choose another folder'))) return chooseFolder();
   }
   root = h;
-  if (!ours) await setUp(h);
-  await loadStudents(!fresh);
-  if (typeof loadLibrary === 'function') await loadLibrary();
-  const free = !ours && !opts.demo && typeof addFreeStart === 'function' && await addFreeStart();      // a new folder starts with the free passages (firstrun.js)
+  const job = busyStart(opts.demo ? 'Opening the sample data' : `Opening “${h.name}”`);
+  let free = false;
+  try {
+    if (!ours) await setUp(h);
+    job.step('Students.csv'); await loadStudents(!fresh);
+    if (typeof loadLibrary === 'function') await loadLibrary();
+    free = !ours && !opts.demo && typeof addFreeStart === 'function' && await addFreeStart();      // a new folder starts with the free passages (firstrun.js)
+  } finally { job.done(); }
   if (typeof refreshPages === 'function') { allData = null; refreshPages(); }
   if (opts.demo) { setFolder('demo', 'Sample data (demo)'); return; }      // the demo is never remembered
   try { await idbSet('root', h); } catch { }
@@ -475,13 +479,15 @@ async function saveReading(r, opts = {}) {
 async function rebuildMasters() {
   if (!root) return;
   let sd; try { sd = await root.getDirectoryHandle(STUDENTS); } catch { return; }
-  const all = []; let head = null;
-  for await (const [name, e] of sd.entries()) {
-    if (e.kind !== 'directory') continue;
+  const all = [], ds = []; let head = null;
+  for await (const [name, e] of sd.entries()) if (e.kind === 'directory') ds.push([name, e]);
+  const job = busyStart('Updating the master spreadsheets', ds.length);
+  try { for (const [name, e] of ds) {
+    job.step(`${name} - readings.csv`);
     const rows = parseCsv(await readText(e, `${name} - readings.csv`) || ''); if (rows.length < 2) continue;
     if (!head) head = rows[0];
     for (const x of rows.slice(1)) { const o = {}; rows[0].forEach((h, k) => o[h] = x[k] ?? ''); all.push(o); }
-  }
+  } } finally { job.done(); }
   if (!head) { await writeFile(root, 'Master - all readings.csv', csvFile([['(No readings yet)']])); return; }
   const cols = [...new Set([...head, ...all.flatMap(o => Object.keys(o))])];
   const dkey = o => { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(o.Date || ''); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : (o.Date || ''); };
