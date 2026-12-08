@@ -3,6 +3,7 @@ Label: Open Reading Checks Y2 T2
 Edition: 2026
 Graphemes: ea (head), ear, are, ore, ure, ph, -ly, -ful, un-
 
+Text:
 Flying Foxes
 A flying fox is not a fox at all. It is a big bat with a head like a little dog.
 They have big eyes and sharp ears to help them at night.

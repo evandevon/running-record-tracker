@@ -3,6 +3,7 @@ Label: Open Reading Checks K T3
 Edition: 2026
 Graphemes: j, v, w, x, y, z, qu, ff, ll, ss, zz, ck, adjacent consonants
 
+Text:
 The Big Splash
 Min, Tad, Jess and Nan went to the pond.
 Six ducks sat on the pond.

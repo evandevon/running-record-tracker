@@ -1,5 +1,9 @@
 # Changelog
 
+## Reading check (2026-12-08): passage files get a Text: heading
+- Passage files now have a `Text:` heading: everything above it (Difficulty, Label, Edition, Graphemes) is details, never part of the text to mark. Line breaks in the text are kept when the app saves a passage (moving it on the ladder used to join it into one line).
+- Older files still read, including ones with a blank line before Edition/Graphemes, and ones where an older save joined `Edition: … Graphemes: …` onto the story. The 12 free passages use the new layout.
+
 ## Reading check (2026-12-05): free passages, Edition and Graphemes
 - **Open Reading Checks** in `library/open-reading-checks/`: 12 original decodable passages (Kindergarten Term 1 to Year 2 Term 4, about a minute each, difficulty 4–48), with `Expectations.csv`, `Sequence.csv` and a README. They are now the app's sample passages: **Passages › Add the 12 free passages** writes them to the folder with their difficulties.
 - Passage files can have `Edition:` and `Graphemes:` header lines. They used to be read as part of the passage text; now they're read, kept when a passage is edited or moved on the ladder, editable in the Passages dialog, and the sounds show in the passage list and next to the passage on Record.

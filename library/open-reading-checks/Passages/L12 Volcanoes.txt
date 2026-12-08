@@ -3,6 +3,7 @@ Label: Open Reading Checks Y2 T4
 Edition: 2026
 Graphemes: -sion, -tion, ey, ough, multi-syllable words, mixed alternative spellings
 
+Text:
 Volcanoes
 A volcano is an opening in the surface of the Earth.
 Deep under the ground, it is so hot that rock melts. This melted rock is called magma.

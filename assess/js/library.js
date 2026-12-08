@@ -48,25 +48,61 @@ let libLists = SAMPLE_LISTS, passSample = true, listSample = true, libTab = 'p',
 const oneLine = s => String(s || '').replace(/\s+/g, ' ').trim();
 
 // "Level: Year 2" / "Colour: #123456" lines at the top, then the body
-function parseTxt(text) {
-  const lines = (text || '').replace(/^﻿/, '').split(/\r?\n/), head = {};
-  // the header: "Key: value" lines at the top, with blank lines allowed between them (e.g. a gap before Edition and
-  // Graphemes), so none of it ends up in the text the child reads. It ends at the first other line.
-  let k = 0, end = 0;
-  for (; k < lines.length; k++) {
-    if (!lines[k].trim()) continue;
-    const m = /^\s*(title|difficulty|level|scheme|label|edition|graphemes|sounds|colour|color)\s*:\s*(.*)$/i.exec(lines[k]);
-    if (!m) break;
-    head[m[1].toLowerCase().replace('color', 'colour').replace('sounds', 'graphemes')] = m[2].trim(); end = k + 1;
+/* A passage file: details at the top, then a "Text:" heading, then the text, then an optional "Questions:" section.
+     Difficulty: 9
+     Label: Stage 4 Book 2
+     Edition: 2021
+     Graphemes: j, u, k, x, w
+
+     Text:
+     Mud.
+     Dad, Pip and I are on the logs.
+
+     Questions:
+     Literal | Where are Dad, Pip and I? | on the logs
+   Everything above "Text:" is details, never read aloud. Files without "Text:" (older ones, word lists) still work:
+   the details are the "Key: value" lines at the top, blank lines allowed between them. Details stuck to the start of
+   the text on one line (e.g. "Edition: 2021 Graphemes: j, u, k, x, w Mud. Dad…", from an older save) are moved back. */
+const HEAD_KEY = /^\s*(title|difficulty|level|scheme|label|edition|graphemes|sounds|colour|color)\s*:\s*(.*)$/i;
+const putHead = (head, k, v) => { head[k.toLowerCase().replace('color', 'colour').replace('sounds', 'graphemes')] = v.trim(); };
+// a details line with more stuck on (e.g. "Edition: 2021 Graphemes: j, u, k, x, w Mud. Dad…") becomes separate lines
+function splitJoined(line) {
+  const parts = line.split(/\s+(?=(?:difficulty|label|edition|graphemes|sounds)\s*:)/i), out = [];
+  for (const p of parts) {
+    const m = /^\s*(difficulty|edition)\s*:\s*(\S+)\s+(\S.*)$/i.exec(p) || /^\s*(graphemes|sounds)\s*:\s*((?:[^\s,]+,\s*)*[^\s,]+)\s+(\S.*)$/i.exec(p);
+    if (m && /[.!?]/.test(m[3])) out.push(`${m[1]}: ${m[2]}`, m[3]); else out.push(p);      // only when the rest is clearly the story
   }
-  k = end;
-  // an optional "Questions:" section at the end (questions.js)
-  const rest = lines.slice(k), qi = rest.findIndex(l => /^\s*questions\s*:\s*$/i.test(l));
-  return { head, body: (qi < 0 ? rest : rest.slice(0, qi)).join('\n'), questions: qi < 0 ? [] : parseQs(rest.slice(qi + 1)) };
+  return out;
 }
+function parseTxt(text) {
+  const lines = (text || '').replace(/^﻿/, '').split(/\r?\n/).flatMap(l => HEAD_KEY.test(l) ? splitJoined(l) : [l]), head = {};
+  const ti = lines.findIndex(l => /^\s*text\s*:\s*$/i.test(l)), qAt = lines.findIndex(l => /^\s*questions\s*:\s*$/i.test(l));
+  let k;
+  if (ti >= 0 && (qAt < 0 || ti < qAt)) {      // the new layout: everything above "Text:" is details
+    for (const l of lines.slice(0, ti)) { const m = HEAD_KEY.exec(l); if (m) putHead(head, m[1], m[2]); }
+    k = ti + 1;
+  } else {
+    let end = 0;
+    for (k = 0; k < lines.length; k++) {
+      if (!lines[k].trim()) continue;
+      const m = HEAD_KEY.exec(lines[k]); if (!m) break;
+      putHead(head, m[1], m[2]); end = k + 1;
+    }
+    k = end;
+  }
+  const rest = lines.slice(k), qi = rest.findIndex(l => /^\s*questions\s*:\s*$/i.test(l));
+  let body = (qi < 0 ? rest : rest.slice(0, qi)).join('\n').trim();
+  // repair: details joined onto the start of the text
+  for (let m; (m = /^(edition|difficulty|label)\s*:\s*(\S+)\s+|^(graphemes|sounds)\s*:\s*((?:[^\s,]+,\s*)*[^\s,]+)(?:\s+|$)/i.exec(body));) {
+    putHead(head, m[1] || m[3], m[2] || m[4]); body = body.slice(m[0].length).trimStart();
+  }
+  return { head, body, questions: qi < 0 ? [] : parseQs(rest.slice(qi + 1)) };
+}
+// the text as it should be written in the file: its own line breaks kept, tidy ends
+const textLines = s => String(s || '').replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/\s+$/, '')).join('\r\n').replace(/^(\r\n)+|(\r\n)+$/g, '');
 const passTxt = p => { const h = [p.num ? `Difficulty: ${p.num}` : '', p.label ? `Label: ${oneLine(p.label)}` : '',
     p.edition ? `Edition: ${oneLine(p.edition)}` : '', p.graphemes ? `Graphemes: ${oneLine(p.graphemes)}` : ''].filter(Boolean);
-  return (h.length ? h.join('\r\n') + '\r\n\r\n' : '') + p.text + '\r\n' + qsTxt(p.questions); };
+  return (h.length ? h.join('\r\n') + '\r\n\r\n' : '') + 'Text:\r\n' + textLines(p.raw || p.text) + '\r\n' + qsTxt(p.questions); };      // p.raw keeps the file's line breaks
 // difficulty 1–100 (p.num) and label from a passage's header; older files: a numeric "Level:" is the difficulty, a text one the label
 const isDiff = v => /^\s*\d{1,3}\s*$/.test(v || '') && +v >= 1 && +v <= 100;
 function levelInfo(head) {
@@ -92,7 +128,7 @@ async function loadLibrary() {
   let ps, ls;
   try { ps = await txtFiles(PASS_DIR); ls = await txtFiles(LIST_DIR); } catch (e) { console.warn(e); folderMsg('Couldn’t read the Passages or Word lists folder.'); return; }
   const mine = ps.map(f => { const { head, body, questions } = parseTxt(f.text); const stem = f.file.replace(/\.txt$/i, '');
-    return { id: 'F:' + f.file, file: f.file, title: head.title || stem, ...levelInfo(head), text: oneLine(body), questions }; }).filter(p => p.text);
+    return { id: 'F:' + f.file, file: f.file, title: head.title || stem, ...levelInfo(head), text: oneLine(body), raw: body, questions }; }).filter(p => p.text);
   myPass = mine; passSample = !mine.length;
   setPassages(passSample ? SAMPLE_PASSAGES : mine);
   const myLists = ls.map((f, k) => { const { head, body } = parseTxt(f.text);
@@ -159,13 +195,13 @@ function fillForm() {
   $('#dlNameLbl').textContent = isP ? 'Title' : 'List name';
   $('#dlLevelL').hidden = !isP; $('#dlSoundsL').hidden = !isP; $('#dlColourL').hidden = isP; $('#dlQs').hidden = !isP;
   $('#dlTextLbl').textContent = isP ? 'Passage' : 'Words';
-  $('#dlTextNote').textContent = isP ? 'type or paste it in; line breaks become spaces' : 'one per line, or separated by spaces or commas';
+  $('#dlTextNote').textContent = isP ? 'type or paste it in; line breaks are kept in the file, and the child sees one flowing passage' : 'one per line, or separated by spaces or commas';
   if (!libEdit.filled) {
     $('#dlName').value = isP ? x.title || '' : x.name || '';
     $('#dlLevel').value = x.num || ''; $('#dlLabel').value = x.label || (x.num ? '' : x.level || '');
     $('#dlEdition').value = x.edition || ''; $('#dlGraphemes').value = x.graphemes || '';
     $('#dlColour').value = isHex(x.colour) ? x.colour : LIST_COLOURS[lists.length % LIST_COLOURS.length];
-    $('#dlText').value = isP ? x.text || '' : listWordArr(x.words).join('\n');
+    $('#dlText').value = isP ? (x.raw || x.text || '').replace(/\r\n?/g, '\n') : listWordArr(x.words).join('\n');
     if (isP) qEditorFill(x.questions);
     libEdit.filled = true;
   }
@@ -182,7 +218,7 @@ async function saveItem() {
   if (file.toLowerCase() !== (old || '').toLowerCase() && await exists(dir, file)) { $('#dlPreview').textContent = `There’s already one called “${name}”. Choose another name.`; return; }
   const lv = parseInt($('#dlLevel').value, 10);
   const data = isP ? passTxt({ num: lv >= 1 && lv <= 100 ? lv : null, label: $('#dlLabel').value.trim(), edition: $('#dlEdition').value.trim(),
-      graphemes: $('#dlGraphemes').value.trim(), text: oneLine($('#dlText').value), questions: qEditorValue() }) : listTxt({ colour: $('#dlColour').value, words: $('#dlText').value });
+      graphemes: $('#dlGraphemes').value.trim(), text: oneLine($('#dlText').value), raw: $('#dlText').value, questions: qEditorValue() }) : listTxt({ colour: $('#dlColour').value, words: $('#dlText').value });
   try {
     await writeFile(dir, file, data);
     if (old && old !== file) { try { await dir.removeEntry(old); } catch { } }

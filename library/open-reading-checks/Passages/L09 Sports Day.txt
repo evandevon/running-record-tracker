@@ -3,6 +3,7 @@ Label: Open Reading Checks Y2 T1
 Edition: 2026
 Graphemes: review of all graphemes, two-syllable words, -er, -est, -es
 
+Text:
 Sports Day
 It was sports day at Tad's school.
 Kids from all the classes lined up.

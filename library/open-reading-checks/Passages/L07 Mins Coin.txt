@@ -3,6 +3,7 @@ Label: Open Reading Checks Y1 T3
 Edition: 2026
 Graphemes: oo (moon), oo (book), ow (cow), ou, oi, oy, le
 
+Text:
 Min's Coin
 Min had a big round coin.
 "I can get a toy boat with it!" she said.

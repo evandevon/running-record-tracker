@@ -3,6 +3,7 @@ Label: Open Reading Checks Y1 T2
 Edition: 2026
 Graphemes: ar, or, ir, ur, er, aw, air
 
+Text:
 Nests
 Birds can turn twigs and grass into a snug nest.
 A magpie lays its eggs in a nest high up in a tree.

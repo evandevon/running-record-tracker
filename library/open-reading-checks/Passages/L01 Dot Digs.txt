@@ -3,6 +3,7 @@ Label: Open Reading Checks K T1
 Edition: 2026
 Graphemes: s, a, t, p, i, n, m, d, g, o
 
+Text:
 Dot Digs
 Min and Tad sit on the mat.
 Dot is a dog.

@@ -3,6 +3,7 @@ Label: Open Reading Checks Y1 T4
 Edition: 2026
 Graphemes: a-e, e-e, i-e, o-e, u-e, open vowels (go, me, hi), ew, oe, ow (snow), ue, ui
 
+Text:
 Make a Mud Cake
 You will need:
 a bucket of dirt

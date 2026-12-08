@@ -3,6 +3,7 @@ Label: Open Reading Checks Y2 T3
 Edition: 2026
 Graphemes: soft c (ce, ci), soft g (ge, gi, dge), kn, wr, mb, -tion, -ous, -ture, au
 
+Text:
 The Giant Pumpkin
 Nan had a pumpkin patch at the edge of her garden.
 Nan planted a seed. "This is a magic seed," she said with a wink. "It will win first place at the Spring Show."

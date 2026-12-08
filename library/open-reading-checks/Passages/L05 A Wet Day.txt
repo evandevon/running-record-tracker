@@ -3,6 +3,7 @@ Label: Open Reading Checks Y1 T1
 Edition: 2026
 Graphemes: ai, ay, ee, ea, igh, ie, oa, y (my), y (happy), -ed, -ing
 
+Text:
 A Wet Day
 It kept raining all day.
 Min and Tad had to stay in.

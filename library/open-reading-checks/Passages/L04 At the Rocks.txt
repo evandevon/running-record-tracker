@@ -3,6 +3,7 @@ Label: Open Reading Checks K T4
 Edition: 2026
 Graphemes: sh, ch, th, ng, nk, wh
 
+Text:
 At the Rocks
 There is a lot to spot at the rocks.
 This is a crab.

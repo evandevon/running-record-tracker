@@ -3,6 +3,7 @@ Label: Open Reading Checks K T2
 Edition: 2026
 Graphemes: c, k, e, u, r, h, b, f, l
 
+Text:
 The Red Hat
 Mum got a red hat.
 Tad put the hat on.
