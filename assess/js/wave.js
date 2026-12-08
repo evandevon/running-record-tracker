@@ -77,7 +77,7 @@ function waveFor(holder, audio, blob, opts = {}) {
     q('[data-w="trim"]').onclick = async () => {
       const i0 = Math.floor(st.a * st.samples.length), i1 = Math.ceil(st.b * st.samples.length);
       audio.pause(); q('[data-w="trim"]').disabled = true; time.textContent = 'Trimming…';
-      await opts.onTrim(st.samples.slice(i0, i1), st.rate);
+      await opts.onTrim(st.samples.slice(i0, i1), st.rate, st.a * st.dur, (1 - st.b) * st.dur);      // + seconds cut off each end
     };
   }
   ro.observe(box);
@@ -96,12 +96,25 @@ function wavBlob(samples, rate) {
 // the result window: show the recording, and trimming saves the shorter version over the saved MP3
 function showResultWave() {
   if (!audioBlob) { $('#resWave').innerHTML = ''; return; }
-  waveFor($('#resWave'), $('#player'), audioBlob, { trim: true, onTrim: async (samples, rate) => {
+  waveFor($('#resWave'), $('#player'), audioBlob, { trim: true, onTrim: async (samples, rate, cutA, cutB) => {
     const r = res; if (!r) return;
+    trimTime(cutA, cutB);      // the reading time (and WCPM) shrink by what was cut; marks' times shift with the start
     audioBlob = wavBlob(samples, rate); r.audio = audioBlob; r.mp3 = null; mp3Blob = null; r.audioRev = (r.audioRev || 1) + 1;
     if (audioUrl) URL.revokeObjectURL(audioUrl); audioUrl = URL.createObjectURL(audioBlob); $('#player').src = audioUrl;
     showResultWave();
-    say(`Trimmed: the recording is now ${fmtT(samples.length / rate)}.${root ? ' Saving…' : ''}`);
-    if (root) { clearTimeout(saveTimer); saveReading(r); }
+    openResult();      // new reading time and WCPM
+    say(`Trimmed: the recording is now ${fmtT(samples.length / rate)}, and the reading time ${summary().seconds} s.${root ? ' Saving…' : ''}`);
+    if (root) { syncRes(); clearTimeout(saveTimer); saveReading(r); }
   } });
+}
+// cutting the ends off the recording takes the same time off the reading: the timer started and stopped with it
+function trimTime(cutA, cutB) {
+  if (t0 === null || tEnd === null) return;
+  const keep = Math.max(0.5, (tEnd - t0 - pausedTotal) / 1000 - cutA - cutB);
+  t0 += cutA * 1000; tEnd = t0 + pausedTotal + keep * 1000;
+  const shift = x => { if (x && typeof x.t === 'number') x.t = Math.max(0, Math.round((x.t - cutA) * 10) / 10); };
+  for (const l of Object.values(anns)) l.forEach(shift);
+  for (const l of Object.values(ins)) l.forEach(shift);
+  progress.forEach(shift);
+  tick(); renderData();
 }

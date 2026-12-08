@@ -4,7 +4,7 @@
 - Tap a word: its marks float around it as buttons with their full names. Tap one, or drag the word onto it; tap anywhere else to close. Sounded out is in the menu too (long press still works).
 - With a mouse, anything written above a word marks it Substituted and keeps the writing.
 - Hesitated (read right, but slowly or unsure) is now a standard mark.
-- Recordings show a waveform with a playhead; click or drag to move through them. After a reading, drag the handles and press Trim to cut the ends; the saved MP3 is replaced.
+- Recordings show a waveform with a playhead; click or drag to move through them. After a reading, drag the handles and press Trim to cut the ends; the saved MP3 is replaced, and the reading time (and so WCPM) shrinks by what was cut.
 - The tall "stopped here" bar asks whether to finish the reading, and finishes the recording if you say yes.
 - The passage list shows the difficulty first, easiest to hardest.
 - Scrolling: a finger scrolls the passage once a pen has been used; checked with mouse, finger, stylus and keys. The Record panel no longer runs off the right edge while recording.
