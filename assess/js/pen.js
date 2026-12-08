@@ -60,12 +60,8 @@ cv.addEventListener('pointerdown', e => {
   // a finger when a pen is in use: it never draws, but dragging it scrolls the passage (the page can't pan here)
   if (e.pointerType === 'touch' && ($('#penOnly').checked || penSeen)) { e.preventDefault(); cv.setPointerCapture(e.pointerId); cur = { scroll: true, y: e.clientY, top: scroller.scrollTop, pts: [p0] }; return; }
   e.preventDefault(); cv.setPointerCapture(e.pointerId);
-  // the word menu is open: drag the word itself onto a button, or a click anywhere else just closes the menu
-  if ($('#ring')) {
-    const w = ringFor !== null && anchorBox({ kind: 'w', idx: ringFor });
-    if (w && inBox(p0, w, 6)) { cur = { ghost: ghostStart(e), pts: [p0] }; return; }
-    closeRing(); cur = null; return;
-  }
+  // the word menu is open: a click anywhere but its buttons just closes it
+  if ($('#ring')) { closeRing(); cur = null; return; }
   const p = p0;
   if (inScrollZone(p)) { cur = { scroll: true, y: e.clientY, top: scroller.scrollTop, pts: [p] }; return; }
   if (t0 === null) { needStart(); return; }      // marks only once the reading (and its timer) has started
@@ -95,14 +91,12 @@ function removeLp() { if (lpDot) { lpDot.remove(); lpDot = null; } }
 cv.addEventListener('pointermove', e => {
   if (!cur) return;
   if (cur.scroll) { scroller.scrollTop = cur.top - (e.clientY - cur.y); return; }
-  if (cur.ghost) { ghostMove(e); return; }
   if (cur.erase) { for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { const q = pt(ev); cur.pts.push(q); cur.hits += eraseAt(q); } draw(); return; }
   for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) cur.pts.push(pt(ev));
   if (plen(cur.pts) >= 8) { clearTimeout(lpTimer); removeLp(); }
   draw();
 });
 const up = e => { clearTimeout(lpTimer); removeLp(); if (!cur) return; const s = cur; cur = null; if (s.scroll) return;
-  if (s.ghost) { ghostDrop(e); return; }
   if (s.erase) { if (!s.hits) undoStack.pop(); say(s.hits ? `Rubbed out ${s.hits} thing${s.hits === 1 ? '' : 's'}. Undo brings ${s.hits === 1 ? 'it' : 'them'} back.` : 'Nothing to rub out there.'); render(); return; }
   if (!s.long) handleStroke(s); else draw(); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -426,10 +420,10 @@ function removeAnn(id) {
 }
 
 /* ---------- the word menu (8 Dec 2026) ----------
-   A click or tap on a word floats its marks around it as buttons with full names. Tap a button, or drag the word
-   itself onto one (a ghost of the word follows the pointer). A mark the word already has is filled in; tapping it
-   again takes it off. A click anywhere else only closes the menu. A long press is still Sounded out. */
-let ringFor = null, ghostEl = null, ghostOver = null;
+   A click or tap on a word floats its marks around it as buttons with full names; tap one to apply it. A mark the
+   word already has is filled in; tapping it again takes it off. A click anywhere else only closes the menu. A long
+   press is still Sounded out. The ring floats over the whole window; a word at the very edge of the screen gets a two-column block beside it. */
+let ringFor = null;
 const MENU_NAME = { Inserted: 'Inserted before' };
 function openRing(w) {
   closeRing(); commitInk();
@@ -437,23 +431,36 @@ function openRing(w) {
   const have = new Set((anns[w.idx] || []).map(x => x.type));
   const items = TYPES.filter(isActive).map(t => ({ t, name: MENU_NAME[t] || t, on: have.has(t) }));
   if (have.size) items.push({ t: '', name: 'Clear all', on: false });
-  const r = document.createElement('div'); r.className = 'wmenu'; r.id = 'ring';
+  const r = document.createElement('div'); r.className = 'wmenu'; r.id = 'ring';      // fixed over the whole window
   r.setAttribute('role', 'toolbar'); r.setAttribute('aria-label', `Marks for “${clean(WORDS[w.idx])}”`);
   r.innerHTML = items.map(x => `<button type="button" class="wmb${x.on ? ' on' : ''}${x.t ? '' : ' clr'}" style="--c:var(${x.t ? VAR[x.t] : '--ink'})" data-t="${x.t}" aria-pressed="${x.on}"${x.t === 'Inserted' ? ' aria-label="Inserted word before this one"' : ''}>${x.t ? icon(x.t) : ''}<span>${esc(x.name)}</span></button>`).join('');
-  stage.appendChild(r);
-  // around the word on an ellipse, starting at the top and going clockwise; kept inside the passage area
-  const cx = w.x + w.w / 2, cy = w.y + w.h / 2, btns = [...r.children], n = btns.length;
-  const bw = Math.max(...btns.map(b => b.offsetWidth)), bh = btns[0].offsetHeight;
-  const rx = Math.max(w.w / 2 + bw / 2 + 14, bw * 1.05 + 10), ry = w.h / 2 + bh / 2 + Math.max(26, n * 4.2);
-  btns.forEach((b, k) => {
-    const a = -Math.PI / 2 + 2 * Math.PI * k / n;
-    let x = cx + rx * Math.cos(a) - b.offsetWidth / 2, y = cy + ry * Math.sin(a) - bh / 2;
-    x = Math.max(4, Math.min(stage.clientWidth - 62 - b.offsetWidth, x)); y = Math.max(4, y);
-    b.style.left = x + 'px'; b.style.top = y + 'px';
-  });
+  document.body.appendChild(r);
+  // always a ring centred on the word. It floats over the whole window (not clipped by the passage area), so it
+  // keeps its shape. Only when the word is so close to the edge of the screen that part of the ring would be off it,
+  // they sit in a neat two-column block beside the word instead (level with it, never over it).
+  const wb = passage.querySelector(`.w[data-kind="w"][data-idx="${w.idx}"] .wt`).getBoundingClientRect();
+  const btns = [...r.children], n = btns.length, ws = btns.map(b => b.offsetWidth), bw = Math.max(...ws), bh = btns[0].offsetHeight, pad = 6;
+  const cx = wb.left + wb.width / 2, cy = wb.top + wb.height / 2;
+  let rx = Math.max(wb.width / 2 + bw / 2 + 14, bw * 1.05 + 10), ry = wb.height / 2 + bh / 2 + Math.max(26, n * 4.2);
+  const onScreen = (x, y, bwi) => x - bwi / 2 >= pad && x + bwi / 2 <= innerWidth - pad && y - bh / 2 >= pad && y + bh / 2 <= innerHeight - pad;
+  const clash = ps => ps.some((p, k) => ps.some((q, j) => j > k && Math.abs(p.x - q.x) < (ws[k] + ws[j]) / 2 + 6 && Math.abs(p.y - q.y) < bh + 6));
+  const at = d => { const a = (d - 90) * Math.PI / 180; return { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) }; };
+  let pos = btns.map((b, k) => at(360 * k / n));
+  if (!pos.every((p, k) => onScreen(p.x, p.y, ws[k]))) {
+    // too near the edge of the screen for a ring (usually the last word on a line): a neat two-column block beside
+    // the word on the side with more room, level with it, never over it
+    const gap = 8, cols = 2, rows = Math.ceil(n / cols), blockW = cols * bw + gap, blockH = rows * bh + (rows - 1) * gap;
+    const right = innerWidth - wb.right >= wb.left;
+    const x0 = right ? Math.min(innerWidth - pad - blockW, wb.right + 14) : Math.max(pad, wb.left - 14 - blockW);
+    const y0 = Math.min(innerHeight - pad - blockH, Math.max(pad, cy - blockH / 2));
+    r.classList.add('block');
+    pos = btns.map((b, k) => ({ x: x0 + (k % cols) * (bw + gap) + bw / 2, y: y0 + Math.floor(k / cols) * (bh + gap) + bh / 2 }));
+    btns.forEach(b => { b.style.width = bw + 'px'; }); ws.fill(bw);
+  }
+  btns.forEach((b, k) => { b.style.left = (pos[k].x - ws[k] / 2) + 'px'; b.style.top = (pos[k].y - bh / 2) + 'px'; });
   r.addEventListener('click', e => { const b = e.target.closest('button'); if (b) applyMenu(b.dataset.t); });
   r.querySelector('button').focus({ preventScroll: true });
-  say(`“${clean(WORDS[w.idx])}”: tap a mark, or drag the word onto one. Click anywhere else to close.`);
+  say(`“${clean(WORDS[w.idx])}”: tap a mark. Click anywhere else to close.`);
 }
 function applyMenu(t) {
   const i = ringFor; if (i === null) return;
@@ -468,21 +475,9 @@ function applyMenu(t) {
   }
   render();
 }
-// dragging the word onto a button
-function ghostStart(e) {
-  ghostEl = document.createElement('div'); ghostEl.className = 'wghost'; ghostEl.textContent = clean(WORDS[ringFor]) || WORDS[ringFor];
-  ghostEl.style.fontSize = getComputedStyle(passage).fontSize; document.body.appendChild(ghostEl); ghostMove(e); return true;
-}
-function ghostMove(e) {
-  if (!ghostEl) return;
-  ghostEl.style.left = e.clientX + 'px'; ghostEl.style.top = e.clientY + 'px';
-  const b = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.closest && el.closest('#ring button'));
-  const btn = b ? b.closest('button') : null;
-  if (btn !== ghostOver) { if (ghostOver) ghostOver.classList.remove('hot'); ghostOver = btn; if (btn) btn.classList.add('hot'); }
-}
-function ghostDrop() {
-  const btn = ghostOver; if (ghostEl) ghostEl.remove(); ghostEl = null; ghostOver = null;
-  if (btn) applyMenu(btn.dataset.t);
-}
-function closeRing() { const r = $('#ring'); if (r) r.remove(); ringFor = null; if (ghostEl) { ghostEl.remove(); ghostEl = null; } }
+function closeRing() { const r = $('#ring'); if (r) r.remove(); ringFor = null; }
+// it sits on the page, so it closes when the passage scrolls, the window changes, or a press lands anywhere outside it
+scroller.addEventListener('scroll', () => { if ($('#ring')) closeRing(); });
+addEventListener('resize', () => { if ($('#ring')) closeRing(); });
+document.addEventListener('pointerdown', e => { if ($('#ring') && !e.target.closest('#ring') && e.target !== cv) closeRing(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeRing(); if (selAnn !== null) { selAnn = null; render(); } } });
