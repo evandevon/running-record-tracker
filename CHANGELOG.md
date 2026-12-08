@@ -1,5 +1,9 @@
 # Changelog
 
+## Reading check (2026-12-09, later): suggested word lists, old free passages replaced
+- **Suggested word list** on each child's summary, from every word they've read. It has three groups: a few **known** words (read with no marks the last two times), **trickier** words (self-corrected, hesitated, sounded out or wrong at some point) and a small set of **very hard** words (wrong more than once, or told last time). One button adds them as one of the child's own word lists.
+- Unedited copies of the older free passages in a folder (before the Year 1 re-order) are replaced automatically when the folder opens. Edited copies stay, and Passages › Free passages offers Update.
+
 ## Reading check (2026-12-09): summaries for each kind of user, finished readers, fluency guide, Year 1 passage order
 - **Summaries has four tabs.**
   - **My class:** a teacher's own class, remembered on that computer. It shows the class in reading order (with weeks since last read, how well they read their last book, and where they are for their age), what the class gets wrong, reading group ideas (ideas only, nothing is saved), and how the class has moved. That chart shows the middle half of the class and the expected line; tap names to add children's own lines. Today's sections follow.

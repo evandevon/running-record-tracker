@@ -183,11 +183,12 @@ function renderSummary() {
       ${[...R].reverse().map(x => { const i = R.indexOf(x); return `<tr data-ri="${i}"><td>${x.rec ? `<button class="btn sm" data-play="${i}" aria-label="Play ${esc(fmtDate(x.when))}">▶</button>` : ''}</td><td>${esc(x.date)}</td><td>T${esc(x.term ?? '')} W${esc(x.week)}</td><td>${esc(x.year)}</td><td>${esc(x.passage)}</td><td>${esc(x.label)}</td><td>${x.diff ?? '–'}</td><td>${x.exp != null ? `<span class="note">exp. ${x.exp}</span> ${vsTag(x.diff, x.exp)}${x.diff != null ? `<small class="tOff">${termsTxt(termsOff(x.diff, x.exp))}</small>` : ''}` : '–'}</td><td>${esc(x.wordsRead)}${x.total ? ' / ' + esc(x.total) : ''}</td><td>${x.errors ?? '–'}</td><td>${x.scn ?? '–'}</td>
         <td>${x.acc != null ? `${x.acc}% <span class="bandTag" style="--b:${BAND_COL[x.band] || '#888'}">${BAND_ICON[x.band] || ''} ${esc(x.band)}</span>${stepHint(x)}` : '–'}</td><td>${x.wcpm ?? '–'}</td><td>${esc(x.sc)}</td><td>${esc(x.expr)}</td><td>${x.comp != null ? `<span title="${esc(Q_TYPES.filter(t => x.qt[t]).map(t => `${t} ${x.qt[t]}`).join(' · '))}">${x.comp}%</span>` : x.qs === 'Skipped' ? '<span class="note">skipped</span>' : x.qs === 'Not asked' ? '<span class="note">not asked</span>' : '<span class="note">–</span>'}</td><td>${esc(x.note)}</td><td>${x.base ? `<button class="btn sm" data-sheet="${i}">Open</button>` : ''}</td><td><button class="btn sm delRd" data-delrd="${i}" aria-label="Delete the reading of ${esc(x.passage)} on ${esc(fmtDate(x.when))}" title="Delete this reading"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></td></tr>`; }).join('')}
       </tbody></table></div></section>
+    <section class="card sumCard" id="sugCard"><h3>Suggested word list</h3><div id="sugWords"><p class="note">Working it out from their readings…</p></div></section>
     <div class="sumTwo">
       <section class="card sumCard"><h3>Marks across all readings</h3>${marksHtml()}</section>
       <section class="card sumCard"><h3>Word lists</h3>${wordListsHtml()}</section>
     </div>`;
-  drawOne();
+  drawOne(); fillSuggest();
 }
 // the one-student charts (again on resize, so they always fill the width)
 function drawOne() {

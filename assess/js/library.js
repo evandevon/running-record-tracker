@@ -18,6 +18,20 @@ let myPass = [], orcPick = null, orcOpen = false;      // passages in the folder
 const orcFile = x => safeName(x.title) + '.txt';
 const orcName = t => String(t || '').replace(/^L\d+\s*/, '').replace(/[’']/g, '').toLowerCase();
 const orcHave = x => myPass.find(p => p.file.toLowerCase() === orcFile(x).toLowerCase() || p.title === x.title || orcName(p.title) === orcName(x.title));
+/* Older free-passage copies are replaced by the current ones automatically (9 Dec 2026, Ev: remove the old ones), but
+   only when nobody has edited them: the text is today's or a known earlier release's (fingerprints below). An edited
+   copy stays, and Passages › Free passages offers Update. Past readings keep the difficulty they were read at. */
+const orcNorm = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const orcHash = t => { let x = 5381; for (const c of orcNorm(t)) x = ((x * 33) ^ c.charCodeAt(0)) >>> 0; return x.toString(36); };
+const ORC_OLD = new Set(['ib4btf', '1m8s7uy', 'ec3pt9']);      // L06 Nests, L07 Min's Coin, L08 Make a Mud Cake before 9 Dec 2026
+async function orcRefresh() {
+  let n = 0; const dir = await root.getDirectoryHandle(PASS_DIR, { create: true });
+  for (const x of SAMPLE_PASSAGES) { const have = orcHave(x);
+    if (!orcOld(x, have) || !(orcNorm(have.text) === orcNorm(x.text) || ORC_OLD.has(orcHash(have.text)))) continue;
+    try { await writeFile(dir, orcFile(x), passTxt(x)); if (have.file.toLowerCase() !== orcFile(x).toLowerCase()) await dir.removeEntry(have.file); n++; } catch (e) { console.warn(e); return 0; } }
+  if (n) say(`Updated ${n} free passage${n === 1 ? '' : 's'} to the latest version (Year 1 re-ordered, 9 Dec 2026). Past readings keep their difficulty.`);
+  return n;
+}
 // a free passage in the folder from an older release (re-ordered 9 Dec 2026: different difficulty or file name)
 const orcOld = (x, have) => have && (have.num !== x.num || have.file.toLowerCase() !== orcFile(x).toLowerCase());
 const ORC_EXPECT = [['K', 1, 4], ['K', 2, 8], ['K', 3, 12], ['K', 4, 16], ['1', 1, 20], ['1', 2, 24], ['1', 3, 28], ['1', 4, 32], ['2', 1, 36], ['2', 2, 40], ['2', 3, 44], ['2', 4, 48]];
@@ -133,6 +147,7 @@ async function loadLibrary() {
   const mine = ps.map(f => { const { head, body, questions } = parseTxt(f.text); const stem = f.file.replace(/\.txt$/i, '');
     return { id: 'F:' + f.file, file: f.file, title: head.title || stem, ...levelInfo(head), text: oneLine(body), raw: body, questions }; }).filter(p => p.text);
   myPass = mine; passSample = !mine.length;
+  if (!passSample && await orcRefresh()) return loadLibrary();      // older free-passage copies replaced: read again
   setPassages(passSample ? SAMPLE_PASSAGES : mine);
   const myLists = ls.map((f, k) => { const { head, body } = parseTxt(f.text);
     return { file: f.file, name: f.file.replace(/\.txt$/i, ''), colour: isHex(head.colour) ? head.colour : LIST_COLOURS[k % LIST_COLOURS.length], words: listWordArr(body).join(' ') }; });

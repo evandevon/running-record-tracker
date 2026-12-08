@@ -245,3 +245,23 @@ $('#sumBody').addEventListener('click', e => {
 });
 // a tab chosen by hand goes back to the teacher's own class (capture: before the tab's own handler opens it)
 document.addEventListener('click', e => { if (e.target.closest('[data-smode]')) clsTemp = ''; }, true);
+
+/* ---------- One student: the suggested word list (suggestWords in stulists.js) ---------- */
+let sugRun = 0, sugNow = null;
+async function fillSuggest() {
+  const run = ++sugRun, name = sumData && sumData.name; if (!name || !$('#sugWords')) return;
+  const S = await suggestWords(name); if (run !== sugRun || !$('#sugWords')) return;
+  sugNow = S;
+  if (!S || !S.seen) { $('#sugWords').innerHTML = '<p class="note">No marked words yet: this appears after their first saved reading.</p>'; return; }
+  const col = (t, sub, L, cls) => `<div class="sugCol ${cls}"><b>${t} <span class="note">(${L.length})</span></b><span class="note">${sub}</span><div class="chips">${L.map(w => `<span class="chip" title="${esc(`Read ${w.n} time${w.n === 1 ? '' : 's'}: ${w.hist.map(h => ({ clean: '✓', shaky: '~', err: '✗', told: 'told' })[h.o]).join(' ')}`)}">${esc(w.w)}</span>`).join('') || '<span class="note">none yet</span>'}</div></div>`;
+  const first = name.split(' ')[0], picked = [...S.known, ...S.tricky, ...S.hard].map(w => w.w);
+  $('#sugWords').innerHTML = `<div class="sugGrid">${col('Known', 'read cleanly the last two times: for confidence', S.known, 'k')}${col('Trickier', 'shaky or wrong at some point: practise these', S.tricky, 't')}${col('Very hard', 'wrong more than once, or told last time: a small stretch', S.hard, 'h')}</div>
+    <div class="bar" style="margin-top:10px">${picked.length ? `<button class="btn sm pri" id="sugAdd">＋ Add these ${picked.length} as one of ${esc(first)}’s word lists</button>` : ''}<span class="note">Hover a word to see how each reading went (✓ clean · ~ shaky · ✗ wrong).</span></div>
+    ${howP(`From every word ${esc(first)} has read in a passage (${S.seen} different words; names left out). <b>Known</b>: read with no marks at least twice, including the last two times; longer words and words from harder passages first. <b>Trickier</b>: self-corrected, hesitated, sounded out or wrong at some point, but not stuck. <b>Very hard</b>: wrong the last time and more than once before, or told the last time.`)}`;
+}
+$('#sumBody').addEventListener('click', async e => {
+  if (e.target.id !== 'sugAdd' || !sugNow || !sumData) return;
+  const b = e.target, name = sumData.name; b.disabled = true;
+  try { const ln = await addSuggestedList(name, [...sugNow.known, ...sugNow.tricky, ...sugNow.hard].map(w => w.w)); wantStudent = name; await openSummaries(); say(`✓ Added “${ln}” to ${name.split(' ')[0]}’s word lists. Known words will tick themselves off as they’re read.`); }
+  catch (err) { console.warn(err); b.disabled = false; say('Not saved: is their word lists file open in Excel?'); }
+});

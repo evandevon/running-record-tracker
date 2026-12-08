@@ -158,3 +158,41 @@ $('#dlgStuLists').addEventListener('click', async e => {
 $('#dwCopy').addEventListener('change', e => { const c = e.target.dataset.cls; if (c !== undefined) for (const x of e.target.closest('fieldset').querySelectorAll('input[value]')) x.checked = e.target.checked; });
 $('#btnStuLists').onclick = () => openStuLists();
 applyLists();      // no student chosen yet: no list colours
+/* ---------- a suggested word list for one child, from their readings (9 Dec 2026, Ev) ----------
+   Every word they've read, with what happened each time: clean (correct, no marks), shaky (correct but self-corrected,
+   hesitated, sounded out, repeated or appealed), error, or told. Words only ever seen with a capital (names) are left out.
+     Known       read cleanly at least twice, including the last two times: a few, for confidence (longer words first)
+     Trickier    shaky or wrong at some point but not stuck: worth practising
+     Very hard   wrong the last time and wrong more than once, or told the last time: a small stretch set */
+const SHAKY = new Set(['Self-corrected', 'Hesitated', 'Sounded out', 'Repeated', 'Appealed']);
+async function suggestWords(name, n = { known: 4, tricky: 6, hard: 3 }) {
+  const words = {}; if (!root || typeof readStudent !== 'function') return null;
+  const { sDir, reads } = await readStudent(name); if (!sDir) return null;
+  for (const x of reads) {
+    if (!x.base) continue;
+    const f = await fileIn(sDir, x.base + ' - words.csv'); if (!f) continue;
+    const rows = parseCsv(await f.text()), h = rows[0] || [], cW = h.indexOf('Word'), cR = h.indexOf('Result'), cM = h.indexOf('Marks'), once = {};
+    const rank = { clean: 0, shaky: 1, err: 2, told: 3 };
+    for (const r of rows.slice(1)) {
+      const raw = String(r[cW] || '').replace(/[^\p{L}\p{N}'’-]/gu, ''), k = wkey(raw), res = r[cR]; if (!k || res === 'Not read' || res === 'Inserted') continue;
+      const m = String(r[cM] || '').split(';').map(s => s.trim()), o = res === 'Error' ? (m.includes('Told') ? 'told' : 'err') : m.some(t => SHAKY.has(t)) ? 'shaky' : 'clean';
+      if (!once[k] || rank[o] > rank[once[k].o]) once[k] = { o, raw };
+    }
+    for (const [k, { o, raw }] of Object.entries(once)) { const w = words[k] = words[k] || { w: k, lower: false, hist: [], top: 0 };
+      if (raw[0] === raw[0].toLowerCase()) w.lower = true; w.hist.push({ when: x.when, o }); if (x.diff != null) w.top = Math.max(w.top, x.diff); }
+  }
+  const all = Object.values(words).filter(w => w.lower && w.w.length > 1).map(w => { const H = w.hist.sort((a, b) => a.when - b.when), last = H[H.length - 1].o;
+    return { ...w, n: H.length, last, bad: H.filter(h => h.o === 'err' || h.o === 'told').length, told: H.filter(h => h.o === 'told').length, shaky: H.filter(h => h.o === 'shaky').length,
+      clean2: H.length >= 2 && H.slice(-2).every(h => h.o === 'clean'), lastWhen: +H[H.length - 1].when }; });
+  const hard = all.filter(w => (w.last === 'err' && w.bad >= 2) || w.last === 'told').sort((a, b) => (b.bad + b.told) - (a.bad + a.told) || b.lastWhen - a.lastWhen).slice(0, n.hard);
+  const tricky = all.filter(w => !hard.includes(w) && !w.clean2 && (w.bad || w.shaky)).sort((a, b) => (b.last !== 'clean') - (a.last !== 'clean') || (b.bad * 2 + b.shaky) - (a.bad * 2 + a.shaky) || b.lastWhen - a.lastWhen).slice(0, n.tricky);
+  const known = all.filter(w => w.clean2).sort((a, b) => (b.w.length + b.top / 8) - (a.w.length + a.top / 8)).slice(0, n.known);
+  return { known, tricky, hard, seen: all.length };
+}
+// save a suggested list as one of the child's own word lists ("Suggested 9 Dec"); returns its name
+async function addSuggestedList(name, words) {
+  const ls = await loadStuLists(name, true), base = 'Suggested ' + new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  let ln = base, i = 2; while (ls.some(l => l.name === ln)) ln = `${base} (${i++})`;
+  ls.push({ name: ln, colour: LIST_COLOURS[ls.length % LIST_COLOURS.length], words: words.map(w => ({ w, known: false, status: 'Not seen yet', changed: '' })) });
+  stuLists[name] = ls; await saveStuLists(name); return ln;
+}

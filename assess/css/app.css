@@ -756,3 +756,5 @@ dialog.saveErr ol{margin:0;padding-left:22px}dialog.saveErr li{margin:4px 0}
 .ovRow{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;align-items:flex-start}.ovRow>.sumCard{margin:0;min-width:0;flex:1 1 300px}.ovRow>.sumCard:first-child{flex:2 1 600px}
 .secH2{font-size:24px;margin:26px 0 8px}.gTag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--accent-bg);margin:1px 2px}
 .sumHead .finBtn{margin-left:8px}.sumHead .st-f{margin-left:10px}
+.sugGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.sugCol{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.sugCol.k{border-top:4px solid #0f766e}.sugCol.t{border-top:4px solid #257de0}.sugCol.h{border-top:4px solid #7c3aed}.sugCol .chips{margin-top:6px}
