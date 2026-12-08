@@ -1,28 +1,29 @@
 Difficulty: 10
 Label: Open Reading Checks K T3 (mid)
 Edition: 2026
-Graphemes: practice, no new sounds (newest: c, k, e, u, r, h, b, f, l)
+Graphemes: j, v, w, x, y, z, ff, ll, ss, zz, ck; no adjacent consonants yet (first half of next term's new sounds, plus all earlier ones)
 
 Text:
 Nan's Hen
 Nan has a red hen.
 The hen is Pip.
-Pip digs up bugs in the mud.
-Pip sits in a hut.
-"Is it an egg?" said Min.
-Min gets Pip up.
-It is not an egg.
-It is ten eggs!
-Nan put the eggs in a tub.
-Dot sat at the tub.
-"Get up, Dot!" said Nan.
-Dot ran to the mat.
-Dot was sad.
-Nan hugs Dot.
+Pip pecks at bugs in the mud.
+Pip sits in a box in the hut.
+"Is Pip on an egg?" said Min.
+Min gets Pip off the box.
+Yes! It is six eggs!
+"Can I hug Pip?" said Min.
+Pip will peck!
+Nan puts the eggs in a jug.
+Dot sits at the jug.
+"Off, Dot!" said Nan.
+Dot is sad.
+Nan gets Dot a bun.
+Yum! Dot is not sad.
 
 Questions:
 Literal | What is the name of Nan’s hen? | Pip
-Literal | How many eggs were there? | Ten
-Inferential | Why did Nan tell Dot to get up? | Dot was too close to the eggs / might hurt the eggs
-Inferential | Why did Nan hug Dot? | Dot was sad, so she made Dot feel better
-Vocabulary | What is a “hut” in this story? | A little shed for the hen
+Literal | How many eggs were there? | Six
+Inferential | Why couldn’t Min hug Pip? | Pip would peck her
+Inferential | Why did Nan tell Dot to get off? | Dot might break the eggs
+Vocabulary | What does “pecks” mean? | Hits or picks with its beak

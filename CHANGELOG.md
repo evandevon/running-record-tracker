@@ -3,8 +3,8 @@
 ## Reading check (2026-12-09, before lunch): loading card
 - When reading the folder takes more than a moment, a card in the bottom right shows what's happening ("Opening “Reading checks”", "Loading your data"), with a moving progress bar and the file being read, e.g. "Reading Ava Smith - readings.csv · 12 of 36". Quick loads don't show it. It moves more gently for people who turn down motion.
 
-## Open Reading Checks (2026-12-09, late morning): 11 in-between practice passages
-- One new passage in each gap between the 12 end-of-term passages, so there are now 23 (difficulties 4, 6, 8 … 48). The new ones add no new sounds: they're more reading with what's been taught, at about the middle of each term.
+## Open Reading Checks (2026-12-09, late morning): 11 half-step passages
+- One new passage in each gap between the 12 end-of-term passages, so there are now 23 (difficulties 4, 6, 8 … 48). Each half-step passage brings in the first half of the next term's new sounds (what's usually taught by the middle of the term) and sits between its neighbours in length, so it's a real step between them, not the same level again. For example, Min and Tad (6) adds c, k, e, u; The Sheep Dog (22) adds a-e, i-e, o-e.
   - Kindergarten: Min and Tad (6), Nan's Hen (10), Frogs (14)
   - Year 1: Fish and Chips (18), The Sheep Dog (22), The Kite (26), The Farm Fair (30)
   - Year 2: The Lost Toy (34), The Treehouse (38), Wombats (42), The Science Fair (46)

@@ -1,27 +1,25 @@
 Difficulty: 22
 Label: Open Reading Checks 1 T2 (mid)
 Edition: 2026
-Graphemes: practice, no new sounds (newest: ai, ay, ee, ea, igh, ie, oa, y (my), y (happy), -ed, -ing)
+Graphemes: a-e, i-e, o-e (first half of next term's new sounds, plus all earlier ones)
 
 Text:
 The Sheep Dog
-Ben has a sheep dog. She is Meg.
-Meg runs fast and she can leap high.
-Each day, Meg and Ben go up the green hill.
-Meg finds the sheep and keeps them in a bunch.
-Then, on a wet day, Meg did not see the sheep.
-Then Meg sniffed and sniffed. Bleat, bleat!
-A lamb was stuck in the deep creek!
+Ben has a sheep dog. Her name is Meg.
+Meg can run fast and leap up high.
+Each day, Meg and Ben go up the green hill to the sheep.
+Then, on a wet day, a sheep was not with the rest.
+Meg sniffed and sniffed. Bleat! Bleat!
+The sheep was stuck in the deep creek, and the water was rising!
 Meg yapped and yapped.
-Ben ran to the creek. He waded in and got the lamb.
-The lamb was wet, but it was not sick.
-Meg licked the lamb on the cheek.
-That night, Ben fed Meg a treat.
-"You are the best sheep dog," he said.
+Ben ran to the creek. He waded in and lifted the sheep up.
+Meg licked its nose.
+That night, Ben gave Meg a bone and a pat.
+"You are the best sheep dog," he said. "You saved the sheep!"
 
 Questions:
 Literal | What is the name of Ben’s dog? | Meg
-Literal | Where was the lamb stuck? | In the deep creek
-Inferential | How did Meg find the lamb? | She sniffed and heard it bleat
-Inferential | Why did Ben give Meg a treat? | She helped save the lamb
-Vocabulary | What does “bleat” mean? | The sound a sheep or lamb makes
+Literal | Where was the sheep stuck? | In the deep creek
+Inferential | Why was the sheep in danger? | The water was rising
+Inferential | Why did Ben give Meg a bone? | She helped save the sheep
+Vocabulary | What does “waded” mean? | Walked through water

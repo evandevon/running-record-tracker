@@ -1,27 +1,23 @@
 Difficulty: 30
 Label: Open Reading Checks 1 T4 (mid)
 Edition: 2026
-Graphemes: practice, no new sounds (newest: ar, or, ir, ur, er, aw, air)
+Graphemes: oo (moon), oo (book), ow (cow) (first half of next term's new sounds, plus all earlier ones)
 
 Text:
 The Farm Fair
 On Saturday, Mia and her dad went to the farm fair.
-There were cows, pigs and a big black horse.
+There were cows, pigs, goats and a big brown horse.
 Mia's first stop was the chicks.
-They were soft and fluffy, and they chirped in a corner.
-Next, Mia saw a man clipping a sheep.
-He was fast. Its thick coat came off in a big curl.
-Then Mia had a turn on the horse.
-She sat up high and held on to the strap.
-"Hold on firm," said the farmer.
+Next, Mia saw a man clipping a sheep. Its thick wool came off in a big curl.
+Then Mia had a turn on the horse. She sat up high and held on tight.
 The horse trotted up and down the yard.
-At the end of the day, Mia and Dad got corn on a stick.
-Mia was tired, but her smile was huge.
+At lunch, Mia and Dad had corn on a stick and a cool drink.
+At the end of the day, Mia was tired, but she had a big smile.
 "Can we come back next time?" she said.
 
 Questions:
 Literal | What was Mia’s first stop? | The chicks
-Literal | What did Mia and Dad eat? | Corn on a stick
-Inferential | Why did the farmer say “Hold on firm”? | So Mia would not fall off the horse
-Inferential | Did Mia like the fair? How do you know? | Yes: her smile was huge and she wants to come back
-Vocabulary | What does “clipping” mean here? | Cutting the sheep’s wool (coat) off
+Literal | What did Mia and Dad have for lunch? | Corn on a stick and a cool drink
+Inferential | Why did Mia hold on tight? | So she would not fall off the horse
+Inferential | Did Mia like the fair? How do you know? | Yes: she smiled and wants to come back
+Vocabulary | What does “clipping” mean here? | Cutting the sheep’s wool off

@@ -1,29 +1,26 @@
 Difficulty: 26
 Label: Open Reading Checks 1 T3 (mid)
 Edition: 2026
-Graphemes: practice, no new sounds (newest: a-e, e-e, i-e, o-e, u-e, open vowels (go, me, hi), ew, oe, ow (snow), ue, ui)
+Graphemes: ar, or, er (first half of next term's new sounds, plus all earlier ones)
 
 Text:
 The Kite
 Jake made a kite with his mum.
 The kite was red and white, with a long tail.
-On a windy day, Jake went to the beach with his kite.
-The wind blew and blew.
-Jake ran and let the line go.
-Up, up, up went the kite!
-It flew high in the sky, like a gull.
+On a windy day, Jake and Mum went to the park.
+Lots of kids flew their kites in the park.
+Jake ran and let the string go.
+Up, up, up went the kite! It went higher and higher.
 Then the wind stopped, and the kite fell.
-It got stuck on the top of a tree.
-Jake was sad. "My kite!" he said.
-His mum got a long pole.
-She gave the kite a poke. It fell with a thud.
-The kite had a hole in it.
-"We can fix it at home," said Mum.
+It got stuck in the top of a tall tree.
+Mum got a long stick from the car.
+She gave the kite a poke, and it fell with a thud.
+"We can fix it at home," said Mum. "We have tape."
 Jake smiled. "Then we can fly it on the next windy day!"
 
 Questions:
 Literal | Who made the kite with Jake? | His mum
-Literal | Where did the kite get stuck? | On the top of a tree
+Literal | Where did the kite get stuck? | In the top of a tall tree
 Inferential | Why did the kite fall? | The wind stopped
 Inferential | How did Jake feel at the end? How do you know? | Happy again: he smiled and wants to fly it
-Vocabulary | What is a “pole”? | A long stick
+Vocabulary | What does “poke” mean? | A quick push with something pointy

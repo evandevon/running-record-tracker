@@ -1,29 +1,24 @@
 Difficulty: 18
 Label: Open Reading Checks 1 T1 (mid)
 Edition: 2026
-Graphemes: practice, no new sounds (newest: sh, ch, th, ng, nk, wh)
+Graphemes: ai, ay, ee, ea (first half of next term's new sounds, plus all earlier ones)
 
 Text:
 Fish and Chips
-Dad and Jess went to the fish shop.
-"What do you want?" said Dad.
+Dad and Jess went to the fish shop at the beach.
 "Fish and chips!" said Jess.
-The man in the shop got a fish.
-He put it in a hot pan.
-Hiss, hiss! The fish went crisp.
-Then he put the chips in the pot.
-Jess sat on a bench.
-The man put the fish and chips in a box.
+The man put a fish in a hot pan. Hiss!
+Jess sat on a seat to wait.
 "Thanks!" said Jess.
-Dad and Jess went to sit on the rocks.
-Jess had a chip.
-Then a gull got the chip from Jess!
-"That gull is a pest!" said Jess.
-Dad and Jess had a big grin.
+Dad and Jess sat on the sand next to the sea.
+Jess had a chip. It was hot and crisp.
+Then a gull swept past and got the chip!
+"Stop!" said Jess. "That gull is a pest!"
+It was a fun day at the beach.
 
 Questions:
-Literal | What did Jess want? | Fish and chips
-Literal | Where did Dad and Jess go to eat? | To the rocks
-Inferential | Why did Jess call the gull a pest? | It took her chip
-Inferential | How did Dad and Jess feel at the end? How do you know? | Happy / it was funny: they grinned
+Literal | Where was the fish shop? | At the beach
+Literal | What took Jess’s chip? | A gull
+Inferential | Why did Jess call the gull a pest? | It stole her chip
+Inferential | Did Jess have a good day? How do you know? | Yes: it says it was a fun day
 Vocabulary | What does “crisp” mean? | Crunchy

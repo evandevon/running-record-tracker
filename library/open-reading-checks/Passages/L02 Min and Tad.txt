@@ -1,22 +1,24 @@
 Difficulty: 6
 Label: Open Reading Checks K T2 (mid)
 Edition: 2026
-Graphemes: practice, no new sounds (newest: s, a, t, p, i, n, m, d, g, o)
+Graphemes: c, k, e, u (first half of next term's new sounds, plus all earlier ones)
 
 Text:
 Min and Tad
-Min sat on a mat.
-Tad sat in the sand.
-Dot dips in a pit.
-Tad pats Dot.
-Dot is not sad.
-Min tips sand in a pan.
-Min and Tad dig and dig.
-Dot naps in the sand.
+Min and Tad sit in the sun.
+Dot sat up.
+Dot dug in the mud.
+"Dot!" said Min.
+Dot is a mud dog.
+Tad gets a pan.
+Tad tips it on Dot.
+Dot is not a mud dog!
+Min pats Dot.
+Dot naps in the sun.
 
 Questions:
-Literal | What did Min sit on? | A mat
-Literal | What did Min tip into the pan? | Sand
-Inferential | Was Dot happy? How do you know? | Yes: Dot was not sad, and Tad patted Dot
-Inferential | Where do you think Min and Tad are? | At the beach / in a sandpit
-Vocabulary | What does “tips” mean here? | Pours it out
+Literal | Where did Dot dig? | In the mud
+Literal | What did Tad tip on Dot? | A pan (of water)
+Inferential | Why was Dot a “mud dog”? | She dug in the mud and got muddy
+Inferential | Why did Tad tip the pan on Dot? | To wash the mud off
+Vocabulary | What does “naps” mean? | Has a short sleep

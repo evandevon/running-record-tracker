@@ -1,27 +1,25 @@
 Difficulty: 14
 Label: Open Reading Checks K T4 (mid)
 Edition: 2026
-Graphemes: practice, no new sounds (newest: j, v, w, x, y, z, qu, ff, ll, ss, zz, ck, adjacent consonants)
+Graphemes: sh, ch, th (first half of next term's new sounds, plus all earlier ones)
 
 Text:
 Frogs
 Frogs swim in ponds and hop on wet logs.
-A frog has big back legs.
-It can jump and swim well.
-A frog can sit still on a rock.
+A frog has big back legs to jump and swim.
 Its skin is wet and it has spots.
-Zap! The frog gets a big fat bug.
+Zap! The frog snaps up a bug.
+A frog puffs up its chin. Ribbit!
 Frogs put eggs in the pond.
-The eggs are soft and wet.
+The eggs sit in a big, wet clump.
 Black tadpoles swim from the eggs.
-The tadpoles swim and swim.
 Then the tadpoles get legs.
-Hop, hop! The tadpoles are frogs!
-Ribbit! A frog sits on a log at dusk.
+Then they hop up on a log. They are frogs!
+Shh! Can you spot a frog at dusk?
 
 Questions:
-Literal | Where do frogs put their eggs? | In the pond
+Literal | What do frogs use their big back legs for? | To jump and swim
 Literal | What comes out of the eggs? | Tadpoles
-Inferential | Why do you think a frog has big back legs? | To jump and swim
 Inferential | What does “Zap!” tell us about how a frog gets a bug? | It is very quick
-Vocabulary | What does “dusk” mean? | The time when it gets dark, after sunset
+Inferential | When is a good time to look for frogs? | At dusk / in the evening
+Vocabulary | What is a “clump”? | A lot of things stuck together

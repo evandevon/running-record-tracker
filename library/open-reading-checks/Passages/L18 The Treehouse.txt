@@ -1,27 +1,27 @@
 Difficulty: 38
 Label: Open Reading Checks 2 T2 (mid)
 Edition: 2026
-Graphemes: practice, no new sounds (newest: review of all graphemes, two-syllable words, -er, -est, -es)
+Graphemes: ea (head), ear, -ly, un- (first half of next term's new sounds, plus all earlier ones)
 
 Text:
 The Treehouse
 Sam and his big sister Kate wanted a treehouse.
-Their dad said they could make it in the old gum tree.
-On Saturday morning, they started work.
-Dad cut the planks, and Kate checked that each plank was the right length.
-Sam held the nails and passed them up the ladder.
+Their dad said they could make one in the old gum tree near the shed.
+On Saturday morning, they began.
+Dad cut the planks, and Kate checked that each one was the right length.
+The planks were heavy, so Sam held the ladder steady.
 Bang, bang, bang! The deck was finished by lunch.
 After lunch, they made the walls and a little window.
 Kate painted the roof bright yellow.
-Sam found an old blanket and a big soft pillow.
-By sunset, the treehouse was done.
-Sam and Kate went up the ladder with a torch and a bag of snacks.
-They looked out the window at the first stars.
-"This is the coolest spot on the planet," said Sam.
+Sam unpacked an old blanket and a soft pillow.
+By sunset, the treehouse was ready.
+Sam and Kate quickly went up with a torch and a bag of snacks.
+They could hear the birds in the trees.
+"This is the best spot on the planet," said Sam. "I want to sleep up here!"
 
 Questions:
-Literal | Where did they make the treehouse? | In the old gum tree
+Literal | Where did they make the treehouse? | In the old gum tree near the shed
 Literal | What colour did Kate paint the roof? | Bright yellow
-Inferential | Why did Kate check each plank? | So it was the right length and fits
+Inferential | Why did Sam hold the ladder steady? | The planks were heavy, so it had to be safe
 Inferential | Why did they take a torch? | It was getting dark (after sunset)
-Vocabulary | What does “sunset” mean? | When the sun goes down in the evening
+Vocabulary | What does “unpacked” mean? | Took things out of a bag or box

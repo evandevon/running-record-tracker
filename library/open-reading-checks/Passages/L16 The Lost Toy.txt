@@ -1,28 +1,25 @@
 Difficulty: 34
 Label: Open Reading Checks 2 T1 (mid)
 Edition: 2026
-Graphemes: practice, no new sounds (newest: oo (moon), oo (book), ow (cow), ou, oi, oy, le)
+Graphemes: -er, -es, two-syllable words (first half of next term's new sounds, plus all earlier ones)
 
 Text:
 The Lost Toy
 Roy had a toy koala called Lou.
-He took Lou with him all the time.
 On Monday, Roy and his mum went to town to look for new boots.
 When they got home, Roy shouted, "Lou is lost!"
-Lou was not in his room. Lou was not in the car.
-Roy began to cry. His mum gave him a hug.
-"We can go back to the shops," she said. "Let's think."
-They went back to the shoe shop.
-The man at the counter smiled.
+Lou was not in the car or in the boxes in his room.
+Roy got sadder and sadder.
+"We can go back to the shops," said Mum.
+At the shoe shop, the man at the counter smiled.
 "Is this your koala?" he said.
-Lou was on a shelf next to a pile of boots!
+Lou was on a shelf, next to the shoe boxes!
 Roy jumped for joy. He held Lou tight.
-"Now you can never get lost again," he said.
-That night, Lou had a good sleep on Roy's pillow.
+That night, Lou had a good sleep on Roy's pillow, and Roy slept better too.
 
 Questions:
 Literal | What is Lou? | Roy’s toy koala
-Literal | Where did they find Lou? | On a shelf in the shoe shop, next to the boots
+Literal | Where did they find Lou? | On a shelf next to the shoe boxes
 Inferential | How did Lou get lost? | Roy left him at the shoe shop
-Inferential | How did Roy feel when Lou was found? How do you know? | Very happy: he jumped for joy
+Inferential | Why did Roy sleep better that night? | Lou was back with him
 Vocabulary | What is a “counter” in a shop? | The long table where you pay

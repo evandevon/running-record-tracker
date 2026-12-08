@@ -39,7 +39,7 @@ In short:
 [Reading check](https://evandevon.github.io/running-record-tracker/assess/) is a stripped-back page for trying the actual assessment: pick a sample student and passage, press Start, and mark with a pen while the child reads from a printout. Finish gives you the recording (MP3), a marked sheet (save as PDF from the print window) and the data (CSV). Students, passages and word lists are made-up samples for now; nothing is saved unless you download it.
 
 ## Free reading passages
-[library/open-reading-checks](library/open-reading-checks) has 23 short, original decodable passages from Kindergarten to Year 2: one for the end of each term and a practice passage halfway between. Each one is about a minute's reading and only uses the letters and sounds taught by then. In the Reading check, open **Passages** and choose **Add the 12 free passages**, or copy the files into your own Passages folder. The folder also has the expected-progress markers (`Expectations.csv`) and the phonics sequence (`Sequence.csv`).
+[library/open-reading-checks](library/open-reading-checks) has 23 short, original decodable passages from Kindergarten to Year 2: one for the end of each term and a half-step passage halfway between. Each one is about a minute's reading and only uses the letters and sounds taught by then. In the Reading check, open **Passages** and choose **Add the 12 free passages**, or copy the files into your own Passages folder. The folder also has the expected-progress markers (`Expectations.csv`) and the phonics sequence (`Sequence.csv`).
 
 ## Demos (not part of the app yet)
 Try-outs for marking a reading with a stylus. They run on their own, save nothing, and don't use the recordings folder.
