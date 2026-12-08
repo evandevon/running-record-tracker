@@ -140,7 +140,8 @@
 <section id="stuView" class="pageView" hidden aria-label="Students"><div id="stuBody"></div></section>
 <section id="sumView" class="sumView" hidden aria-label="Summaries">
   <div class="sumBar">
-    <div class="tabs sumTabs" role="tablist"><button class="btn" role="tab" data-smode="one" aria-selected="true">One student</button><button class="btn" role="tab" data-smode="grp" aria-selected="false">Groups</button></div>
+    <div class="tabs sumTabs" role="tablist"><button class="btn" role="tab" data-smode="cls" aria-selected="true">My class</button><button class="btn" role="tab" data-smode="grp" aria-selected="false">Groups</button><button class="btn" role="tab" data-smode="sch" aria-selected="false">Whole school</button><button class="btn" role="tab" data-smode="one" aria-selected="false">One student</button></div>
+    <label id="sumClassL" hidden>Class<select id="sumClass"></select></label>
     <label id="sumStudentL">Student<select id="sumStudent"></select></label>
     <label id="sumCmpL">Compare with<select id="sumCmp"></select></label>
     <span style="flex:1"></span><button class="btn" id="sumReload" title="Read the folder again">↻</button><button class="btn pri" id="sumPrint">⬇ Export PDF</button></div>
@@ -338,6 +339,7 @@
 <script src="js/stulists.js"></script>
 <script src="js/session.js"></script>
 <script src="js/summary.js"></script>
+<script src="js/views.js"></script>
 <script src="js/wave.js"></script>
 <script src="js/import.js"></script>
 <script src="js/home.js"></script>

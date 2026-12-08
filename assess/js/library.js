@@ -16,7 +16,10 @@ const LIST_COLOURS = ['#1d4ed8', '#7e22ce', '#b45309', '#0f766e', '#be185d', '#4
 let myPass = [], orcPick = null, orcOpen = false;      // passages in the folder; ticks in the free-passage list (null = not changed yet)
 // the free Open Reading Checks passages: which are in the folder (same file name or title)
 const orcFile = x => safeName(x.title) + '.txt';
-const orcHave = x => myPass.find(p => p.file.toLowerCase() === orcFile(x).toLowerCase() || p.title === x.title);
+const orcName = t => String(t || '').replace(/^L\d+\s*/, '').replace(/[’']/g, '').toLowerCase();
+const orcHave = x => myPass.find(p => p.file.toLowerCase() === orcFile(x).toLowerCase() || p.title === x.title || orcName(p.title) === orcName(x.title));
+// a free passage in the folder from an older release (re-ordered 9 Dec 2026: different difficulty or file name)
+const orcOld = (x, have) => have && (have.num !== x.num || have.file.toLowerCase() !== orcFile(x).toLowerCase());
 const ORC_EXPECT = [['K', 1, 4], ['K', 2, 8], ['K', 3, 12], ['K', 4, 16], ['1', 1, 20], ['1', 2, 24], ['1', 3, 28], ['1', 4, 32], ['2', 1, 36], ['2', 2, 40], ['2', 3, 44], ['2', 4, 48]];
 function orcHtml() {
   if (!orcPick) orcPick = new Set(SAMPLE_PASSAGES.filter(orcHave).map(x => x.id));
@@ -26,7 +29,7 @@ function orcHtml() {
     <p class="note">Tick the ones you want in your Passages folder, untick to remove them, then press the button. Each comes with its difficulty (4 per term) and the sounds it uses.</p>
     <div class="orcList">${SAMPLE_PASSAGES.map(x => { const have = orcHave(x), edited = have && have.text !== x.text;
       return `<div class="orcRow${orcPick.has(x.id) !== !!have ? ' chg' : ''}"><input type="checkbox" id="orc_${esc(x.id)}" data-orc="${esc(x.id)}"${orcPick.has(x.id) ? ' checked' : ''}>
-        <span><label for="orc_${esc(x.id)}"><b>${esc(x.title.replace(/^L\d+\s*/, ''))}</b> <span class="note">${esc(x.label.replace('Open Reading Checks ', ''))} · difficulty ${x.num} · ${x.text.split(' ').length} words${have ? ' · <b>in your folder</b>' : ''}${edited ? ' (you’ve edited it)' : ''}</span></label>
+        <span><label for="orc_${esc(x.id)}"><b>${esc(x.title.replace(/^L\d+\s*/, ''))}</b> <span class="note">${esc(x.label.replace('Open Reading Checks ', ''))} · difficulty ${x.num} · ${x.text.split(' ').length} words${have ? ' · <b>in your folder</b>' : ''}${edited ? ' (you’ve edited it)' : ''}${orcOld(x, have) ? ` · older version (difficulty ${have.num ?? '–'}) <button class="btn sm" data-orcupd="${esc(x.id)}">Update</button>` : ''}</span></label>
         <details class="orcPrev"><summary>Preview</summary><p>${esc(x.text)}</p><p class="note">Sounds: ${esc(x.graphemes)}</p></details></span></div>`; }).join('')}</div>
     <div class="bar"><button class="btn sm" data-orcall="1">Tick all</button><button class="btn sm" data-orcall="0">Untick all</button><span style="flex:1"></span>
       ${missingExp ? `<label class="tg"><input type="checkbox" id="orcExp"${passSample ? ' checked' : ''}> Also add the ⚑ expected-progress markers for K–Year 2 (${missingExp} missing)</label>` : ''}
@@ -256,6 +259,10 @@ $('#dlgLibrary').addEventListener('click', async e => {
   }
   else if (b.id === 'dlSamples') addSamples();
   else if (b.id === 'orcGo') orcApply();
+  else if (b.dataset.orcupd) { const x = SAMPLE_PASSAGES.find(q => q.id === b.dataset.orcupd), have = x && orcHave(x); if (!x || !have) return;
+    const dir = await root.getDirectoryHandle(PASS_DIR, { create: true });
+    await writeFile(dir, orcFile(x), passTxt(x)); if (have.file.toLowerCase() !== orcFile(x).toLowerCase()) { try { await dir.removeEntry(have.file); } catch (e) { console.warn(e); } }
+    orcOpen = true; orcPick = null; await loadLibrary(); renderLibrary(); $('#dlMsg').textContent = `✓ Updated ${x.title.replace(/^L\d+\s*/, '')}. Past readings keep the difficulty they were read at.`; }
   else if (b.dataset.orcall) { orcOpen = true; orcPick = new Set(b.dataset.orcall === '1' ? SAMPLE_PASSAGES.map(x => x.id) : []); renderLibrary(); }
   else if (b.id === 'dlSave') saveItem();
   else if (b.id === 'dlCancel') { libEdit = null; renderLibrary(); }

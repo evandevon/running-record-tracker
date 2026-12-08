@@ -1,0 +1,30 @@
+Difficulty: 24
+Label: Open Reading Checks Y1 T2
+Edition: 2026
+Graphemes: a-e, e-e, i-e, o-e, u-e, open vowels (go, me, hi), ew, oe, ow (snow), ue, ui
+
+Text:
+Make a Mud Cake
+You will need:
+a bucket of mud
+a jug of water
+an old cake tin
+a spade
+What to do:
+Use the spade to fill the tin with mud.
+Add a bit of water and mix it well.
+Pat the top with your hand to make it flat.
+Put the tin in the sun so the cake can bake.
+When it is dry, tip the cake onto a flat stone.
+Stick five white stones on the top.
+Add a pine cone and a flag made from a leaf.
+These mud cakes are cute, but do not eat them!
+If mud gets on your toe, spray it with the hose.
+Mud that is left helps the plants grow.
+
+Questions:
+Literal | What do you put the mud in? | An old cake tin
+Literal | What goes on top of the mud cake? | Five white stones, a pine cone and a leaf flag
+Inferential | Why do you put the tin in the sun? | So the mud dries out and gets hard
+Inferential | Why does it say “do not eat them”? | They are made of mud, not real cake
+Vocabulary | What is a “spade”? | A small shovel for digging

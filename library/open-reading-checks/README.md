@@ -13,9 +13,9 @@ Each passage only uses letters and sounds that a typical synthetic phonics progr
 | 3 | Kindergarten T3 | 12 | The Big Splash | 89 | j, v, w, x, y, z, qu, ff, ll, ss, zz, ck, adjacent consonants |
 | 4 | Kindergarten T4 | 16 | At the Rocks | 73 | sh, ch, th, ng, nk, wh |
 | 5 | Year 1 T1 | 20 | A Wet Day | 86 | ai, ay, ee, ea, igh, ie, oa, y (my), y (happy), -ed, -ing |
-| 6 | Year 1 T2 | 24 | Nests | 105 | ar, or, ir, ur, er, aw, air |
-| 7 | Year 1 T3 | 28 | Min's Coin | 107 | oo (moon), oo (book), ow (cow), ou, oi, oy, le |
-| 8 | Year 1 T4 | 32 | Make a Mud Cake | 120 | a-e, e-e, i-e, o-e, u-e, open vowels (go, me, hi), ew, oe, ow (snow), ue, ui |
+| 6 | Year 1 T2 | 24 | Make a Mud Cake | 121 | a-e, e-e, i-e, o-e, u-e, open vowels (go, me, hi), ew, oe, ow (snow), ue, ui |
+| 7 | Year 1 T3 | 28 | Nests | 105 | ar, or, ir, ur, er, aw, air |
+| 8 | Year 1 T4 | 32 | Min's Coin | 107 | oo (moon), oo (book), ow (cow), ou, oi, oy, le |
 | 9 | Year 2 T1 | 36 | Sports Day | 109 | review of all graphemes, two-syllable words, -er, -est, -es |
 | 10 | Year 2 T2 | 40 | Flying Foxes | 138 | ea (head), ear, are, ore, ure, ph, -ly, -ful, un- |
 | 11 | Year 2 T3 | 44 | The Giant Pumpkin | 144 | soft c (ce, ci), soft g (ge, gi, dge), kn, wr, mb, -tion, -ous, -ture, au |
@@ -38,7 +38,11 @@ Difficulty goes up by **4 points every school term**, and each passage's number 
 
 ## Phonics sequence
 
-The order here is a general synthetic phonics progression, grouped term by term to fit NSW Kindergarten to Year 2. If your school's program teaches some sounds earlier or later, check Sequence.csv and change the Difficulty lines to match.
+The order follows the NSW English K–10 Syllabus (2022): Kindergarten (Early Stage 1) covers single letters, consonant digraphs and adjacent consonants; vowel digraphs, split digraphs and the extended code come in Years 1 and 2 (Stage 1). It also matches the pacing of widely used Australian programs, which teach long vowels and alternative spellings in Year 1.
+
+**Changed on 9 Dec 2026:** split digraphs (Make a Mud Cake) now come in Year 1 Term 2, before r-controlled vowels (Nests, Term 3) and oo / ou / oi (Min's Coin, Term 4). That way vowel digraphs and split digraphs are both covered before the Year 1 Phonics Screening Check (Term 3, Weeks 4–6), which includes them. Make a Mud Cake was rewritten to use only sounds taught by then.
+
+The NSW Department of Education's optional suggested sequence moves faster: it brings in split digraphs and the main vowel digraphs during Kindergarten. If your school follows that sequence, or your program teaches some sounds earlier or later, check Sequence.csv and change the Difficulty lines to match (the app's Difficulty ladder does this by dragging).
 
 ## Copyright and licence
 
@@ -48,4 +52,4 @@ Licence: _to be chosen_ (CC BY 4.0 suggested for the passages).
 
 ## Checking the texts
 
-Every passage was checked word by word against the letters and sounds taught up to its level. Levels 1–3 were checked automatically and Levels 4–12 by hand. If you spot a word that uses a sound before it's taught, please open an issue.
+Every passage was checked word by word against the letters and sounds taught up to its level. Levels 1–3 were checked automatically and Levels 4–12 by hand; on 9 Dec 2026 Levels 1–8 were checked again automatically after the Year 1 re-order. If you spot a word that uses a sound before it's taught, please open an issue.

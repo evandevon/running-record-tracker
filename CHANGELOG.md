@@ -1,5 +1,17 @@
 # Changelog
 
+## Reading check (2026-12-09): summaries for each kind of user, finished readers, fluency guide, Year 1 passage order
+- **Summaries has four tabs.**
+  - **My class:** a teacher's own class, remembered on that computer. It shows the class in reading order (with weeks since last read, how well they read their last book, and where they are for their age), what the class gets wrong, reading group ideas (ideas only, nothing is saved), and how the class has moved. That chart shows the middle half of the class and the expected line; tap names to add children's own lines. Today's sections follow.
+  - **Groups:** pick one year, then only that year's classes and groups. You get a prioritised list (never read, then most behind), ticked groups against "the rest of the year", then today's group summary.
+  - **Whole school:** whether readings are happening in each class (read this term; children behind read in the last 4 weeks), exact numbers on track or above per year, and each year against the school target. Tap a class to open it.
+  - **One student:** as before.
+- **On track now counts only books read at 90% accuracy or better.** A hard book read badly no longer makes a child look ahead. This applies everywhere: Home, Students, every summary and the PDFs.
+- **Finished readers:** "Mark as finished" on a child's summary (saved as a Finished date in Students.csv; undo any time). They count as on track or above as of that date, and drop out of lists, flags and "read this term" counts. Their readings stay.
+- **Fluency guide:** dashed "typical for their year" lines on the words-per-minute charts, from Hasbrouck & Tindal (2017), middle reader. When a group is all one year, the accuracy × fluency chart uses it as its fluency line. There is no guide for Kindergarten.
+- Charts and lists have a short "How it's worked out" note.
+- **Free passages:** split digraphs (Make a Mud Cake, rewritten) now come in Year 1 Term 2, before r-controlled vowels (Nests, Term 3) and oo/ou/oi (Min's Coin, Term 4). Vowel and split digraphs are now both taught before the Year 1 Phonics Screening Check. A folder with the older copies shows "older version · Update" in Passages › Free passages.
+
 ## Reading check (2026-12-08): easier marking, recordings you can see and trim
 - Tap a word: its marks float around it as buttons with their full names. Tap one; tap anywhere else to close. Sounded out is in the menu too (long press still works).
 - With a mouse, anything written above a word marks it Substituted and keeps the writing.

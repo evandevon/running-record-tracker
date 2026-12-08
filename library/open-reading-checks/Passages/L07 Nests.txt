@@ -1,5 +1,5 @@
-Difficulty: 24
-Label: Open Reading Checks Y1 T2
+Difficulty: 28
+Label: Open Reading Checks Y1 T3
 Edition: 2026
 Graphemes: ar, or, ir, ur, er, aw, air
 

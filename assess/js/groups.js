@@ -88,13 +88,14 @@ let stuEdits = Promise.resolve();
 function editStudents(fn) {
   stuEdits = stuEdits.catch(() => { }).then(async () => {
     await upgradeRoster();
-    const rows = parseCsv(await readText(root, STU_FILE) || ''), k = stuCols(rows[0]); let n = 0;
+    const rows = parseCsv(await readText(root, STU_FILE) || ''); let k = stuCols(rows[0]); let n = 0;
     for (const r of rows.slice(1)) {
       if (!r.some(Boolean)) continue;
       while (r.length < rows[0].length) r.push('');
       const c = fn({ name: safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`), year: r[k.s] || '', groups: splitGroups(r[k.g]) }); if (!c) continue;
       if (c.groups && k.g >= 0) r[k.g] = c.groups.join('; ');
       if (c.year !== undefined && k.s >= 0) r[k.s] = c.year;
+      if (c.finished !== undefined) { if (k.fin < 0) { rows[0].push('Finished'); for (const x of rows.slice(1)) while (x.length < rows[0].length) x.push(''); k = stuCols(rows[0]); } r[k.fin] = c.finished; }
       n++;
     }
     await writeFile(root, STU_FILE, csvFile(rows)); await loadStudents(true);

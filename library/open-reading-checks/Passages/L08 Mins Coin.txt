@@ -1,5 +1,5 @@
-Difficulty: 28
-Label: Open Reading Checks Y1 T3
+Difficulty: 32
+Label: Open Reading Checks Y1 T4
 Edition: 2026
 Graphemes: oo (moon), oo (book), ow (cow), ou, oi, oy, le
 

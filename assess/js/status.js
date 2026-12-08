@@ -12,9 +12,10 @@ const ST = {
   b: { i: '▼', t: 'Below', n: '3 to 7 under expected (about a term)' },
   ok: { i: '●', t: 'On track', n: 'within 2 of expected' },
   a: { i: '▲', t: 'Above', n: '3 or more over expected' },
+  f: { i: '✓', t: 'Finished', n: 'finished the program: counts as above' },
   n: { i: '?', t: 'Not read', n: 'no reading yet' }
 };
-const ST_ORDER = ['wb', 'b', 'ok', 'a', 'n'];
+const ST_ORDER = ['wb', 'b', 'ok', 'a', 'f', 'n'];
 // difficulty d against expected e → a key of ST; null when there's nothing to compare with
 function statusOf(d, e) {
   if (d == null) return 'n';
@@ -27,3 +28,30 @@ const stChip = (k, title) => k ? `<span class="st st-${k}" title="${esc(title ||
 const stLegend = (ks = ST_ORDER) => `<span class="stLegend">${ks.map(k => stChip(k)).join('')}</span>`;
 // the old name, used by tables: an empty string when there's no reading or no expectation
 const vsTag = (d, e) => d == null || e == null ? '' : stChip(statusOf(d, e), `${d} read, ${e} expected: ${ST[statusOf(d, e)].n}`);
+
+/* ---------- a child's level and status (9 Dec 2026, Ev) ----------
+   Only a book read at 90% accuracy or better counts: a hard book read badly never makes a child look ahead.
+   Their level is their latest reading read at 90%+. If none reached 90%, they are below the book they tried, so
+   "on track" or "above" from that reading becomes "below". A finished child (Students.csv Finished = a date) counts as above. */
+const levelOf = R => [...R].reverse().find(x => x.diff != null && (x.acc == null || x.acc >= 90)) || null;
+function stuStatus(st, R) {
+  if (st && st.finished) return 'f';
+  if (!R || !R.length) return 'n';
+  const d = levelOf(R); if (d) return statusOf(d.diff, d.exp);
+  const z = [...R].reverse().find(x => x.diff != null); if (!z) return null;
+  const k = statusOf(z.diff, z.exp); return k === 'ok' || k === 'a' ? 'b' : k;
+}
+const okOrAbove = k => k === 'ok' || k === 'a' || k === 'f';
+// the reading to show a child's level from: the one that sets their status, else their latest with a difficulty
+const levelShown = R => levelOf(R) || [...R].reverse().find(x => x.diff != null) || null;
+// a book's fit from its accuracy: ↑ too easy (95%+, move up) · ✓ just right (90–94%, stay) · ↓ too hard (under 90%, step down)
+const fitOf = acc => acc == null ? null : acc >= 95 ? { k: 'easy', i: '↑', t: 'Too easy' } : acc >= 90 ? { k: 'right', i: '✓', t: 'Just right' } : { k: 'hard', i: '↓', t: 'Too hard' };
+const fitChip = x => { const f = x && fitOf(x.acc); return f ? `<span class="fit fit-${f.k}" title="${f.t}: ${x.acc}% accuracy">${f.i} ${f.t} · ${x.acc}%</span>` : '<span class="note">–</span>'; };
+const wksAgo = d => { if (!d) return '<span class="lastRead never">never</span>'; const w = Math.floor((Date.now() - d) / 6048e5);
+  return w < 1 ? '<span class="lastRead today">this week</span>' : `<span class="lastRead past">${w >= 4 ? `<b>${w}</b>` : w} wk${w === 1 ? '' : 's'} ago</span>`; };
+/* Typical words correct per minute (fluency guide): Hasbrouck & Tindal (2017) 50th percentile, US Grades 1–6 read as
+   NSW Years 1–6 (the same ages). US fall → Term 1, winter (mid-year) → Term 2, spring → Term 4; Term 3 is halfway.
+   No published norms for Kindergarten, or for Grade 1 in the fall. Norms are for cold reads of grade-level text. */
+const WCPM_GUIDE = { 1: [null, 29, 45, 60], 2: [50, 84, 92, 100], 3: [83, 97, 105, 112], 4: [94, 120, 127, 133], 5: [121, 133, 140, 146], 6: [132, 145, 146, 146] };
+const wcpmGuide = (year, term) => { const g = WCPM_GUIDE[normYear(year)]; return g && term >= 1 && term <= 4 ? g[term - 1] : null; };
+const WCPM_SRC = 'Typical = Hasbrouck & Tindal (2017), middle (50th percentile) reader';

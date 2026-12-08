@@ -137,7 +137,7 @@ async function setUp(h) {
   await writeFile(h, 'READ ME.txt', [
     'Reading checks', '==============', '',
     'Made by the Reading check page (Running Record Tracker). Everything stays in this folder.', '',
-    'Students.csv   the student list (First name, Surname, Class, School year K-6, Groups, Active Y/N; separate several groups with ;). Edit it in Excel or Google Sheets.', '',
+    'Students.csv   the student list (First name, Surname, Class, School year K-6, Groups, Active Y/N, and Finished = the date a child finished the program; separate several groups with ;). Edit it in Excel or Google Sheets.', '',
     'Passages/<title>.txt     one reading passage per file. Optional first line "Level: Year 2-3", then a blank line, then the text.',
     'Word lists/<name>.txt    one word list per file (e.g. sight words). Optional first line "Colour: #1d4ed8", then the words.',
     '                         Edit these in Notepad or TextEdit, or with "+ Passages" on the page.', '',
@@ -181,14 +181,15 @@ const normYear = v => { const t = String(v || '').trim(); if (!t) return ''; if 
 const yearIndex = v => { const t = normYear(v); return t === 'K' ? 0 : /^\d+$/.test(t) ? +t : null; };
 const YEAR_OPTS = ['', 'K', '1', '2', '3', '4', '5', '6'];
 const stuCols = head => { const h = head.map(x => x.trim().toLowerCase()), col = k => h.findIndex(x => x.startsWith(k));
-  return { f: col('first'), l: col('surname') >= 0 ? col('surname') : col('last'), c: col('class'), y: h.indexOf('year group'), s: h.indexOf('school year'), g: col('group'), a: col('active') }; };
+  return { f: col('first'), l: col('surname') >= 0 ? col('surname') : col('last'), c: col('class'), y: h.indexOf('year group'), s: h.indexOf('school year'), g: col('group'), a: col('active'), fin: col('finished') }; };
 const splitGroups = v => String(v || '').split(/[;|]/).map(x => x.trim()).filter(Boolean);
 async function readRoster() {
   const rows = parseCsv(await readText(root, STU_FILE) || '');
   if (!rows.length) return [];
-  const { f, l, c, s, g, a } = stuCols(rows[0]);
+  const { f, l, c, s, g, a, fin } = stuCols(rows[0]);
   return rows.slice(1).map(x => ({ first: (x[f] || '').trim(), last: (x[l] || '').trim(), cls: (x[c] || '').trim(),
-      year: s < 0 ? '' : normYear(x[s]), groups: g < 0 ? [] : splitGroups(x[g]), active: a < 0 || !/^n/i.test((x[a] || '').trim()) }))
+      year: s < 0 ? '' : normYear(x[s]), groups: g < 0 ? [] : splitGroups(x[g]), active: a < 0 || !/^n/i.test((x[a] || '').trim()),
+      finished: fin < 0 ? '' : (x[fin] || '').trim() }))      // Finished: the date a child finished the program (9 Dec 2026), blank = still in it
     .filter(x => x.first || x.last).map(x => ({ ...x, name: safeName(`${x.first} ${x.last}`) }));
 }
 // older Students.csv files get a Groups column (blank) before Active; every other column is kept.
