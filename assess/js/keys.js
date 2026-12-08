@@ -52,7 +52,16 @@ new ResizeObserver(() => draw()).observe(stage);
 
 /* ---------- scrolling the passage ---------- */
 const scroller = $('#scroller'), reader = $('#reader'), thumb = $('#thumb'), knob = $('#knob');
-function fitReader() { syncKnob(); }
+// the Record panel fills exactly the space left below it (a message bar above can push it down), so the end of the
+// passage and the ▼ end of the thumb strip are always on screen
+const mainEl = $('.main'), wide = matchMedia('(min-width: 981px)');
+function fitReader() {
+  if (wide.matches) { const top = Math.max(mainEl.getBoundingClientRect().top, 0); mainEl.style.height = Math.max(320, innerHeight - top) + 'px'; }
+  else mainEl.style.height = '';
+  syncKnob();
+}
+let fitRaf = 0; addEventListener('scroll', () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitReader); }, { passive: true });
+new ResizeObserver(fitReader).observe($('#folderMsg'));
 function syncKnob() {
   const track = thumb.clientHeight - 60, sh = scroller.scrollHeight, ch = scroller.clientHeight;
   const h = sh > ch ? Math.max(40, track * ch / sh) : track;
@@ -65,20 +74,36 @@ addEventListener('resize', fitReader);
 new ResizeObserver(syncKnob).observe(stage);
 fitReader();
 new ResizeObserver(fitReader).observe($('.main'));
-// thumb strip: drag up or down anywhere on it (finger, pen or mouse); the text follows your thumb
+// thumb strip: the knob goes where your finger (or pen or mouse) is, so the top and bottom of the strip are the
+// start and end of the passage, however far down you start dragging
 let tDrag = null;
-thumb.addEventListener('pointerdown', e => { e.preventDefault(); thumb.setPointerCapture(e.pointerId); tDrag = { y: e.clientY, top: scroller.scrollTop }; thumb.classList.add('drag'); });
-thumb.addEventListener('pointermove', e => {
-  if (!tDrag) return;
-  const track = thumb.clientHeight - 60, k = knob.offsetHeight, range = scroller.scrollHeight - scroller.clientHeight;
-  scroller.scrollTop = tDrag.top + (e.clientY - tDrag.y) * (range / Math.max(1, track - k));
-});
+function thumbTo(y) {
+  const r = thumb.getBoundingClientRect(), track = thumb.clientHeight - 60, k = knob.offsetHeight, range = scroller.scrollHeight - scroller.clientHeight;
+  const f = Math.min(1, Math.max(0, (y - r.top - 30 - k / 2) / Math.max(1, track - k)));
+  scroller.scrollTop = f * range;
+}
+thumb.addEventListener('pointerdown', e => { e.preventDefault(); thumb.setPointerCapture(e.pointerId); tDrag = true; thumb.classList.add('drag'); thumbTo(e.clientY); });
+thumb.addEventListener('pointermove', e => { if (tDrag) thumbTo(e.clientY); });
 const tEndDrag = () => { tDrag = null; thumb.classList.remove('drag'); };
 thumb.addEventListener('pointerup', tEndDrag); thumb.addEventListener('pointercancel', tEndDrag);
 thumb.addEventListener('keydown', e => {
   const d = { ArrowUp: -60, ArrowDown: 60, PageUp: -scroller.clientHeight * .8, PageDown: scroller.clientHeight * .8 }[e.key];
   if (d) { e.preventDefault(); scroller.scrollBy({ top: d }); }
 });
+// passage text size: A− / A+ on Record, remembered in this browser. The space for writing above each line grows with
+// it. Handwriting stays with its word; the marked sheet is saved at the size used.
+const FS_MIN = 24, FS_MAX = 72, FS_STEP = 4;
+let passFs = (() => { try { const v = +localStorage.getItem('rrt-fs'); return v >= FS_MIN && v <= FS_MAX ? v : 48; } catch { return 48; } })();
+function setPassFs(v) {
+  passFs = Math.min(FS_MAX, Math.max(FS_MIN, v));
+  $('#passage').style.fontSize = passFs + 'px';
+  try { localStorage.setItem('rrt-fs', passFs); } catch { }
+  $('#fsDown').disabled = passFs <= FS_MIN; $('#fsUp').disabled = passFs >= FS_MAX;
+  if (typeof draw === 'function') requestAnimationFrame(() => { draw(); syncKnob(); });
+}
+$('#fsDown').onclick = () => { setPassFs(passFs - FS_STEP); say(`Text size ${passFs}`); };
+$('#fsUp').onclick = () => { setPassFs(passFs + FS_STEP); say(`Text size ${passFs}`); };
+setPassFs(passFs);
 // Pen scrolling: a stroke that starts in the dashed margin on the right scrolls instead of drawing.
 function inScrollZone(p) { return p.x > stage.clientWidth - 58; }
 window.__demo = { get anns() { return anns; }, get inks() { return inks; }, get ins() { return ins; }, get session() { return session; }, summary, tokens, gapAt };
