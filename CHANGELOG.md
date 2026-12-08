@@ -1,5 +1,14 @@
 # Changelog
 
+## Reading check (2026-12-09, mid-morning): sturdier stroke marks, caret for inserted words
+- **Omitted (a line over the top of a word) works much better.** The old rule only counted a line drawn above the very tops of tall letters. A line just over the lowercase letters read as "through the word", which had no mark, so nothing happened. That got worse with the bigger 48 px text and taller writing space. Now:
+  - anything over the tops of the lowercase letters, or anywhere in the writing space above the word, counts as over the top;
+  - a line between two lines of text goes to the line it's nearer to;
+  - small pen wobble on short words no longer spoils a straight line;
+  - a straight mouse line over a word is Omitted, not writing.
+- **New stroke: a caret ∧ in a gap (or just under it) marks an inserted word**, as on a paper running record. Long press in a gap still works. It's in the stroke key and in Practise the strokes.
+- Practise the strokes now reads strokes with exactly the same code as the real passage, so practice and marking always agree.
+
 ## Reading check (2026-12-09, morning): readings follow the ladder, colour-coded suggested lists
 - **Moving a passage on the Difficulty ladder now moves every reading of it.** Levels, statuses, charts and summaries all use the passage's current difficulty. A reading of a moved passage shows "(was 12)" in the child's reading table. readings.csv still holds the difficulty at the time, which is used if the passage is no longer in the folder.
 - **Suggested words save as three colour-coded lists:** Known words (teal), Trickier words (blue) and Very hard words (purple), each dated, with a line explaining what it means.

@@ -102,9 +102,8 @@ const up = e => { clearTimeout(lpTimer); removeLp(); if (!cur) return; const s =
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
 // Which gap (between words) is this point in? Returns g (insert before word g; N = after the last word) or null.
-function gapAt(p) {
-  const ws = words();
-  const line = ws.filter(w => p.y >= w.y - 14 && p.y <= w.y + w.h + 14);
+function gapAt(p, ws = words(), below = 14) {
+  const line = ws.filter(w => p.y >= w.y - 14 && p.y <= w.y + w.h + below);
   if (!line.length) return null;
   for (const w of line) if (p.x > w.x + w.w * 0.2 && p.x < w.x + w.w * 0.8) return null; // on the middle of a word
   const right = line.filter(w => w.x + w.w * 0.2 >= p.x).sort((a, b) => a.x - b.x)[0];
@@ -136,9 +135,6 @@ function hitAnn(p) {
 function handleStroke(s) {
   const pts = s.pts, L = plen(pts), dur = pts[pts.length - 1].t - pts[0].t;
   const a = pts[0], z = pts[pts.length - 1];
-  // ignore a little flick at either end (a quick pen lift often hooks) when judging straightness and direction
-  const core = trimEnds(densify(pts)), ca = core[0], cz = core[core.length - 1];
-  const straight = Math.max(L ? Math.hypot(z.x - a.x, z.y - a.y) / L : 0, straightness(core));
   // 0. A tiny wobble that isn't a tap (the pen resting, a palm) is ignored unless it's part of writing
   if (L < 10 && dur >= 450) { if (pending && !farFrom(pending, a)) addInk(s); else draw(); return; }
   // 1. A tap
@@ -166,44 +162,31 @@ function handleStroke(s) {
   if (pending === null && selAnn !== null) { selAnn = null; }
   // 1b. A scribble (back and forth sideways at least 5 times, like a tight zigzag) rubs out what it covers
   if (isScribble(pts) && scribbleErase(pts)) return;   // a scribble over nothing carries on as an ordinary stroke (e.g. writing "mum")
-  // 1c. With a mouse, anything drawn in the writing space above a word is writing: it marks the word Substituted
-  // and keeps the ink (no above-the-word strokes, which are hard to draw straight with a mouse)
-  if (s.ptype === 'mouse' && aboveWord(pts)) { addInk(s); return; }
-  // 2. A tall vertical line in a gap: where the child stopped reading
-  if (straight > 0.85 && Math.abs(z.y - a.y) > Math.abs(z.x - a.x) * 2.5) {
-    const mid = { x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 };
-    const ws = words(), hgt = ws.length ? ws[0].h : 30;
-    const g = gapAt(mid), tall = Math.abs(z.y - a.y);
-    if (g !== null && g < N && tall >= hgt * 0.45 && tall < hgt * 1.4) {      // short bar: a pause before the next word
-      commitInk();
-      if (applyGesture('gap|', [{ idx: g }])) return;
+  // 2–3. Lines and carets: the same reading of a stroke as the Practise-the-strokes tutorial (readStroke)
+  const r = readStroke(pts, words(), { writing: pending && !farFrom(pending, a) });
+  // 1c. With a mouse, anything else drawn in the writing space above a word is writing: it marks the word
+  // Substituted and keeps the ink (a straight line over the top of a word is still Omitted)
+  if (s.ptype === 'mouse' && aboveWord(pts) && !(r.kind === 'word' && r.zone === 'above')) { addInk(s); return; }
+  if (r.kind === 'caret') { commitInk(); if (applyGesture('gap∧', [{ idx: r.gap }])) return; insertAt(r.gap, 'caret'); return; }
+  if (r.kind === 'gap|') { commitInk(); if (applyGesture('gap|', [{ idx: r.gap }])) return; }
+  if (r.kind === 'stop') {
+    commitInk(); snapshot();
+    endIdx = r.gap - 1;
+    $('#endPrompt').hidden = true;
+    say(`Stopped after “${clean(WORDS[endIdx])}”. ${N - 1 - endIdx} word${N - 1 - endIdx === 1 ? '' : 's'} after it won't be counted.`);
+    render(); endResolved();
+    // still recording: the stopping line can finish the reading too, after a check
+    if (t0 !== null && tEnd === null) {
+      const first = curStudent().split(' ')[0] || 'They';
+      ask(`<b>Finish the reading here?</b> ${esc(first)} stopped after “${esc(clean(WORDS[endIdx]))}”. This stops the recording and the timer.`, 'Finish reading', 'Keep recording')
+        .then(yes => { if (yes && t0 !== null && tEnd === null) finishReading(); });
     }
-    if (g !== null && g > 0 && tall >= hgt * 1.4) {
-      commitInk(); snapshot();
-      endIdx = g - 1;
-      $('#endPrompt').hidden = true;
-      say(`Stopped after “${clean(WORDS[endIdx])}”. ${N - 1 - endIdx} word${N - 1 - endIdx === 1 ? '' : 's'} after it won't be counted.`);
-      render(); endResolved();
-      // still recording: the stopping line can finish the reading too, after a check
-      if (t0 !== null && tEnd === null) {
-        const first = curStudent().split(' ')[0] || 'They';
-        ask(`<b>Finish the reading here?</b> ${esc(first)} stopped after “${esc(clean(WORDS[endIdx]))}”. This stops the recording and the timer.`, 'Finish reading', 'Keep recording')
-          .then(yes => { if (yes && t0 !== null && tEnd === null) finishReading(); });
-      }
-      return;
-    }
+    return;
   }
-  // 3. A straight stroke through, just above or just under a word: a mark, by place and direction
-  if (straight > 0.8 && L >= 18) {
-    const hit = struckWords(core, words());
-    if (hit.targets.length && !(hit.zone !== 'through' && (L < 22 || (pending && !farFrom(pending, a))))) {
-      commitInk();
-      let key;
-      if (hit.zone === 'through') key = throughKey(cz.x - ca.x, cz.y - ca.y);
-      else key = hit.zone + (z.x > a.x ? '→' : '←');
-      if (applyGesture(key, hit.targets)) return;
-      say(`${GK[key].name} isn't set to a mark. Change it under Stroke settings.`); draw(); return;
-    }
+  if (r.kind === 'word') {
+    commitInk();
+    if (applyGesture(r.key, r.targets)) return;
+    say(`${GK[r.key].name} isn't set to a mark. Change it under Stroke settings.`); draw(); return;
   }
   // 4. Handwriting: only in the writing space above a word, or carrying on from writing just made
   if ((pending && !farFrom(pending, a)) || inWritingSpace(pts)) { addInk(s); return; }
@@ -215,12 +198,63 @@ function handleStroke(s) {
 // back-stroke still counts) is sideways, within 15° of upright is up/down, and everything between is a slash.
 // Any slash, whichever way it's drawn ("\" or "/", up or down), uses the slash mark unless that exact
 // diagonal has its own mark in the stroke settings.
+/* What a stroke means, for the real passage and the Practise-the-strokes tutorial alike (9 Dec 2026, made sturdier):
+     caret ∧ in a gap (or just under it)         → 'caret' (Inserted)
+     upright line in a gap: about word height     → 'gap|' (a pause) · taller → 'stop' (stopped here) · shorter → 'short'
+     straight line over, through or under words   → 'word' with zone and key (above→ Omitted, through← Self-corrected…)
+   The zone comes from where the line sits on the letters, measured on a 48 px word box: ascenders reach ~0.21 of the
+   box, lowercase letters ~0.39, the baseline ~0.78. Over the tops of lowercase letters (< 0.36) is ABOVE, even on a
+   word with tall letters; under the baseline (> 0.84) is BELOW; between is THROUGH. A line over the top counts from
+   anywhere in the writing space above the word (up to 1.3 word heights), as long as it's straight and flat, spans most
+   of the word and isn't part of writing in progress (opts.writing). */
+function readStroke(pts, ws, opts = {}) {
+  const L = plen(pts), a = pts[0], z = pts[pts.length - 1];
+  if (!ws.length || L < 10) return { kind: 'none' };
+  const core = trimEnds(densify(pts)), ca = core[0], cz = core[core.length - 1];
+  const straight = Math.max(L ? Math.hypot(z.x - a.x, z.y - a.y) / L : 0, straightness(core), lineFit(core));
+  const hgt = ws[0].h;
+  const c = opts.writing ? null : caretGap(pts, ws); if (c !== null) return { kind: 'caret', gap: c };
+  if (straight > 0.85 && Math.abs(z.y - a.y) > Math.abs(z.x - a.x) * 2.5) {
+    const g = gapAt({ x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 }, ws), tall = Math.abs(z.y - a.y);
+    if (g !== null && g <= Math.max(...ws.map(w => w.idx)) && tall >= hgt * 0.45 && tall < hgt * 1.4) return { kind: 'gap|', gap: g };
+    if (g !== null && g > 0 && tall >= hgt * 1.4) return { kind: 'stop', gap: g };
+    if (g !== null) return { kind: 'short', gap: g };
+  }
+  if (straight > 0.8 && L >= 18) {
+    const hit = struckWords(core, ws);
+    if (hit.targets.length && !(hit.zone !== 'through' && (L < 22 || opts.writing))) {
+      const key = hit.zone === 'through' ? throughKey(cz.x - ca.x, cz.y - ca.y) : hit.zone + (z.x > a.x ? '→' : '←');
+      return { kind: 'word', zone: hit.zone, key, targets: hit.targets };
+    }
+  }
+  return { kind: 'other', wobbly: straight <= 0.8 };
+}
+// A caret (∧, like a roof) drawn in a gap or just under it: up one side, down the other, both sides fairly straight,
+// ends at about the same height, and narrow (not a long slash). Returns the gap (insert before word g) or null.
+function caretGap(pts, ws) {
+  const d = densify(pts); if (d.length < 6) return null;
+  let top = 0; for (let k = 1; k < d.length; k++) if (d[k].y < d[top].y) top = k;
+  const A = d[0], T = d[top], Z = d[d.length - 1], up = d.slice(0, top + 1), dn = d.slice(top);
+  if (up.length < 3 || dn.length < 3) return null;
+  const hL = A.y - T.y, hR = Z.y - T.y, w = Math.abs(Z.x - A.x), h = Math.max(hL, hR), hgt = ws[0].h;
+  if (hL < 8 || hR < 8 || h > hgt * 1.2 || w < 8 || w > hgt * 1.6) return null;
+  if (Math.abs(hL - hR) > h * 0.6 || Math.max(straightness(up), lineFit(up)) < 0.85 || Math.max(straightness(dn), lineFit(dn)) < 0.85) return null;
+  if (!((A.x < T.x && T.x < Z.x) || (A.x > T.x && T.x > Z.x))) return null;          // the peak sits between the feet
+  return gapAt({ x: T.x, y: Math.min(T.y + h / 2, ws[0].y + ws[0].h / 2) }, ws.filter(b => (A.y + Z.y) / 2 >= b.y - 10 && T.y <= b.y + b.h + 40), 60);
+}
 function throughKey(dx, dy) {
   const ang = Math.atan2(-dy, dx) * 180 / Math.PI, slope = Math.abs(Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI);
   if (slope < (dx < 0 ? 20 : 15)) return 'through' + (dx >= 0 ? '→' : '←');
   if (slope > 75) return 'through' + (dy > 0 ? '↓' : '↑');
   const k = 'through' + (dx >= 0 ? (dy > 0 ? '↘' : '↗') : (dy > 0 ? '↙' : '↖'));
   return dirMap[k] ? k : (['through↘', 'through↙', 'through↗', 'through↖'].find(d => dirMap[d]) || k);
+}
+// how close a stroke stays to the straight line between its ends: 1 − (furthest point ÷ length). Unlike path length,
+// small pen jitter on a short line barely changes it, but a curve or a hook does.
+function lineFit(p) {
+  const A = p[0], Z = p[p.length - 1], c = Math.hypot(Z.x - A.x, Z.y - A.y); if (c < 15) return 0;
+  let dev = 0; for (const q of p) dev = Math.max(dev, Math.abs((Z.x - A.x) * (A.y - q.y) - (A.x - q.x) * (Z.y - A.y)) / c);
+  return 1 - Math.max(0, dev - 2) / c;      // 2 px of jitter is free
 }
 function straightness(p) { const l = plen(p); return l ? Math.hypot(p[p.length - 1].x - p[0].x, p[p.length - 1].y - p[0].y) / l : 0; }
 // the stroke without a little off each end: 12% of its length, or up to 10 px on a short stroke
@@ -326,16 +360,19 @@ function struckWords(raw, ws) {
   if (Math.abs(z.y - a.y) < Math.abs(z.x - a.x) * 0.4) {
     // a mostly-flat line: which line of text is it nearest, and is it above, through or under the words?
     const my = pts.reduce((t, p) => t + p.y, 0) / pts.length;
-    const near = ws.filter(b => my > b.y - 46 && my < b.y + b.h + 30);
+    const near = ws.filter(b => my > b.y - Math.max(46, b.h * 1.3) && my < b.y + b.h + Math.max(30, b.h * 0.5));
     if (near.length) {
-      const lineY = near.slice().sort((p, q) => Math.abs(my - p.y - p.h / 2) - Math.abs(my - q.y - q.h / 2))[0].y;
+      // the nearest line of text by edge, not centre: a line in the space between two lines of text belongs to the one
+      // it's closer to (over the top of the lower line, or under the upper one); a tie goes to "over the top"
+      const edge = b => my < b.y ? b.y - my : my > b.y + b.h ? my - b.y - b.h + 0.5 : 0;
+      const lineY = near.slice().sort((p, q) => edge(p) - edge(q))[0].y;
       const hits = near.filter(b => Math.abs(b.y - lineY) < 4).filter(b => {
         const xs = pts.filter(p => p.x >= b.x - 2 && p.x <= b.x + b.w + 2).map(p => p.x);
         return xs.length && (Math.max(...xs) - Math.min(...xs)) >= Math.min(b.w * 0.5, 40);
       });
       if (hits.length) {
         const r = (my - hits[0].y) / hits[0].h;
-        return { zone: r < 0.18 ? 'above' : r > 0.92 ? 'below' : 'through', targets: hits };
+        return { zone: r < 0.36 ? 'above' : r > 0.84 ? 'below' : 'through', targets: hits };
       }
     }
   }

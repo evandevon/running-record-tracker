@@ -42,14 +42,15 @@ const GESTURES = [
   ...DIRS.map(d => ({ k: 'through' + d, zone: 'through', d, name: 'Through the word ' + d })),
   { k: 'above←', zone: 'above', d: '←', name: 'Above the word ←' }, { k: 'above→', zone: 'above', d: '→', name: 'Above the word →' },
   { k: 'below→', zone: 'below', d: '→', name: 'Under the word →' }, { k: 'below←', zone: 'below', d: '←', name: 'Under the word ←' },
-  { k: 'gap|', zone: 'gap', d: '|', name: 'Short bar in a gap' }
+  { k: 'gap|', zone: 'gap', d: '|', name: 'Short bar in a gap' },
+  { k: 'gap∧', zone: 'gap', d: '∧', name: 'Caret ∧ in a gap' }
 ];
 const GK = Object.fromEntries(GESTURES.map(g => [g.k, g]));
 const DEFAULT_MAP = { 'above→': 'Omitted', 'through←': 'Self-corrected', 'above←': 'Repeated', 'below→': 'Mispronounced',
-  'through↘': 'Substituted', 'through↓': 'Told', 'through↑': 'Appealed', 'gap|': 'Hesitated' };
+  'through↘': 'Substituted', 'through↓': 'Told', 'through↑': 'Appealed', 'gap|': 'Hesitated', 'gap∧': 'Inserted' };
 const HINT = { 'above→': 'Over the top: passed over it', 'through←': 'Back through it: fixed it', 'above←': 'Back over the top: read it again',
   'below→': 'Underline it: sounded wrong', 'through↘': 'Slash it, write their word above', 'through↓': 'Down from you: you told them',
-  'through↑': 'Up to you: asked for help', 'gap|': 'Short bar: a pause' };
+  'through↑': 'Up to you: asked for help', 'gap|': 'Short bar: a pause', 'gap∧': 'Caret in the gap: added a word' };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = w => w.replace(/[^A-Za-zÀ-ÿ'’-]/g, '');

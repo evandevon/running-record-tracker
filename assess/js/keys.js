@@ -8,6 +8,9 @@ function renderLegend() {
   const cards = used.map(g => {
     const t = dirMap[g.k], c = `var(${VAR[t]})`, hint = dirMap[g.k] === DEFAULT_MAP[g.k] && HINT[g.k] ? HINT[g.k] : g.name;
     const label = `${g.name}: ${t}`;
+    if (g.k === 'gap∧') return fig(`<text class="lw" x="${cx - 14}" y="${cy}" text-anchor="end">word</text><text class="lw" x="${cx + 14}" y="${cy}" text-anchor="start">word</text>
+      <path d="M${cx - 10} ${cy + 14}L${cx} ${cy - 2}L${cx + 10} ${cy + 14}" style="stroke:${c}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <text class="lt" x="${cx}" y="${cy - 26}" text-anchor="middle" style="fill:${c}">${esc(t)}</text>`, label, hint);
     if (g.zone === 'gap') return fig(`<text class="lw" x="${cx - 10}" y="${cy}" text-anchor="end">word</text><text class="lw" x="${cx + 10}" y="${cy}" text-anchor="start">word</text>
       <path d="M${cx} ${cy - 17}L${cx} ${cy + 4}" style="stroke:${c}" stroke-width="3.5" stroke-linecap="round"/>
       <text class="lt" x="${cx}" y="${cy - 26}" text-anchor="middle" style="fill:${c}">${esc(t)}</text>`, label, hint);

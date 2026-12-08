@@ -11,6 +11,7 @@ function tutSteps() {
   const figs = [...$('#legend').children].map(f => f.outerHTML), targets = [4, 5, 3, 8, 2, 1, 7, 0];
   const steps = used.map((g, k) => {
     const type = dirMap[g.k], hint = type === DEFAULT_MAP[g.k] && HINT[g.k] ? HINT[g.k] : g.name;
+    if (g.k === 'gap∧') return { kind: 'caret', key: g.k, type, fig: figs[k], gap: 3, say: `Draw a <b>caret ∧</b> (a little roof) in the gap before “big”, as if they added a word there.`, hint };
     if (g.zone === 'gap') return { kind: 'gap|', key: g.k, type, fig: figs[k], gap: 5, say: `Draw a <b>short bar</b> (about as tall as the words) in the gap before “ran”.`, hint };
     const t = targets[k % targets.length], where = g.zone === 'above' ? 'just <b>above</b>' : g.zone === 'below' ? 'just <b>under</b>' : '<b>through</b>';
     const dir = { '→': 'left to right', '←': 'right to left', '↓': 'straight down', '↑': 'straight up', '↘': 'as a slash', '↗': 'as a slash', '↙': 'as a slash', '↖': 'as a slash' }[g.d];
@@ -57,12 +58,6 @@ function tutBoxes() {
   return [...$('#tutPassage').querySelectorAll('.w')].map(el => { const b = el.querySelector('.wt').getBoundingClientRect();
     return { x: b.left - s.left, y: b.top - s.top, w: b.width, h: b.height, idx: +el.dataset.idx, kind: 'w' }; });
 }
-function tutGap(p, ws) {             // like gapAt(): which gap is the point in (before word g), or null
-  const line = ws.filter(w => p.y >= w.y - 14 && p.y <= w.y + w.h + 14); if (!line.length) return null;
-  for (const w of line) if (p.x > w.x + w.w * 0.2 && p.x < w.x + w.w * 0.8) return null;
-  const right = line.filter(w => w.x + w.w * 0.2 >= p.x).sort((a, b) => a.x - b.x)[0];
-  return right ? right.idx : line.sort((a, b) => b.x - a.x)[0].idx + 1;
-}
 function tutDraw(extra) {
   const c = tutCv(), g = c.getContext('2d'), d = devicePixelRatio || 1; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, c.width, c.height);
   const s = tut.steps[tut.i], ws = tutBoxes();
@@ -78,27 +73,12 @@ function tutDraw(extra) {
 }
 // What did that stroke do? Same rules as handleStroke() in pen.js, on the tutorial's words.
 function tutRead(s) {
-  const pts = s.pts, L = plen(pts), a = pts[0], z = pts[pts.length - 1], ws = tutBoxes();
+  const pts = s.pts, L = plen(pts), ws = tutBoxes();
   if (s.long) return { kind: 'long', idx: s.longIdx };
   if (L < 10) return { kind: 'tap' };
   if (isScribble(pts)) { const hit = ws.filter(b => pts.some(p => inBox(p, b, 4))).map(b => b.idx); return { kind: 'scribble', idxs: hit }; }
-  const core = trimEnds(densify(pts)), ca = core[0], cz = core[core.length - 1];
-  const straight = Math.max(L ? Math.hypot(z.x - a.x, z.y - a.y) / L : 0, straightness(core));
-  if (straight > 0.85 && Math.abs(z.y - a.y) > Math.abs(z.x - a.x) * 2.5) {
-    const g = tutGap({ x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 }, ws), tall = Math.abs(z.y - a.y), h = ws[0].h;
-    if (g !== null && g < ws.length && tall >= h * 0.45 && tall < h * 1.4) return { kind: 'gap|', gap: g };
-    if (g !== null && g > 0 && tall >= h * 1.4) return { kind: 'stop', gap: g };
-    if (g !== null) return { kind: 'short', gap: g };
-  }
-  if (straight > 0.8 && L >= 18) {
-    const hit = struckWords(core, ws);
-    if (hit.targets.length) {
-      if (hit.zone !== 'through' && L < 22) return { kind: 'other' };
-      const key = hit.zone === 'through' ? throughKey(cz.x - ca.x, cz.y - ca.y) : hit.zone + (z.x > a.x ? '→' : '←');
-      return { kind: 'word', key, idxs: hit.targets.map(t => t.idx) };
-    }
-  }
-  return { kind: 'other', wobbly: straight <= 0.8 };
+  const r = readStroke(pts, ws);      // exactly what the real passage would do (pen.js)
+  return r.kind === 'word' ? { kind: 'word', key: r.key, idxs: r.targets.map(t => t.idx) } : r;
 }
 function tutJudge(r) {
   const s = tut.steps[tut.i], w = clean(TUT_WORDS[s.word] || ''), named = k => dirMap[k] ? `${dirMap[k]} (${GK[k].name.toLowerCase()})` : GK[k].name.toLowerCase();
@@ -106,6 +86,11 @@ function tutJudge(r) {
   if (s.kind === 'long') return r.kind === 'long' && r.idx === s.word ? [true, `✓ Sounded out: “${w}”`] : [false, 'Keep the pen still on “dog” and hold until the dot fills.'];
   if (s.kind === 'scribble') return r.kind === 'scribble' && r.idxs.includes(s.word) ? [true, '✓ Rubbed out. In a real reading, Undo brings it back.'] :
     [false, r.kind === 'scribble' ? 'Scribble right over the pink mark on “big”.' : 'Go back and forth quickly, at least 5 times, like a tight zigzag.'];
+  if (s.kind === 'caret') {
+    if (r.kind === 'caret' && r.gap === s.gap) return [true, '✓ Inserted: a word was added there. In a real reading, write their word above the ‸.'];
+    if (r.kind === 'caret') return [false, 'That was in a different gap. Use the dashed box.'];
+    return [false, 'Make a small roof shape ∧: up one side and down the other, in the gap, in one stroke.'];
+  }
   if (s.kind === 'stop' || s.kind === 'gap|') {
     if (r.kind === s.kind && r.gap === s.gap) return [true, `✓ ${s.type}`];
     if (r.kind === 'stop' || r.kind === 'gap|' || r.kind === 'short') {
@@ -119,7 +104,7 @@ function tutJudge(r) {
     if (r.key === s.key) return [true, `✓ ${s.type}: “${w}”`];
     return [false, `That read as ${named(r.key)}. ${GK[s.key].zone === 'through' ? 'Go through the middle of the word' : GK[s.key].zone === 'above' ? 'Keep it just above the word' : 'Keep it just under the word'}, ${s.say.includes('slash') ? 'on a slant' : s.say.match(/left to right|right to left|straight down|straight up/)[0]}.`];
   }
-  if (r.kind === 'stop' || r.kind === 'gap|' || r.kind === 'short') return [false, 'That was a line in a gap. Draw it on the word.'];
+  if (r.kind === 'stop' || r.kind === 'gap|' || r.kind === 'short' || r.kind === 'caret') return [false, 'That was in a gap. Draw it on the word.'];
   return [false, r.wobbly ? 'That was too curvy to read. Draw one quick, straight line.' : 'That wasn’t on a word. Draw it on the word in the dashed box.'];
 }
 function tutUp() {
