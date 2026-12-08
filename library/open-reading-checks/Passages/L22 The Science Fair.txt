@@ -1,0 +1,28 @@
+Difficulty: 46
+Label: Open Reading Checks 2 T4 (mid)
+Edition: 2026
+Graphemes: practice, no new sounds (newest: soft c (ce, ci), soft g (ge, gi, dge), kn, wr, mb, -tion, -ous, -ture, au)
+
+Text:
+The Science Fair
+Our class had a science fair in the hall.
+Each group had to make something and explain how it worked.
+Grace and George made a volcano out of paper and glue.
+When they added vinegar, red foam bubbled over the top.
+Ben's group made a bridge from icy-pole sticks.
+It held a whole bag of oranges without bending.
+My partner was Kai. We made a little car that ran on a balloon.
+We blew up the balloon and let it go.
+Whoosh! The car zoomed across the stage.
+Then the knot came undone, and the car crashed into a chair.
+Everyone giggled, even the judges.
+In the end, we did not win a prize.
+But Mrs Knight said our invention was the most exciting.
+I cannot wait for the next science fair.
+
+Questions:
+Literal | What did Grace and George make? | A volcano
+Literal | What made the car go? | A balloon
+Inferential | Why did the car crash? | The knot came undone
+Inferential | Why do you think Mrs Knight liked their invention? | It was exciting / it zoomed and made everyone laugh
+Vocabulary | What is an “invention”? | Something new that someone has made or thought up

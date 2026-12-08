@@ -1,0 +1,29 @@
+Difficulty: 18
+Label: Open Reading Checks 1 T1 (mid)
+Edition: 2026
+Graphemes: practice, no new sounds (newest: sh, ch, th, ng, nk, wh)
+
+Text:
+Fish and Chips
+Dad and Jess went to the fish shop.
+"What do you want?" said Dad.
+"Fish and chips!" said Jess.
+The man in the shop got a fish.
+He put it in a hot pan.
+Hiss, hiss! The fish went crisp.
+Then he put the chips in the pot.
+Jess sat on a bench.
+The man put the fish and chips in a box.
+"Thanks!" said Jess.
+Dad and Jess went to sit on the rocks.
+Jess had a chip.
+Then a gull got the chip from Jess!
+"That gull is a pest!" said Jess.
+Dad and Jess had a big grin.
+
+Questions:
+Literal | What did Jess want? | Fish and chips
+Literal | Where did Dad and Jess go to eat? | To the rocks
+Inferential | Why did Jess call the gull a pest? | It took her chip
+Inferential | How did Dad and Jess feel at the end? How do you know? | Happy / it was funny: they grinned
+Vocabulary | What does “crisp” mean? | Crunchy

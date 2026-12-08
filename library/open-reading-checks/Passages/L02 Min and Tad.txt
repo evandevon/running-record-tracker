@@ -1,0 +1,22 @@
+Difficulty: 6
+Label: Open Reading Checks K T2 (mid)
+Edition: 2026
+Graphemes: practice, no new sounds (newest: s, a, t, p, i, n, m, d, g, o)
+
+Text:
+Min and Tad
+Min sat on a mat.
+Tad sat in the sand.
+Dot dips in a pit.
+Tad pats Dot.
+Dot is not sad.
+Min tips sand in a pan.
+Min and Tad dig and dig.
+Dot naps in the sand.
+
+Questions:
+Literal | What did Min sit on? | A mat
+Literal | What did Min tip into the pan? | Sand
+Inferential | Was Dot happy? How do you know? | Yes: Dot was not sad, and Tad patted Dot
+Inferential | Where do you think Min and Tad are? | At the beach / in a sandpit
+Vocabulary | What does “tips” mean here? | Pours it out

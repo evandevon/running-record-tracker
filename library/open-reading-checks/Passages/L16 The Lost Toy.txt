@@ -1,0 +1,28 @@
+Difficulty: 34
+Label: Open Reading Checks 2 T1 (mid)
+Edition: 2026
+Graphemes: practice, no new sounds (newest: oo (moon), oo (book), ow (cow), ou, oi, oy, le)
+
+Text:
+The Lost Toy
+Roy had a toy koala called Lou.
+He took Lou with him all the time.
+On Monday, Roy and his mum went to town to look for new boots.
+When they got home, Roy shouted, "Lou is lost!"
+Lou was not in his room. Lou was not in the car.
+Roy began to cry. His mum gave him a hug.
+"We can go back to the shops," she said. "Let's think."
+They went back to the shoe shop.
+The man at the counter smiled.
+"Is this your koala?" he said.
+Lou was on a shelf next to a pile of boots!
+Roy jumped for joy. He held Lou tight.
+"Now you can never get lost again," he said.
+That night, Lou had a good sleep on Roy's pillow.
+
+Questions:
+Literal | What is Lou? | Roy’s toy koala
+Literal | Where did they find Lou? | On a shelf in the shoe shop, next to the boots
+Inferential | How did Lou get lost? | Roy left him at the shoe shop
+Inferential | How did Roy feel when Lou was found? How do you know? | Very happy: he jumped for joy
+Vocabulary | What is a “counter” in a shop? | The long table where you pay

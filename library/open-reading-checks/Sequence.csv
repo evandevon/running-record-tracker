@@ -1,13 +1,24 @@
 Level,School year,Term,Difficulty,Passage,Words,New graphemes,New irregular (heart) words
 1,K,1,4,Dot Digs,35,"s, a, t, p, i, n, m, d, g, o","the, I, to"
-2,K,2,8,The Red Hat,63,"c, k, e, u, r, h, b, f, l","said, was, put"
-3,K,3,12,The Big Splash,89,"j, v, w, x, y, z, qu, ff, ll, ss, zz, ck, adjacent consonants","we, are, all"
-4,K,4,16,At the Rocks,73,"sh, ch, th, ng, nk, wh","be, he, she, me, you, they, there, what, do, come, her, of, no, so, go, were, live"
-5,1,1,20,A Wet Day,86,"ai, ay, ee, ea, igh, ie, oa, y (my), y (happy), -ed, -ing","have, who, your, could"
-6,1,2,24,Make a Mud Cake,121,"a-e, e-e, i-e, o-e, u-e, open vowels (go, me, hi), ew, oe, ow (snow), ue, ui","water, done"
-7,1,3,28,Nests,105,"ar, or, ir, ur, er, aw, air","their, does, emu"
-8,1,4,32,Min's Coin,107,"oo (moon), oo (book), ow (cow), ou, oi, oy, le",
-9,2,1,36,Sports Day,109,"review of all graphemes, two-syllable words, -er, -est, -es","school, other, war"
-10,2,2,40,Flying Foxes,138,"ea (head), ear, are, ore, ure, ph, -ly, -ful, un-","eyes, one, only, should, touch"
-11,2,3,44,The Giant Pumpkin,144,"soft c (ce, ci), soft g (ge, gi, dge), kn, wr, mb, -tion, -ous, -ture, au","enough, whole"
-12,2,4,48,Volcanoes,125,"-sion, -tion, ey, ough, multi-syllable words, mixed alternative spellings","people, many, been, Earth, through, build, watch, warn, islands"
+2,K,2 (mid),6,Min and Tad,42,practice: no new sounds,
+3,K,2,8,The Red Hat,63,"c, k, e, u, r, h, b, f, l","said, was, put"
+4,K,3 (mid),10,Nan's Hen,70,practice: no new sounds,
+5,K,3,12,The Big Splash,89,"j, v, w, x, y, z, qu, ff, ll, ss, zz, ck, adjacent consonants","we, are, all"
+6,K,4 (mid),14,Frogs,89,practice: no new sounds,
+7,K,4,16,At the Rocks,73,"sh, ch, th, ng, nk, wh","be, he, she, me, you, they, there, what, do, come, her, of, no, so, go, were, live"
+8,1,1 (mid),18,Fish and Chips,104,practice: no new sounds,
+9,1,1,20,A Wet Day,86,"ai, ay, ee, ea, igh, ie, oa, y (my), y (happy), -ed, -ing","have, who, your, could"
+10,1,2 (mid),22,The Sheep Dog,112,practice: no new sounds,
+11,1,2,24,Make a Mud Cake,121,"a-e, e-e, i-e, o-e, u-e, open vowels (go, me, hi), ew, oe, ow (snow), ue, ui","water, done"
+12,1,3 (mid),26,The Kite,126,practice: no new sounds,
+13,1,3,28,Nests,105,"ar, or, ir, ur, er, aw, air","their, does, emu"
+14,1,4 (mid),30,The Farm Fair,122,practice: no new sounds,
+15,1,4,32,Min's Coin,107,"oo (moon), oo (book), ow (cow), ou, oi, oy, le",
+16,2,1 (mid),34,The Lost Toy,131,practice: no new sounds,
+17,2,1,36,Sports Day,109,"review of all graphemes, two-syllable words, -er, -est, -es","school, other, war"
+18,2,2 (mid),38,The Treehouse,128,practice: no new sounds,
+19,2,2,40,Flying Foxes,138,"ea (head), ear, are, ore, ure, ph, -ly, -ful, un-","eyes, one, only, should, touch"
+20,2,3 (mid),42,Wombats,137,practice: no new sounds,
+21,2,3,44,The Giant Pumpkin,144,"soft c (ce, ci), soft g (ge, gi, dge), kn, wr, mb, -tion, -ous, -ture, au","enough, whole"
+22,2,4 (mid),46,The Science Fair,136,practice: no new sounds,
+23,2,4,48,Volcanoes,125,"-sion, -tion, ey, ough, multi-syllable words, mixed alternative spellings","people, many, been, Earth, through, build, watch, warn, islands"

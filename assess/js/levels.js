@@ -52,7 +52,7 @@ async function loadReadingStats() {        // per passage: readings, mean accura
     const rows = parseCsv(await readText(root, 'Master - all readings.csv') || ''); if (rows.length < 2) return;
     const h = rows[0], cP = h.indexOf('Passage'), cA = h.indexOf('Accuracy %'), cW = h.indexOf('WCPM');
     for (const r of rows.slice(1)) {
-      const k = r[cP]; if (!k) continue; const s = readingStats[k] || (readingStats[k] = { n: 0, acc: [], wcpm: [] }); s.n++;
+      const k = orcName(r[cP]); if (!k) continue;      // by story name, so a free passage renumbered (L02 → L03) keeps its readings const s = readingStats[k] || (readingStats[k] = { n: 0, acc: [], wcpm: [] }); s.n++;
       const a = parseFloat(r[cA]), w = parseFloat(r[cW]); if (isFinite(a)) s.acc.push(a); if (isFinite(w)) s.wcpm.push(w);
     }
   } catch (e) { console.warn(e); }
@@ -93,7 +93,7 @@ function renderLadder(focusN) {
 }
 function compareTable() {
   const list = [...PASSAGES].sort((a, b) => (a.num ?? 999) - (b.num ?? 999) || a.title.localeCompare(b.title));
-  const st = p => readingStats && readingStats[p.title] || { n: 0, acc: [], wcpm: [] };
+  const st = p => readingStats && readingStats[orcName(p.title)] || { n: 0, acc: [], wcpm: [] };
   // flag a passage (3+ readings) whose average accuracy is 5+ points off its neighbours (within 10 either side)
   const flag = p => {
     const s = st(p), a = mean(s.acc); if (!p.num || s.acc.length < 3 || a == null) return '';

@@ -1,0 +1,27 @@
+Difficulty: 38
+Label: Open Reading Checks 2 T2 (mid)
+Edition: 2026
+Graphemes: practice, no new sounds (newest: review of all graphemes, two-syllable words, -er, -est, -es)
+
+Text:
+The Treehouse
+Sam and his big sister Kate wanted a treehouse.
+Their dad said they could make it in the old gum tree.
+On Saturday morning, they started work.
+Dad cut the planks, and Kate checked that each plank was the right length.
+Sam held the nails and passed them up the ladder.
+Bang, bang, bang! The deck was finished by lunch.
+After lunch, they made the walls and a little window.
+Kate painted the roof bright yellow.
+Sam found an old blanket and a big soft pillow.
+By sunset, the treehouse was done.
+Sam and Kate went up the ladder with a torch and a bag of snacks.
+They looked out the window at the first stars.
+"This is the coolest spot on the planet," said Sam.
+
+Questions:
+Literal | Where did they make the treehouse? | In the old gum tree
+Literal | What colour did Kate paint the roof? | Bright yellow
+Inferential | Why did Kate check each plank? | So it was the right length and fits
+Inferential | Why did they take a torch? | It was getting dark (after sunset)
+Vocabulary | What does “sunset” mean? | When the sun goes down in the evening

@@ -1,0 +1,28 @@
+Difficulty: 10
+Label: Open Reading Checks K T3 (mid)
+Edition: 2026
+Graphemes: practice, no new sounds (newest: c, k, e, u, r, h, b, f, l)
+
+Text:
+Nan's Hen
+Nan has a red hen.
+The hen is Pip.
+Pip digs up bugs in the mud.
+Pip sits in a hut.
+"Is it an egg?" said Min.
+Min gets Pip up.
+It is not an egg.
+It is ten eggs!
+Nan put the eggs in a tub.
+Dot sat at the tub.
+"Get up, Dot!" said Nan.
+Dot ran to the mat.
+Dot was sad.
+Nan hugs Dot.
+
+Questions:
+Literal | What is the name of Nan’s hen? | Pip
+Literal | How many eggs were there? | Ten
+Inferential | Why did Nan tell Dot to get up? | Dot was too close to the eggs / might hurt the eggs
+Inferential | Why did Nan hug Dot? | Dot was sad, so she made Dot feel better
+Vocabulary | What is a “hut” in this story? | A little shed for the hen

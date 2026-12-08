@@ -27,19 +27,21 @@ const ORC_OLD = { ib4btf: 24, '1m8s7uy': 28, ec3pt9: 32 };      // text fingerpr
 async function orcRefresh() {
   let n = 0; const dir = await root.getDirectoryHandle(PASS_DIR, { create: true });
   for (const x of SAMPLE_PASSAGES) { const have = orcHave(x);
-    if (!have || ORC_OLD[orcHash(have.text)] !== have.num) continue;      // only an untouched old copy (a teacher's own ladder change is left alone)
-    try { await writeFile(dir, orcFile(x), passTxt(x)); if (have.file.toLowerCase() !== orcFile(x).toLowerCase()) await dir.removeEntry(have.file); n++; } catch (e) { console.warn(e); return 0; } }
-  if (n) say(`Updated ${n} free passage${n === 1 ? '' : 's'} to the latest version (Year 1 re-ordered, 9 Dec 2026). Past readings keep their difficulty.`);
+    const old = have && ORC_OLD[orcHash(have.text)] === have.num;      // an untouched copy from before the Year 1 re-order (a teacher's own ladder change is left alone)
+    const renamed = have && !old && have.file.toLowerCase() !== orcFile(x).toLowerCase() && orcNorm(have.text) === orcNorm(x.text);      // untouched, but numbered before the in-between passages came (9 Dec 2026): new name, their own difficulty kept
+    if (!old && !renamed) continue;
+    try { await writeFile(dir, orcFile(x), passTxt(old ? x : { ...x, num: have.num })); if (have.file.toLowerCase() !== orcFile(x).toLowerCase()) await dir.removeEntry(have.file); n++; } catch (e) { console.warn(e); return 0; } }
+  if (n) say(`Updated ${n} free passage${n === 1 ? '' : 's'} to the latest version (new in-between passages, 9 Dec 2026). Past readings keep their difficulty.`);
   return n;
 }
 // a free passage in the folder from an older release (re-ordered 9 Dec 2026: different difficulty or file name)
-const orcOld = (x, have) => have && (have.file.toLowerCase() !== orcFile(x).toLowerCase() || ORC_OLD[orcHash(have.text)] === have.num && have.num !== x.num);
+const orcOld = (x, have) => have && ORC_OLD[orcHash(have.text)] === have.num && have.num !== x.num;
 const ORC_EXPECT = [['K', 1, 4], ['K', 2, 8], ['K', 3, 12], ['K', 4, 16], ['1', 1, 20], ['1', 2, 24], ['1', 3, 28], ['1', 4, 32], ['2', 1, 36], ['2', 2, 40], ['2', 3, 44], ['2', 4, 48]];
 function orcHtml() {
   if (!orcPick) orcPick = new Set(SAMPLE_PASSAGES.filter(orcHave).map(x => x.id));
   const adds = SAMPLE_PASSAGES.filter(x => orcPick.has(x.id) && !orcHave(x)), rems = SAMPLE_PASSAGES.filter(x => !orcPick.has(x.id) && orcHave(x));
   const missingExp = ORC_EXPECT.filter(([y, t]) => !expectations.some(e => e.year === y && e.term === t)).length;
-  return `<details class="orc"${passSample || orcOpen ? ' open' : ''}><summary><b>Free passages: Open Reading Checks</b> <span class="note">12 decodable passages, Kindergarten to Year 2 · ${SAMPLE_PASSAGES.filter(orcHave).length} in your folder</span></summary>
+  return `<details class="orc"${passSample || orcOpen ? ' open' : ''}><summary><b>Free passages: Open Reading Checks</b> <span class="note">23 decodable passages, Kindergarten to Year 2 · ${SAMPLE_PASSAGES.filter(orcHave).length} in your folder</span></summary>
     <p class="note">Tick the ones you want in your Passages folder, untick to remove them, then press the button. Each comes with its difficulty (4 per term) and the sounds it uses.</p>
     <div class="orcList">${SAMPLE_PASSAGES.map(x => { const have = orcHave(x), edited = have && have.text !== x.text;
       return `<div class="orcRow${orcPick.has(x.id) !== !!have ? ' chg' : ''}"><input type="checkbox" id="orc_${esc(x.id)}" data-orc="${esc(x.id)}"${orcPick.has(x.id) ? ' checked' : ''}>

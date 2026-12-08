@@ -1,5 +1,13 @@
 # Changelog
 
+## Open Reading Checks (2026-12-09, late morning): 11 in-between practice passages
+- One new passage in each gap between the 12 end-of-term passages, so there are now 23 (difficulties 4, 6, 8 … 48). The new ones add no new sounds: they're more reading with what's been taught, at about the middle of each term.
+  - Kindergarten: Min and Tad (6), Nan's Hen (10), Frogs (14)
+  - Year 1: Fish and Chips (18), The Sheep Dog (22), The Kite (26), The Farm Fair (30)
+  - Year 2: The Lost Toy (34), The Treehouse (38), Wombats (42), The Science Fair (46)
+- Each has 5 drafted questions (2 literal, 2 inferential, 1 vocabulary), checked word by word for decodability.
+- The files are renumbered L01–L23. Free passages already in a folder are renamed to match if nobody has edited them, and keep whatever difficulty the teacher gave them. Readings and the ladder's reading counts follow the story, not the number.
+
 ## Reading check (2026-12-09, mid-morning): sturdier stroke marks, caret for inserted words
 - **Omitted (a line over the top of a word) works much better.** The old rule only counted a line drawn above the very tops of tall letters. A line just over the lowercase letters read as "through the word", which had no mark, so nothing happened. That got worse with the bigger 48 px text and taller writing space. Now:
   - anything over the tops of the lowercase letters, or anywhere in the writing space above the word, counts as over the top;

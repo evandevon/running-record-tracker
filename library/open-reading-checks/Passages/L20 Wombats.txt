@@ -1,0 +1,27 @@
+Difficulty: 42
+Label: Open Reading Checks 2 T3 (mid)
+Edition: 2026
+Graphemes: practice, no new sounds (newest: ea (head), ear, are, ore, ure, ph, -ly, -ful, un-)
+
+Text:
+Wombats
+Wombats are short, strong animals with thick fur.
+They live in the bush, in the south and east of our land.
+A wombat has a big head and small ears.
+Its legs are short, but its claws are long and sharp.
+Wombats are expert diggers.
+They dig long tunnels, called burrows, to sleep in.
+They sleep in the day and come out at night to eat grass and roots.
+A mother wombat has a pouch, like a kangaroo.
+But her pouch opens at the back, not the top.
+That way, no dirt gets in when she is digging!
+The baby stays in the pouch for about six months.
+Wombats can look slow, but they can run very fast.
+If a fox chases them, they dive into a burrow and block the hole with their hard backs.
+
+Questions:
+Literal | What do wombats eat? | Grass and roots
+Literal | How long does a baby stay in the pouch? | About six months
+Inferential | Why is it good that the pouch opens at the back? | No dirt gets in when the mother digs
+Inferential | How does a wombat stay safe from a fox? | It dives into a burrow and blocks the hole with its hard back
+Vocabulary | What is a “burrow”? | A tunnel or hole an animal digs to live in

@@ -1,0 +1,27 @@
+Difficulty: 14
+Label: Open Reading Checks K T4 (mid)
+Edition: 2026
+Graphemes: practice, no new sounds (newest: j, v, w, x, y, z, qu, ff, ll, ss, zz, ck, adjacent consonants)
+
+Text:
+Frogs
+Frogs swim in ponds and hop on wet logs.
+A frog has big back legs.
+It can jump and swim well.
+A frog can sit still on a rock.
+Its skin is wet and it has spots.
+Zap! The frog gets a big fat bug.
+Frogs put eggs in the pond.
+The eggs are soft and wet.
+Black tadpoles swim from the eggs.
+The tadpoles swim and swim.
+Then the tadpoles get legs.
+Hop, hop! The tadpoles are frogs!
+Ribbit! A frog sits on a log at dusk.
+
+Questions:
+Literal | Where do frogs put their eggs? | In the pond
+Literal | What comes out of the eggs? | Tadpoles
+Inferential | Why do you think a frog has big back legs? | To jump and swim
+Inferential | What does “Zap!” tell us about how a frog gets a bug? | It is very quick
+Vocabulary | What does “dusk” mean? | The time when it gets dark, after sunset

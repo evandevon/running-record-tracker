@@ -1,0 +1,27 @@
+Difficulty: 30
+Label: Open Reading Checks 1 T4 (mid)
+Edition: 2026
+Graphemes: practice, no new sounds (newest: ar, or, ir, ur, er, aw, air)
+
+Text:
+The Farm Fair
+On Saturday, Mia and her dad went to the farm fair.
+There were cows, pigs and a big black horse.
+Mia's first stop was the chicks.
+They were soft and fluffy, and they chirped in a corner.
+Next, Mia saw a man clipping a sheep.
+He was fast. Its thick coat came off in a big curl.
+Then Mia had a turn on the horse.
+She sat up high and held on to the strap.
+"Hold on firm," said the farmer.
+The horse trotted up and down the yard.
+At the end of the day, Mia and Dad got corn on a stick.
+Mia was tired, but her smile was huge.
+"Can we come back next time?" she said.
+
+Questions:
+Literal | What was Mia’s first stop? | The chicks
+Literal | What did Mia and Dad eat? | Corn on a stick
+Inferential | Why did the farmer say “Hold on firm”? | So Mia would not fall off the horse
+Inferential | Did Mia like the fair? How do you know? | Yes: her smile was huge and she wants to come back
+Vocabulary | What does “clipping” mean here? | Cutting the sheep’s wool (coat) off

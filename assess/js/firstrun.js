@@ -1,5 +1,5 @@
 /* Reading check · firstrun.js — First-run steps (8 Dec 2026): from nothing to the first reading, on the Home page.
-     1 Where to save   choose a folder (a new one starts with the 12 free passages and expected levels), or the demo
+     1 Where to save   choose a folder (a new one starts with the 23 free passages and expected levels), or the demo
      2 Your class      paste names, class and school year (or import a CSV)
      3 First reader    practise the marks, or choose a child (their class becomes Today's list), term, week and the
                        suggested passage for their year, then go to Record
@@ -37,7 +37,7 @@ function renderFirstRun(s) {
     <p>Pick or make a folder called <b>Reading checks</b>. Inside OneDrive is best: it’s backed up and you can open it from other computers.
       Every reading saves there by itself: the recording, the marked sheet and the results.</p>
     <div class="bar"><button class="btn pri big" data-fr="folder">📁 Choose a folder</button><button class="btn" data-fr="try">Just look around first (demo)</button></div>
-    <p class="frFree"><b>Ready to read straight away:</b> a new folder starts with the 12 free passages (Kindergarten to Year 2), with their difficulty, expected levels and questions set. Add your own or remove them any time in Passages.</p>
+    <p class="frFree"><b>Ready to read straight away:</b> a new folder starts with the 23 free passages (Kindergarten to Year 2), with their difficulty, expected levels and questions set. Add your own or remove them any time in Passages.</p>
     <p class="note">Already have a Reading checks folder? Choose it: everything in it is picked up and this set-up is skipped.</p>`;
   if (s === 2) body = `<h1>Who’s in your class?</h1>
     <p>Paste names from a spreadsheet or your roll, one per line. Class and school year are used for the expected levels; groups can wait.</p>
@@ -104,7 +104,7 @@ function frSuggest() {
   $('#frPass').value = String(g.i);
   $('#frWhy').textContent = g.e == null ? 'No expected level for their year and term yet.' : `Suggested: difficulty ${PASSAGES[g.i].num}, the closest to what’s expected for ${yearName(st.year)} Term ${+$('#frTerm').value || curTerm()} (${g.e}).`;
 }
-// a new folder: the 12 free passages and K–Year 2 ⚑ markers, if it has no passages of its own (called by useFolder in folder.js)
+// a new folder: the 23 free passages and K–Year 2 ⚑ markers, if it has no passages of its own (called by useFolder in folder.js)
 async function addFreeStart() {
   if (!passSample) return false;
   try {
