@@ -244,14 +244,13 @@ function caretGap(pts, ws) {
 }
 function throughKey(dx, dy, h = 60) {
   const ang = Math.atan2(-dy, dx) * 180 / Math.PI, slope = Math.abs(Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI);
-  // a left-to-right Omitted line may slope a little, but a line that drops through most of the word's height is a slash
-  // (a slash across a long word can be quite flat)
-  const slash = dx >= 0 && slope >= 10 && Math.abs(dy) > h * 0.6;
-  if (!slash && slope < (dx < 0 ? 20 : 25)) return 'through' + (dx >= 0 ? '→' : '←');
+  // a left-to-right Omitted line may slope a little (under 25°); a Substituted slash is about 30–60° (25–65 allowed),
+  // drawn anywhere along the word: it doesn't have to cross the whole word
+  if (slope < (dx < 0 ? 20 : 25)) return 'through' + (dx >= 0 ? '→' : '←');
   const vert = 'through' + (dy > 0 ? '↓' : '↑');
   if (slope > 75) return vert;
   const k = 'through' + (dx >= 0 ? (dy > 0 ? '↘' : '↗') : (dy > 0 ? '↙' : '↖'));
-  if (dirMap[k]) return slope > 70 && dirMap[vert] ? vert : k;      // a nearly upright line is the upright mark (a slightly slanted Told), not a slash
+  if (dirMap[k]) return slope > 65 && dirMap[vert] ? vert : k;      // steeper than 65° is the upright mark (a slightly slanted Told), not a slash
   // A diagonal with no mark of its own never borrows another diagonal's (9 Dec, Ev: a top-right to bottom-left stroke is not
   // Substituted). Steep enough, it's the upright mark: a slanted Told or Appealed. Otherwise it's left unmarked.
   return slope >= 45 && dirMap[vert] ? vert : k;
