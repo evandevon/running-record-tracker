@@ -1,5 +1,8 @@
 # Changelog
 
+## Reading check (2026-12-09, afternoon): slanted strokes
+- A stroke from top right to bottom left is never Substituted any more. Only a slash from top left to bottom right is. A slanted Told line is now read as Told, whichever way it leans; a nearly flat one is left unmarked.
+
 ## Reading check (2026-12-09, before lunch): loading card
 - When reading the folder takes more than a moment, a card in the bottom right shows what's happening ("Opening “Reading checks”", "Loading your data"), with a moving progress bar and the file being read, e.g. "Reading Ava Smith - readings.csv · 12 of 36". Quick loads don't show it. It moves more gently for people who turn down motion.
 

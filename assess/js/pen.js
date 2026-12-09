@@ -245,9 +245,13 @@ function caretGap(pts, ws) {
 function throughKey(dx, dy) {
   const ang = Math.atan2(-dy, dx) * 180 / Math.PI, slope = Math.abs(Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI);
   if (slope < (dx < 0 ? 20 : 15)) return 'through' + (dx >= 0 ? '→' : '←');
-  if (slope > 75) return 'through' + (dy > 0 ? '↓' : '↑');
+  const vert = 'through' + (dy > 0 ? '↓' : '↑');
+  if (slope > 75) return vert;
   const k = 'through' + (dx >= 0 ? (dy > 0 ? '↘' : '↗') : (dy > 0 ? '↙' : '↖'));
-  return dirMap[k] ? k : (['through↘', 'through↙', 'through↗', 'through↖'].find(d => dirMap[d]) || k);
+  if (dirMap[k]) return slope > 70 && dirMap[vert] ? vert : k;      // a nearly upright line is the upright mark (a slightly slanted Told), not a slash
+  // A diagonal with no mark of its own never borrows another diagonal's (9 Dec, Ev: a top-right to bottom-left stroke is not
+  // Substituted). Steep enough, it's the upright mark: a slanted Told or Appealed. Otherwise it's left unmarked.
+  return slope >= 45 && dirMap[vert] ? vert : k;
 }
 // how close a stroke stays to the straight line between its ends: 1 − (furthest point ÷ length). Unlike path length,
 // small pen jitter on a short line barely changes it, but a curve or a hook does.
