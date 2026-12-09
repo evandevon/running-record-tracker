@@ -300,6 +300,7 @@ function wordListsHtml() {
 const GTABS = [
   { k: 'ov', t: 'Overview', q: 'How is this group going?' },
   { k: 'help', t: 'Who needs help', q: 'Who needs what kind of help next?' },
+  { k: 'words', t: 'Word lists', q: 'Which words should each child practise?' },
   { k: 'prog', t: 'Progress', q: 'Are we improving term by term?' },
   { k: 'cov', t: 'Coverage', q: 'Who have we heard this term?' },
   { k: 'tbl', t: 'Table', q: 'Every student, every number' }];
@@ -354,6 +355,12 @@ function renderGroups() {
         <p class="note">Across is speed compared with what’s typical for that difficulty (100% = typical, from all readings in your folder at about the same difficulty). Up is the % of questions right (½ marks count half).</p>`)}
       ${cls ? '' : card('Every student: behind or ahead of expected', '<div id="gDots"></div>', 'span2')}
     </div></div>
+  <div class="gPanel" id="gs-words" data-panel="words">${intro('words')}
+    <section class="card sumCard"><h3>Suggested words for each child</h3>
+      <div class="bar cwBar">${SUG_KINDS.map(K => `<label class="cwTick"><input type="checkbox" data-cwk="${K.k}"${cwKinds[K.k] ? ' checked' : ''}> <span class="cwK" style="--c:${K.c}">${K.t}</span></label>`).join('')}
+        <button class="btn sm pri" id="cwPrint">Print word cards</button><span class="note">Four children to an A4 page, ready to cut out and hand out.</span></div>
+      <div id="gWords"></div>
+      ${how('The same suggestions as on each child’s own summary, from every word they’ve read in a passage (names left out). <b>Known</b>: read with no marks the last two times. <b>Trickier</b>: self-corrected, hesitated, sounded out or wrong at some point. <b>Very hard</b>: wrong more than once, or told last time. On the printout they’re called “Words I can read”, “Words to practise” and “Challenge words”. Untick a list to leave it off.')}</section></div>
   <div class="gPanel" id="gs-prog" data-panel="prog">${intro('prog')}
     ${cls ? card('How the class has moved this year', `<p class="note">Tap names to draw their own line. Tap again to take it away.</p><div class="nameChips" id="bandNames"></div><div class="chart" id="gBand"></div><div class="slegend" id="lgBand"></div>
       ${how('For each term, every child’s latest book read at 90% or better is placed on the difficulty scale (4 points = 1 term). The shaded band runs from the child a quarter of the way up to the child three quarters up; the dark line is the middle child. The dashed line is where their year should be at the end of each term.')}`) : ''}
@@ -395,6 +402,7 @@ function drawGTab(k) {
       return { name: r.st.name, best, reached: !!top(ok), exp: expected(r.st.year, curTerm()), year: r.st.year };
     }), $('#lgB'));
   }
+  if (k === 'words') { fillClassWords(rows); return; }
   if (k === 'help') { quadChart(rows); compChart(rows); if ($('#gDots')) classSnapshot($('#gDots'), G.map((g, i) => ({ g, colour: SERIES[i], rows: rows.filter(r => g.has(r.st)) })), 'dots'); nextSteps(); }
   if (k === 'prog') {
     const ser = (key, withExp) => G.flatMap((g, i) => { const rs = readsOf(g);

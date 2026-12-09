@@ -771,3 +771,15 @@ dialog.saveErr ol{margin:0;padding-left:22px}dialog.saveErr li{margin:4px 0}
 .sugChip.k{border-color:#0f766e;background:color-mix(in srgb,#0f766e 10%,transparent)}.sugChip.t{border-color:#257de0;background:color-mix(in srgb,#257de0 10%,transparent)}.sugChip.h{border-color:#7c3aed;background:color-mix(in srgb,#7c3aed 10%,transparent)}
 .wlSum.sugList{border-left:0;box-shadow:inset 0 4px 0 var(--c);padding-top:10px}.sugWhy{flex-basis:100%;font-style:italic}
 .sugList .dwHead{flex-wrap:wrap}
+/* class and group word lists (views.js fillClassWords) */
+.cwBar{flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}.cwTick{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.cwK{font-weight:700;color:var(--c)}
+.cwGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.cwCard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.cwRow{display:grid;grid-template-columns:78px 1fr;gap:6px;align-items:start;font-size:13px}.cwRow .chips{display:flex;flex-wrap:wrap;gap:4px}
+.cwPrint{display:grid;grid-template-columns:1fr 1fr;font-family:"Andika","Century Gothic",system-ui,sans-serif;color:#1b2130}
+.cwPCard{height:132mm;box-sizing:border-box;padding:8mm;border:1.5px dashed #9aa0ad;margin:-0.75px;overflow:hidden;break-inside:avoid}
+.cwPCard h2{font-size:26pt;margin:0 0 4mm}
+.cwPRow{border-left:3mm solid var(--c);padding:1mm 0 1mm 4mm;margin-bottom:4mm}
+.cwPRow h3{font-size:12pt;margin:0 0 1.5mm;color:var(--c);text-transform:uppercase;letter-spacing:.04em}
+.cwPRow p{font-size:20pt;line-height:1.35;margin:0}.cwPRow p span{display:inline-block;margin-right:7mm}

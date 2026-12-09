@@ -265,3 +265,38 @@ $('#sumBody').addEventListener('click', async e => {
   try { const made = await addSuggestedList(name, sugNow); wantStudent = name; await openSummaries(); say(`✓ Added ${made.length} colour-coded list${made.length === 1 ? '' : 's'} to ${name.split(' ')[0]}’s word lists (${made.map(x => x.split(' · ')[0]).join(', ')}). Words tick themselves off as they’re read.`); }
   catch (err) { console.warn(err); b.disabled = false; say('Not saved: is their word lists file open in Excel?'); }
 });
+
+/* ---------- My class / Groups: everyone's suggested word lists, to see and print (9 Dec 2026, Ev) ----------
+   One card per child (suggestWords in stulists.js). "Print word cards" prints four cards to an A4 page, with dashed
+   lines to cut along, for teachers to hand out. On the printout the lists have child-friendly names. */
+const KID_NAMES = { known: 'Words I can read', tricky: 'Words to practise', hard: 'Challenge words' };
+let cwRun = 0, cwData = [], cwKinds = { known: true, tricky: true, hard: true };
+async function fillClassWords(rows) {
+  const run = ++cwRun, box = $('#gWords'); if (!box) return;
+  const kids = rows.filter(r => r.R.length).map(r => r.st).sort((a, b) => a.name.localeCompare(b.name));
+  if (!kids.length) { box.innerHTML = '<p class="note">No readings yet: word lists appear after each child’s first saved reading.</p>'; return; }
+  box.innerHTML = `<p class="note">Working out ${kids.length} children’s words…</p>`;
+  const job = busyStart('Working out word lists', kids.length), out = [];
+  try {
+    for (const st of kids) { job.step(`${st.name}’s readings`); const S = await suggestWords(st.name); if (run !== cwRun) return; if (S && S.seen) out.push({ st, S }); }
+  } finally { job.done(); }
+  cwData = out; drawClassWords();
+}
+function drawClassWords() {
+  const box = $('#gWords'); if (!box) return;
+  const row = (K, L) => L.length ? `<div class="cwRow"><span class="cwK" style="--c:${K.c}">${K.t.replace(' words', '')}</span><span class="chips">${L.map(w => `<span class="chip sugChip ${K.k[0]}">${esc(w.w)}</span>`).join('')}</span></div>` : '';
+  box.innerHTML = cwData.length ? `<div class="cwGrid">${cwData.map(({ st, S }) => `<div class="cwCard"><button class="linkbtn" data-open="${esc(st.name)}"><b>${esc(st.name)}</b></button>
+    ${SUG_KINDS.filter(K => cwKinds[K.k]).map(K => row(K, S[K.k] || [])).join('') || '<p class="note">None of the ticked lists.</p>'}</div>`).join('')}</div>`
+    : '<p class="note">No marked words yet.</p>';
+}
+function printClassWords() {
+  if (!cwData.length) { say('No word lists to print yet.'); return; }
+  const kinds = SUG_KINDS.filter(K => cwKinds[K.k]); if (!kinds.length) { say('Tick at least one list to print.'); return; }
+  const first = cwData.map(d => d.st.name.split(' ')[0]), dup = n => first.filter(x => x === n).length > 1;
+  const nameOf = st => { const [f, ...r] = st.name.split(' '); return dup(f) && r.length ? `${f} ${r[r.length - 1][0]}.` : f; };
+  $('#sheetPrint').innerHTML = `<div class="cwPrint">${cwData.map(({ st, S }) => `<div class="cwPCard"><h2>${esc(nameOf(st))}</h2>
+    ${kinds.map(K => (S[K.k] || []).length ? `<div class="cwPRow" style="--c:${K.c}"><h3>${KID_NAMES[K.k]}</h3><p>${S[K.k].map(w => `<span>${esc(w.w)}</span>`).join(' ')}</p></div>` : '').join('')}</div>`).join('')}</div>`;
+  window.print();
+}
+$('#sumBody').addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.cwk; if (!k) return; cwKinds[k] = e.target.checked; drawClassWords(); });
+$('#sumBody').addEventListener('click', e => { if (e.target.id === 'cwPrint') printClassWords(); });

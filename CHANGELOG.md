@@ -1,5 +1,9 @@
 # Changelog
 
+## Reading check (2026-12-09, evening): word lists for a whole class or group
+- **My class and Groups have a new Word lists section**: every child's suggested words (Known, Trickier, Very hard) on one screen, colour-coded as on each child's own summary. Untick a list to hide it.
+- **Print word cards** prints four children to an A4 page, with dashed lines to cut along, ready to hand out. On the printout the lists are called "Words I can read", "Words to practise" and "Challenge words"; children who share a first name get their surname's initial.
+
 ## Reading check (2026-12-09, afternoon): Omitted is a line through the word
 - **Omitted is now a line through the word, left to right**, anywhere from the tops of the tall letters down to the baseline, and it can slope a little. A line over the top of a word no longer marks anything (back over the top, right to left, is still Repeated).
 - **Substituted is a slash from top left to bottom right at about 30–60°**, drawn anywhere along the word: it doesn't need to cross the whole word. Flatter than about 25° is Omitted; steeper than about 65° is Told.
