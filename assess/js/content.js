@@ -57,9 +57,9 @@ const GESTURES = [
   { k: 'gap∧', zone: 'gap', d: '∧', name: 'Caret ∧ in a gap' }
 ];
 const GK = Object.fromEntries(GESTURES.map(g => [g.k, g]));
-const DEFAULT_MAP = { 'above→': 'Omitted', 'through←': 'Self-corrected', 'above←': 'Repeated', 'below→': 'Mispronounced',
+const DEFAULT_MAP = { 'through→': 'Omitted', 'through←': 'Self-corrected', 'above←': 'Repeated', 'below→': 'Mispronounced',
   'through↘': 'Substituted', 'through↓': 'Told', 'through↑': 'Appealed', 'gap|': 'Hesitated', 'gap∧': 'Inserted' };
-const HINT = { 'above→': 'Over the top: passed over it', 'through←': 'Back through it: fixed it', 'above←': 'Back over the top: read it again',
+const HINT = { 'through→': 'Through it, left to right: skipped it', 'through←': 'Back through it: fixed it', 'above←': 'Back over the top: read it again',
   'below→': 'Underline it: sounded wrong', 'through↘': 'Slash it, write their word above', 'through↓': 'Down from you: you told them',
   'through↑': 'Up to you: asked for help', 'gap|': 'Short bar: a pause', 'gap∧': 'Caret in the gap: added a word' };
 const $ = s => document.querySelector(s);

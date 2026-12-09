@@ -1,5 +1,9 @@
 # Changelog
 
+## Reading check (2026-12-09, afternoon): Omitted is a line through the word
+- **Omitted is now a line through the word, left to right**, anywhere from the tops of the tall letters down to the baseline, and it can slope a little. A line over the top of a word no longer marks anything (back over the top, right to left, is still Repeated).
+- A slash across a long word can be quite flat, so a line that drops through most of the word's height is still read as a slash (Substituted), not Omitted.
+
 ## Reading check (2026-12-09, afternoon): slanted strokes
 - A stroke from top right to bottom left is never Substituted any more. Only a slash from top left to bottom right is. A slanted Told line is now read as Told, whichever way it leans; a nearly flat one is left unmarked.
 

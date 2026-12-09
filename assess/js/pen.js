@@ -165,8 +165,8 @@ function handleStroke(s) {
   // 2–3. Lines and carets: the same reading of a stroke as the Practise-the-strokes tutorial (readStroke)
   const r = readStroke(pts, words(), { writing: pending && !farFrom(pending, a) });
   // 1c. With a mouse, anything else drawn in the writing space above a word is writing: it marks the word
-  // Substituted and keeps the ink (a straight line over the top of a word is still Omitted)
-  if (s.ptype === 'mouse' && aboveWord(pts) && !(r.kind === 'word' && r.zone === 'above')) { addInk(s); return; }
+  // Substituted and keeps the ink (unless a straight line over the top is set to a mark, e.g. Repeated)
+  if (s.ptype === 'mouse' && aboveWord(pts) && !(r.kind === 'word' && r.zone === 'above' && dirMap[r.key])) { addInk(s); return; }
   if (r.kind === 'caret') { commitInk(); if (applyGesture('gap∧', [{ idx: r.gap }])) return; insertAt(r.gap, 'caret'); return; }
   if (r.kind === 'gap|') { commitInk(); if (applyGesture('gap|', [{ idx: r.gap }])) return; }
   if (r.kind === 'stop') {
@@ -201,9 +201,9 @@ function handleStroke(s) {
 /* What a stroke means, for the real passage and the Practise-the-strokes tutorial alike (9 Dec 2026, made sturdier):
      caret ∧ in a gap (or just under it)         → 'caret' (Inserted)
      upright line in a gap: about word height     → 'gap|' (a pause) · taller → 'stop' (stopped here) · shorter → 'short'
-     straight line over, through or under words   → 'word' with zone and key (above→ Omitted, through← Self-corrected…)
+     straight line over, through or under words   → 'word' with zone and key (through→ Omitted, through← Self-corrected…)
    The zone comes from where the line sits on the letters, measured on a 48 px word box: ascenders reach ~0.21 of the
-   box, lowercase letters ~0.39, the baseline ~0.78. Over the tops of lowercase letters (< 0.36) is ABOVE, even on a
+   box, lowercase letters ~0.39, the baseline ~0.78. Above the tops of tall letters (< 0.25) is ABOVE, even on a
    word with tall letters; under the baseline (> 0.84) is BELOW; between is THROUGH. A line over the top counts from
    anywhere in the writing space above the word (up to 1.3 word heights), as long as it's straight and flat, spans most
    of the word and isn't part of writing in progress (opts.writing). */
@@ -223,7 +223,7 @@ function readStroke(pts, ws, opts = {}) {
   if (straight > 0.8 && L >= 18) {
     const hit = struckWords(core, ws);
     if (hit.targets.length && !(hit.zone !== 'through' && (L < 22 || opts.writing))) {
-      const key = hit.zone === 'through' ? throughKey(cz.x - ca.x, cz.y - ca.y) : hit.zone + (z.x > a.x ? '→' : '←');
+      const key = hit.zone === 'through' ? throughKey(cz.x - ca.x, cz.y - ca.y, hgt) : hit.zone + (z.x > a.x ? '→' : '←');
       return { kind: 'word', zone: hit.zone, key, targets: hit.targets };
     }
   }
@@ -242,9 +242,12 @@ function caretGap(pts, ws) {
   if (!((A.x < T.x && T.x < Z.x) || (A.x > T.x && T.x > Z.x))) return null;          // the peak sits between the feet
   return gapAt({ x: T.x, y: Math.min(T.y + h / 2, ws[0].y + ws[0].h / 2) }, ws.filter(b => (A.y + Z.y) / 2 >= b.y - 10 && T.y <= b.y + b.h + 40), 60);
 }
-function throughKey(dx, dy) {
+function throughKey(dx, dy, h = 60) {
   const ang = Math.atan2(-dy, dx) * 180 / Math.PI, slope = Math.abs(Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI);
-  if (slope < (dx < 0 ? 20 : 15)) return 'through' + (dx >= 0 ? '→' : '←');
+  // a left-to-right Omitted line may slope a little, but a line that drops through most of the word's height is a slash
+  // (a slash across a long word can be quite flat)
+  const slash = dx >= 0 && slope >= 10 && Math.abs(dy) > h * 0.6;
+  if (!slash && slope < (dx < 0 ? 20 : 25)) return 'through' + (dx >= 0 ? '→' : '←');
   const vert = 'through' + (dy > 0 ? '↓' : '↑');
   if (slope > 75) return vert;
   const k = 'through' + (dx >= 0 ? (dy > 0 ? '↘' : '↗') : (dy > 0 ? '↙' : '↖'));
@@ -376,7 +379,7 @@ function struckWords(raw, ws) {
       });
       if (hits.length) {
         const r = (my - hits[0].y) / hits[0].h;
-        return { zone: r < 0.36 ? 'above' : r > 0.84 ? 'below' : 'through', targets: hits };
+        return { zone: r < 0.25 ? 'above' : r > 0.84 ? 'below' : 'through', targets: hits };      // through = from the tops of tall letters to the baseline
       }
     }
   }
