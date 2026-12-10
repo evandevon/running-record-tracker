@@ -101,7 +101,7 @@
         <div class="tiles">
           <div class="tile"><span>Words read</span><b id="tRead">–</b></div>
           <div class="tile"><span>Errors</span><b id="tErr">0</b></div>
-          <div class="tile"><span>Self-corr.</span><b id="tSC">0</b></div>
+          <div class="tile"><span>Self-corrected</span><b id="tSC">0</b></div>
           <div class="tile"><span>Accuracy</span><b id="tAcc">100%</b></div>
           <div class="tile"><span>WCPM</span><b id="tWcpm">–</b></div>
         </div>
@@ -145,7 +145,7 @@
     <label id="sumClassL" hidden>Class<select id="sumClass"></select></label>
     <label id="sumStudentL">Student<select id="sumStudent"></select></label>
     <label id="sumCmpL">Compare with<select id="sumCmp"></select></label>
-    <span style="flex:1"></span><button class="btn" id="sumReload" title="Read the folder again">↻</button><button class="btn pri" id="sumPrint">⬇ Export PDF</button></div>
+    <span style="flex:1"></span><span class="sumSize" role="group" aria-label="Text size"><button class="btn" id="sumSmaller" aria-label="Smaller text" title="Smaller text">A−</button><button class="btn" id="sumBigger" aria-label="Bigger text" title="Bigger text">A+</button></span><button class="btn" id="sumReload" title="Read the folder again" aria-label="Read the folder again">↻</button><button class="btn pri" id="sumPrint">⬇ Export PDF</button></div>
   <div id="sumPick" hidden></div>
   <div id="sumBody"></div>
 </section>
@@ -153,6 +153,7 @@
   <h2 id="resTitle">Result</h2>
   <div class="saved" id="savedMsg" role="status"></div>
   <div class="tiles" id="resTiles"></div>
+  <div id="resNext"></div>
   <div class="note" id="resEnd"></div>
   <div class="rate" role="radiogroup" aria-label="Expression and phrasing">
     <span class="rl">Expression and phrasing <span class="note">(optional)</span></span>

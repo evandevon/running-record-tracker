@@ -53,5 +53,9 @@ const wksAgo = d => { if (!d) return '<span class="lastRead never">never</span>'
    NSW Years 1–6 (the same ages). US fall → Term 1, winter (mid-year) → Term 2, spring → Term 4; Term 3 is halfway.
    No published norms for Kindergarten, or for Grade 1 in the fall. Norms are for cold reads of grade-level text. */
 const WCPM_GUIDE = { 1: [null, 29, 45, 60], 2: [50, 84, 92, 100], 3: [83, 97, 105, 112], 4: [94, 120, 127, 133], 5: [121, 133, 140, 146], 6: [132, 145, 146, 146] };
+// an empty chart says what will appear and when (9 Dec 2026, Ev): what, then when it fills in
+const emptyHtml = (what, when) => `<div class="emptyChart"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 19h16M7 15v-3M12 15V8M17 15v-5"/></svg><div><b>${what}</b><span>${when}</span></div></div>`;
+// a short note under a chart that has too little data to trust yet
+const fewHtml = (n, need, what) => n > 0 && n < need ? `<p class="fewNote">Only ${n} ${what} so far: this firms up once about ${need} have been read.</p>` : '';
 const wcpmGuide = (year, term) => { const g = WCPM_GUIDE[normYear(year)]; return g && term >= 1 && term <= 4 ? g[term - 1] : null; };
 const WCPM_SRC = 'Typical = Hasbrouck & Tindal (2017), middle (50th percentile) reader';

@@ -32,7 +32,7 @@ function sheetHtml() {
   return `<div class="sheet" data-w="${Math.round(sr.width)}">
     <h1>Reading record</h1>
     <div class="hd"><span>Student: <b>${esc(curStudent())}</b></span><span>Class: <b>${esc(className())}</b></span><span>Date: <b>${when.toLocaleDateString('en-AU')} · Term ${esc(termOf())} Week ${esc(weekOf())}</b></span><span>Time: <b>${when.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' })}</b></span>
-      <span>Passage: <b>${esc(P.title)}</b></span><span>Level: <b>${esc(P.level)}</b></span><span>Words: <b>${N}</b></span><span>Reading time: <b>${s.seconds == null ? '–' : s.seconds + ' s'}</b></span></div>
+      <span>Passage: <b>${esc(P.title)}</b></span><span>Book level: <b>${esc(P.level)}</b></span><span>Words: <b>${N}</b></span><span>Reading time: <b>${s.seconds == null ? '–' : s.seconds + ' s'}</b></span></div>
     <div class="sc"><div>Words read<b>${s.wordsRead}/${N}${s.endAssumed ? '' : ''}</b></div><div>Errors<b>${s.errors}</b></div><div>Self-corrections<b>${s.selfCorrections}</b></div><div>Accuracy<b>${s.accuracy}% · ${band(s.accuracy)}</b></div><div>SC rate<b>${s.scRate}</b></div><div>WCPM<b>${s.wcpm ?? '–'}</b></div></div>
     <div class="stage sheet-stage" style="width:${Math.round(sr.width)}px;min-height:${Math.round(sr.height)}px">${pas.outerHTML}<img alt="" src="${cv.toDataURL('image/png')}" style="width:${Math.round(sr.width)}px;height:${Math.round(sr.height)}px">${labs}</div>
     <p>Expression and phrasing: <b>${rating ? rating + ' / 4' : 'not rated'}</b>${$('#note').value.trim() ? ` · Note: ${esc($('#note').value.trim())}` : ''}</p>
@@ -104,9 +104,16 @@ function openResult() {
   $('#btnResSum').textContent = `Go to ${res.student.split(' ')[0]}’s summary`;
   const s = summary();
   $('#resTitle').textContent = `${res.student} · ${P.title}`;
-  const tile = (k, v) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`;
-  $('#resTiles').innerHTML = tile('Accuracy', `${s.accuracy}%`) + tile('Level', band(s.accuracy)) + tile('WCPM', s.wcpm ?? '–')
-    + tile('Errors', s.errors) + tile('Self-corr.', s.selfCorrections);
+  const tile = (k, v, sub = '') => `<div class="tile"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  // every number with something to compare it to (9 Dec 2026): book fit beside accuracy, the typical WCPM for their year and term
+  const st = roster.find(x => x.name === res.student), yr = st ? st.year : '', tm = +$('#termSel').value || curTerm(), g = wcpmGuide(yr, tm), fit = fitOf(s.accuracy);
+  $('#resTiles').innerHTML = tile('Accuracy', `${s.accuracy}%`, fit ? `${fit.i} ${fit.t}` : '') + tile('WCPM', s.wcpm ?? '–', g != null ? `typical ${g} for ${yr === 'K' ? 'Kindergarten' : 'Year ' + yr}, Term ${tm}` : '')
+    + tile('Errors', s.errors) + tile('Self-corrected', s.selfCorrections, s.errors ? `of ${s.errors + s.selfCorrections} slips` : '');
+  const past = typeof allData === 'object' && allData && allData[res.student] ? allData[res.student].reads.map(x => x.passage) : [];
+  $('#resNext').innerHTML = typeof nextStepHtml === 'function' ? nextStepHtml([...past, P.title], P.num, s.accuracy) : '';
+  // what they've read before comes from their readings file (the summaries may not be loaded on Record)
+  if (root && typeof readStudent === 'function') { const who = res.student, pt = P.title, pn = P.num, acc = s.accuracy;
+    readStudent(who).then(d => { if (res && res.student === who && $('#result').open) $('#resNext').innerHTML = nextStepHtml([...d.reads.map(x => x.passage), pt], pn, acc); }).catch(() => {}); }
   $('#resEnd').innerHTML = endIdx === null
     ? `Counted as reading all ${N} words${s.seconds != null ? ` in ${s.seconds} s` : ''}. Stopped early? <button class="linkbtn" id="btnMarkStop">Mark where they stopped</button>`
     : `Read ${s.wordsRead} of ${N} words${s.seconds != null ? ` in ${s.seconds} s` : ''}.`;

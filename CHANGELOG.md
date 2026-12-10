@@ -1,5 +1,14 @@
 # Changelog
 
+## Reading check (2026-12-11): easier to read and act on
+- **What to do next:** after Finish, and at the top of each child's summary, a line names the next passage: move up, stay at about this difficulty, or step down, picking one they haven't read.
+- **Numbers with a comparison:** accuracy shows its book fit (Too easy / Just right / Too hard); words correct per minute shows what's typical for their year and term, on the result, the child's summary and the tables.
+- **Same words everywhere:** "Difficulty" (the 1–100 number), "Book level" (the book's own label), book fit words instead of Easy / Instructional / Hard, and no abbreviations ("Self-corrected", "Comprehension").
+- **Answer first:** "How it's worked out" notes are closed until tapped (they print open).
+- **Empty charts explain themselves:** what will appear and when, plus a note when only a few children have been read.
+- **Busy teachers:** A− / A+ text size on Summaries (remembered), a clear focus outline for keyboards, and bigger buttons, boxes and ticks on touchscreens.
+- **Readability:** in dark mode, the purple buttons now have dark text (white on lavender was hard to read). Coloured list names and small dates are darker. Children's names in lists are bigger. Font sizes, spacing and corner rounding use fewer, consistent steps.
+
 ## Reading check (2026-12-09, evening): word lists for a whole class or group
 - **My class and Groups have a new Word lists section**: every child's suggested words (Known, Trickier, Very hard) on one screen, colour-coded as on each child's own summary. Untick a list to hide it.
 - **Print word cards** prints four children to an A4 page, with dashed lines to cut along, ready to hand out. On the printout the lists are called "Words I can read", "Words to practise" and "Challenge words"; children who share a first name get their surname's initial.

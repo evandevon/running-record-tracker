@@ -71,6 +71,18 @@ CSVs are written with a UTF-8 BOM. **Every save goes through `writeFile`** (fold
 - Fast loop for a class: Finish → popup → choose the next student (popup or top picker); that saves and moves on. Changing passage after Finish does too. The app never picks the student for the teacher. Students done this session show ✓; each name also shows when they last read, in grey italics: (never), (today), (25 Nov) — from `Master - latest per student.csv`. The student pickers use Chrome/Edge customisable select (`appearance: base-select`, `RICH_SELECT`) so that part can be styled. A red box (`.need`) marks the control the teacher must use next.
 - Commit messages end with the attribution lines from the session; push only when Ev asks.
 
+## Interface principles (Ev, 9–11 Dec 2026): check every new screen against these
+1. **Headings are the teacher's question** ("How is my class going?"), answer sentence first.
+2. **Answer first, detail when asked.** Method notes are `howD()` (closed `<details class="how">`, opened for printing).
+3. **Every screen says what to do next.** `nextStepHtml()` (views.js) after Finish and on a child's summary; book fit on every reading.
+4. **One word for one thing** (glossary below). No abbreviations on screen (`Self-corrected`, not `Self-corr.`).
+5. **Every number has a comparison**: accuracy with its book fit, WCPM with `typical N` (`wcpmGuide`), difficulty with expected.
+6. **Empty and early states teach**: `emptyHtml(what, when)` and `fewHtml(n, need, what)` (status.js), never a bare "No data".
+7. **Busy teacher**: 44px targets on touchscreens (`any-pointer:coarse`), a visible focus ring, A−/A+ on Record and Summaries (`rrt-fs`, `rrt-sumzoom`).
+8. **Readable**: text holds 4.5:1 contrast (3:1 from 24px) in light AND dark; text on `--accent` uses `--on-accent`; text in a list colour is mixed towards `--ink`. Font sizes only 12, 13, 14, 15, 16, 18, 20, 24, 28, 30, 34, 44; spacing in 4px steps (1–2px hairlines aside); radii 4, 8, 10, 12, 16 or pill. Nothing a teacher scans for (names) under 14px.
+
+**Glossary (on screen):** *Passage* = the text read. *Reading* = one check of one child. *Difficulty* = the 1–100 number (never "level"). *Book level* = the book's own label (file `Label:`). *Book fit* = Too easy (95%+) / Just right (90–94%) / Too hard (under 90%); the saved `Band` column (Easy / Instructional / Hard) is shown with these words. *Difficulty read well* = latest book read at 90%+. *Status* = Well below / Below / On track / Above / Not read / Finished. *WCPM* = words correct per minute. *Self-corrected*, *Omitted*, *Substituted*… = the marks, in full.
+
 ## Testing (headless Chrome via Playwright)
 - Serve the repo: `python3 -m http.server 8800 -d <repo>` → `http://localhost:8800/assess/`
 - Chrome: `/usr/bin/google-chrome`, args `--no-sandbox --use-fake-ui-for-media-stream --use-fake-device-for-media-stream`

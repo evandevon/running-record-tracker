@@ -10,7 +10,9 @@
    "How it's worked out" note. Loaded after summary.js. */
 const yrName = y => y === 'K' ? 'Kindergarten' : y ? 'Year ' + y : 'No year set';
 const yearsInRoster = () => [...new Set(roster.map(x => x.year || ''))].sort((a, b) => (yearIndex(a) ?? 99) - (yearIndex(b) ?? 99));
-const howP = t => `<p class="how"><b>How it’s worked out.</b> ${t}</p>`;
+// a method note: closed by default (answer first, detail when asked); opened for printing (summary.js beforeprint)
+const howD = t => `<details class="how"><summary>How it’s worked out</summary><div>${t}</div></details>`;
+const howP = t => howD(t);
 const capFirst = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 const ageChip = (s, R, st) => {      // "▼ 1 term behind", "● On track", "✓ Finished 12/11/2026", "? Not read"
   if (!s) return '<span class="note">–</span>';
@@ -155,7 +157,7 @@ function bandChart() {
   const names = [...grpRows].sort((a, b) => a.st.name.localeCompare(b.st.name));
   const colOf = n => ['#c2410c', '#0f766e', '#7c3aed', '#be185d'][bandSel.indexOf(n) % 4];
   $('#bandNames').innerHTML = names.map(r => { const on = bandSel.includes(r.st.name); return `<button data-band="${esc(r.st.name)}" aria-pressed="${on}"${on ? ` style="--c:${colOf(r.st.name)}"` : ''}>${esc(r.st.name)}</button>`; }).join('') + (bandSel.length ? '<button data-band="" aria-pressed="false">Clear</button>' : '');
-  if (!tks.length) { el.innerHTML = '<p class="note">No readings yet.</p>'; $('#lgBand').innerHTML = ''; return; }
+  if (!tks.length) { el.innerHTML = emptyHtml('No readings yet', 'The band appears once a few children have been read in a term.'); $('#lgBand').innerHTML = ''; return; }
   const lvl = (r, tk) => { const d = levelOf(r.R.filter(x => x.tk === tk)); return d ? d.diff : null; };
   const q = (a, p) => { const b = [...a].sort((x, y) => x - y), i = (b.length - 1) * p, lo = Math.floor(i); return b[lo] + (b[Math.ceil(i)] - b[lo]) * (i - lo); };
   const yrs = rows.map(r => r.st.year).filter(Boolean), yr = yrs.sort((a, b) => yrs.filter(v => v === b).length - yrs.filter(v => v === a).length)[0];
@@ -224,13 +226,13 @@ function renderSchool() {
     <h2 class="secH2">Are readings happening in each class?</h2>
     <section class="card sumCard"><p class="note">Tap a class to open its own summary.</p><div class="tblWrap"><table class="schTbl"><thead><tr><th>Class</th><th>Read this term</th><th>Behind, read in the last 4 weeks</th><th>On track or above</th><th></th></tr></thead><tbody>
       ${C.map(x => `<tr${x.short ? ' class="short"' : ''}><td><b>${esc(x.c)}</b></td><td>${mbar(x.rd, x.lv)}</td><td>${x.bh ? mbar(x.bhR, x.bh) : '<span class="note">nobody behind</span>'}</td><td>${x.ok}/${x.n} · ${pc(x.ok, x.n)}%</td><td><button class="linkbtn" data-opencls="${esc(x.c)}">Open ${esc(x.c)} →</button></td></tr>`).join('')}</tbody></table></div>
-      <p class="how"><b>How it’s worked out</b><br>Read this term: children with a reading since Term ${curTerm()} began. Finished readers are left out.<br>Behind, read in the last 4 weeks: children behind for their age who had a reading in the last 4 weeks.<br>A class is shaded when under 80% have been read this term, or under half of those behind were read lately.</p></section>
+      <details class="how"><summary>How it’s worked out</summary><div>Read this term: children with a reading since Term ${curTerm()} began. Finished readers are left out.<br>Behind, read in the last 4 weeks: children behind for their age who had a reading in the last 4 weeks.<br>A class is shaded when under 80% have been read this term, or under half of those behind were read lately.</div></details></section>
     <h2 class="secH2">Each year group against the target</h2>
     <div class="ovRow"><section class="card sumCard"><div class="quadSet"><label>School target <input type="number" id="tgtPct" min="10" max="100" step="5">% on track or above</label></div><div class="trendCards" id="gTrend"></div>
       <p class="note">The share of each year group on track or above, term by term. Dotted green = the school target. A hollow dot means fewer than half were read that term.</p></section>
       <section class="card sumCard"><h3>Now</h3><div class="answer" style="font-size:15px;padding:10px 12px;margin-bottom:12px"><b>Only books read at 90% accuracy or better count.</b></div>
         <div class="yrCounts">${Yc.map(x => `<span>${esc(yrName(x.y))}</span><span><b>${x.ok} of ${x.n}</b> · ${pc(x.ok, x.n)}%</span>`).join('')}<span class="tot">All</span><span class="tot"><b>${okN} of ${rows.length}</b> · ${pc(okN, rows.length)}%</span></div>
-        <p class="how"><b>How it’s worked out</b><br>On track or above: their latest book read at 90% or better is at their year’s level for this term, or higher (within half a term counts).<br>Finished readers count as above.<br>Speed isn’t part of it.</p></section></div>`;
+        <details class="how"><summary>How it’s worked out</summary><div>On track or above: their latest book read at 90% or better is at their year’s level for this term, or higher (within half a term counts).<br>Finished readers count as above.<br>Speed isn’t part of it.</div></details></section></div>`;
   schRows = rows; drawSchool();
 }
 let schRows = [];
@@ -300,3 +302,43 @@ function printClassWords() {
 }
 $('#sumBody').addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.cwk; if (!k) return; cwKinds[k] = e.target.checked; drawClassWords(); });
 $('#sumBody').addEventListener('click', e => { if (e.target.id === 'cwPrint') printClassWords(); });
+
+/* ---------- the next passage to give a child (9 Dec 2026, Ev: every screen says what to do next) ----------
+   From the latest reading's book fit: Too easy → the nearest harder passage; Just right → another at about the same
+   difficulty (within 2); Too hard → the nearest easier one. One they haven't read if there is one. */
+function nextPassage(readTitles, diff, acc) {
+  const f = fitOf(acc); if (!f || diff == null) return null;
+  const L = (myPass && myPass.length ? myPass : PASSAGES).filter(p => p.num != null), done = new Set(readTitles.filter(Boolean).map(orcName));
+  const fresh = p => !done.has(orcName(p.title));
+  const pool = f.k === 'easy' ? L.filter(p => p.num > diff).sort((a, b) => a.num - b.num)
+    : f.k === 'hard' ? L.filter(p => p.num < diff).sort((a, b) => b.num - a.num)
+    : L.filter(p => Math.abs(p.num - diff) <= 2).sort((a, b) => Math.abs(a.num - diff) - Math.abs(b.num - diff) || (fresh(b) - fresh(a)) || b.num - a.num);      // ties: unread, then the harder one
+  // nearest first, but skip ahead past read ones only while they're at the same difficulty as the nearest
+  const near = pool.length ? pool[0].num : null, pick = pool.find(p => fresh(p) && (f.k === 'right' || p.num === near || Math.abs(p.num - near) <= 2)) || pool[0];
+  return { f, p: pick || null, fresh: pick ? fresh(pick) : false };
+}
+const passName = p => String(p.title).replace(/^L\d+\s*/, '');
+// one line: "Next time: move up to The Kite (difficulty 26)."
+function nextStepHtml(readTitles, diff, acc) {
+  const n = nextPassage(readTitles, diff, acc); if (!n) return '';
+  const what = n.f.k === 'easy' ? 'move up to' : n.f.k === 'hard' ? 'step down to' : 'stay at about this difficulty, with';
+  const body = n.p ? `${what} <b>${esc(passName(n.p))}</b> (difficulty ${n.p.num})${n.fresh ? '' : ', which they’ve read before'}.`
+    : n.f.k === 'easy' ? 'a harder passage, but there isn’t one in your folder yet.' : n.f.k === 'hard' ? 'an easier passage, but there isn’t one in your folder yet.' : 'stay at about this difficulty.';
+  return `<p class="nextStep"><span class="fit fit-${n.f.k}">${n.f.i} ${n.f.t}</span> Next time: ${body}</p>`;
+}
+
+/* ---------- Summaries text size: A− / A+, remembered in this browser (9 Dec 2026). Scales the summary body (charts
+   redraw to fit). 90% to 150% in 10% steps. ---------- */
+let sumZoom = (() => { try { const v = +localStorage.getItem('rrt-sumzoom'); return v >= 0.9 && v <= 1.5 ? v : 1; } catch { return 1; } })();
+function applySumZoom(redraw) {
+  $('#sumBody').style.zoom = sumZoom === 1 ? '' : sumZoom;
+  $('#sumSmaller').disabled = sumZoom <= 0.9; $('#sumBigger').disabled = sumZoom >= 1.5;
+  $('#sumBigger').title = `Bigger text (now ${Math.round(sumZoom * 100)}%)`;
+  if (redraw) dispatchEvent(new Event('resize'));      // charts are drawn to their box's width
+}
+for (const [id, d] of [['#sumSmaller', -0.1], ['#sumBigger', 0.1]]) $(id).addEventListener('click', () => {
+  sumZoom = Math.round(Math.min(1.5, Math.max(0.9, sumZoom + d)) * 10) / 10;
+  try { localStorage.setItem('rrt-sumzoom', sumZoom); } catch { }
+  applySumZoom(true);
+});
+applySumZoom(false);
