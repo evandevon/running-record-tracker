@@ -1,5 +1,16 @@
 # Changelog
 
+## Reading check (2026-12-11, afternoon): editing and deleting checked everywhere
+- **Every add, edit, rename and delete was checked** against the files in the folder: students, groups, readings, passages, the difficulty ladder, word lists and Redo (46 checks).
+- **A passage or word list that can't be deleted** (for example, it's open in another program) now says so and keeps the file, instead of saying "Removed".
+- **Renaming a passage by changing only capitals** (on Windows and OneDrive) no longer risks losing the file.
+- **A student whose folder can't be deleted** still comes off the list, and the message tells you to delete their folder by hand.
+- **Redo** now also removes that attempt's questions file and updates the child's word lists.
+- **Deleting a reading straight after it finishes** no longer lets a late save put it back.
+- **No more false "Couldn't save … word lists.csv"** when two saves to the same file overlapped.
+- **Passages and word lists changed outside the app** (in File Explorer or Excel) keep showing up after the first reading of the session, not just before it.
+- **Readability:** the Start button before a child is chosen, words marked not read, and the green tick in the Record help now meet contrast in light and dark.
+
 ## Reading check (2026-12-11): easier to read and act on
 - **What to do next:** after Finish, and at the top of each child's summary, a line names the next passage: move up, stay at about this difficulty, or step down, picking one they haven't read.
 - **Numbers with a comparison:** accuracy shows its book fit (Too easy / Just right / Too hard); words correct per minute shows what's typical for their year and term, on the result, the child's summary and the tables.

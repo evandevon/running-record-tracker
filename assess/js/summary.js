@@ -773,6 +773,7 @@ async function deleteReading(x) {
   const D = sumData, first = x.student.split(' ')[0];
   if (!(await ask(`<b>Delete ${esc(first)}’s reading of “${esc(x.passage)}” on ${esc(fmtDate(x.when))}?</b> This removes the recording, marked sheet and results for good. It can’t be undone.`, 'Delete reading', 'Cancel'))) return;
   stopPlay();
+  if (x.id) { deletedReadings.add(x.id); if (res && res.id === x.id) clearTimeout(saveTimer); }      // a save still waiting must not write it back
   const sDir = D.sDir, fname = `${safeName(x.student)} - readings.csv`;
   // the reading's own folder: from its recording's path, or by its date, term, week and passage
   let dir = x.base && x.base.includes('/') ? x.base.split('/')[0] : '';
@@ -781,13 +782,13 @@ async function deleteReading(x) {
     for await (const [n, h] of sDir.entries()) if (h.kind === 'directory' && (n === stem || n.startsWith(stem + ' ('))) hits.push(n);
     if (hits.length === 1) dir = hits[0];
   }
-  try {
+  try { await oneAtATime('readings:' + safeName(x.student).toLowerCase(), async () => {
     const rows = parseCsv(await readText(sDir, fname) || ''), h = rows[0] || [], ci = k => h.indexOf(k);
     const keep = [h, ...rows.slice(1).filter(r => x.id ? r[ci('Reading ID')] !== x.id
       : !(r[ci('Date')] === x.date && r[ci('Passage')] === x.passage && String(r[ci('Term')]) === String(x.term ?? '') && String(r[ci('Week')]) === String(x.week)))];
     if (keep.length === rows.length) throw new Error('That reading isn’t in the readings file any more.');
     await writeFile(sDir, fname, csvFile(keep));
-  } catch (e) { console.warn(e); $('#plNow').textContent = `Not deleted: ${e.message && !/^[A-Z][a-z]+Error/.test(e.name || '') ? e.message : 'the readings file couldn’t be changed (is it open in Excel?).'}`; return; }
+  }); } catch (e) { if (x.id) deletedReadings.delete(x.id); console.warn(e); $('#plNow').textContent = `Not deleted: ${e.message && !/^[A-Z][a-z]+Error/.test(e.name || '') ? e.message : 'the readings file couldn’t be changed (is it open in Excel?).'}`; return; }
   let left = '';
   if (dir) { try { await sDir.removeEntry(dir, { recursive: true }); } catch (e) { console.warn(e); left = ` Its folder “${dir}” couldn’t be removed (is a file in it open?), so delete it by hand.`; } }
   else if (x.base) { for (const ext of ['.mp3', '.webm', '.m4a', '.wav', ' - sheet.pdf', ' - sheet.html', ' - words.csv', ' - questions.csv']) { try { await sDir.removeEntry(x.base + ext); } catch { } } }

@@ -69,6 +69,8 @@ CSVs are written with a UTF-8 BOM. **Every save goes through `writeFile`** (fold
 - Student and Passage pickers start on "Choose…" every session; Start (and marking) only works once both are chosen, in that order (`setStartLabel` shows the step prompt and greys the passage).
 - Marking only works after Start (it starts the recording and timer). After Finish the teacher must draw the stop line or press They read it all before the result shows or they can move on; saved as `Stopping point`. Revisit: pen-only stop line vs tapping a word (Ev may drop the pen-only target).
 - Fast loop for a class: Finish → popup → choose the next student (popup or top picker); that saves and moves on. Changing passage after Finish does too. The app never picks the student for the teacher. Students done this session show ✓; each name also shows when they last read, in grey italics: (never), (today), (25 Nov) — from `Master - latest per student.csv`. The student pickers use Chrome/Edge customisable select (`appearance: base-select`, `RICH_SELECT`) so that part can be styled. A red box (`.need`) marks the control the teacher must use next.
+- Saves to one file take turns (`writeFile` queues per file; `oneAtATime` for a read-change-write of a child's readings.csv). A deleted or redone reading's ID goes in `deletedReadings` so a waiting save can't write it back.
+- Deleting or renaming: if `removeEntry` fails, say so and keep the app's list matching the folder (passages: keep the item; students: drop from the roster, tell the teacher to delete the folder). A rename that only changes capitals writes via the old text, since on Windows both names are one file.
 - Commit messages end with the attribution lines from the session; push only when Ev asks.
 
 ## Interface principles (Ev, 9–11 Dec 2026): check every new screen against these
@@ -90,6 +92,7 @@ CSVs are written with a UTF-8 BOM. **Every save goes through `writeFile`** (fold
 - Test hooks: `window.__demo` (`anns`, `inks`, `ins`, `session`, `summary()`, `tokens()`, `gapAt()`)
 - Before Start: choose `#termSel`/`#weekSel`; with a folder connected, add students first (`#btnStudents` → `#btnSampleStudents`).
 - Draw with `page.mouse` on the stage; word boxes from `__demo.tokens()` (relative to `#stage`).
+- `tools/tests/crud.js`: every add, edit, rename and delete, checked against the files (46 checks). `tools/tests/vis.js`: contrast, sizes and fonts on every screen in light and dark (writes `vis.json` and screenshots to the current folder; run it from a scratch folder). Both need `PLAYWRIGHT=<path to playwright>` and the server on port 8800. Disabled buttons and the passage hidden before a child is chosen are expected to show as low contrast.
 - Mouse only: real pen behaviour (pressure, eraser end, palm) still needs testing by Ev.
 
 ## Roadmap

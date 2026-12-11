@@ -15,7 +15,7 @@ h1{margin:2px 0 10px;font-size:clamp(24px,2.6vw,28px);line-height:1.1;text-wrap:
 .howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0 0 16px}
 .how{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;font-size:15px}
 .how strong{display:block;font-size:15px}
-.how .tk{color:#1a7f37;font-weight:800}
+.how .tk{color:light-dark(#1a7f37,#4ade80);font-weight:800}
 
 /* the left side stays on screen; the page's own scrollbar scrolls the panel on the right */
 
@@ -50,7 +50,7 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:14px;color:var
 .tick.pend{color:var(--muted);opacity:.35}
 .tick.ok{color:#1a7f37;opacity:1}
 .tick.nr{color:var(--muted);opacity:.6}
-.w.nrd .wt{opacity:.45}
+.w.nrd .wt{color:var(--muted)}      /* not read: grey, still readable (was faded to 1.5:1) */
 .endbar-lab{position:absolute;display:flex;align-items:center;gap:6px;font:700 12px/1 system-ui,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:4px 4px 4px 8px;pointer-events:none;z-index:6;white-space:nowrap}
 .prompt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;margin:6px 0;border-radius:12px;background:var(--accent-bg);font-size:15px}
 input.stu{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:170px;min-height:44px}
@@ -259,6 +259,7 @@ dialog.termdlg #dtOk{min-width:200px}
 .setup label.beep input{width:18px;height:18px;margin:0}
 /* nothing to record until a student and passage are chosen */
 .btn.notready{opacity:.55}
+.btn.rec.notready{opacity:1;background:#8f4a50;border-color:#8f4a50}      /* not ready yet: a dull red the label still reads on (was 2.4:1) */
 .prompt.choose{font-size:16px;border:2px dashed var(--accent)}
 .prompt.choose .dim{color:var(--muted)}
 .stage.unchosen .passage{opacity:.2;filter:blur(2px)}

@@ -23,7 +23,24 @@ const idbGet = k => idbDo('readonly', st => st.get(k)), idbSet = (k, v) => idbDo
 /* Every save goes through writeFile. It reads the file back to check it really saved, and if not, a pop-up says which
    file, the likely cause (e.g. open in Excel) and what to check, with Try again. "Not now" lets the caller carry on
    knowing it wasn't saved (the error is thrown as before). */
-async function writeFile(dir, name, data) {
+// Saves to the same file take turns (11 Dec 2026): Chrome refuses a second save to a file that's still being written,
+// which showed as a false "Couldn't save … word lists.csv" when two refreshes overlapped.
+const writeQ = new Map();
+function writeFile(dir, name, data) {
+  const key = `${dir.name}/${name}`.toLowerCase(), prev = writeQ.get(key) || Promise.resolve();
+  const next = prev.catch(() => { }).then(() => writeFileNow(dir, name, data));
+  writeQ.set(key, next); next.finally(() => { if (writeQ.get(key) === next) writeQ.delete(key); }).catch(() => { });
+  return next;
+}
+// read-change-write of one file (a child's readings.csv): one at a time, so a save, a delete and Redo never work from a stale copy
+const rmwQ = new Map();
+function oneAtATime(key, fn) {
+  const prev = rmwQ.get(key) || Promise.resolve(), next = prev.catch(() => { }).then(fn);
+  rmwQ.set(key, next); next.finally(() => { if (rmwQ.get(key) === next) rmwQ.delete(key); }).catch(() => { });
+  return next;
+}
+const deletedReadings = new Set();      // reading IDs deleted (or redone) this session: never saved again
+async function writeFileNow(dir, name, data) {
   for (;;) {
     try { await writeOnce(dir, name, data); return; }
     catch (e) { console.warn('Save failed:', name, e); if (!(await saveProblem(dir, name, e))) throw e; }
@@ -261,8 +278,10 @@ async function setActive(name, on) {
 async function deleteStudent(name) {
   const rows = parseCsv(await readText(root, STU_FILE) || ''), k = stuCols(rows[0]);
   await writeFile(root, STU_FILE, csvFile([rows[0], ...rows.slice(1).filter(r => safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`) !== name)]));
-  try { await (await root.getDirectoryHandle(STUDENTS)).removeEntry(safeName(name), { recursive: true }); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+  let left = false;
+  try { await (await root.getDirectoryHandle(STUDENTS)).removeEntry(safeName(name), { recursive: true }); } catch (e) { if (e.name !== 'NotFoundError') { console.warn(e); left = true; } }
   await rebuildMasters(); await loadStudents(true);
+  return left;      // true: off the list, but their folder (a file in it open?) is still there
 }
 async function renderLeft() {
   let left = []; try { left = root ? (await readRoster()).filter(x => !x.active) : []; } catch { }
@@ -409,7 +428,7 @@ function saveProgress(r, k, show) {
   if (r === res && k < SAVE_STEPS.length) { $('#savedMsg').className = 'saved'; $('#savedMsg').textContent = `Saving… ${SAVE_STEPS[k].toLowerCase()}`; }
 }
 async function saveReading(r, opts = {}) {
-  if (!root || !r) return;
+  if (!root || !r || deletedReadings.has(r.id)) return;
   if (saving) { r.dirty = true; if (saving !== r || !saveNext) saveNext = r; return; }     // save it again straight after this one
   const t0s = performance.now(); let step = '';
   saving = r; r.dirty = false;      // a change made while this runs marks it dirty again
@@ -440,6 +459,8 @@ async function saveReading(r, opts = {}) {
     saveProgress(r, 3, false);
     step = `${r.student} - readings.csv`;
     const fname = `${safeName(r.student)} - readings.csv`;
+    await oneAtATime('readings:' + safeName(r.student).toLowerCase(), async () => {
+    if (deletedReadings.has(r.id)) return;      // deleted while this save was waiting
     const old = parseCsv(await readText(sDir, fname) || '');
     const head = ['Reading ID', ...r.columns.map(c => c[0]), 'Recording'];
     const mine = [r.id, ...r.columns.map(c => c[1]), r.audio ? rel(r.audioFile || r.base + '.mp3') : ''];
@@ -451,6 +472,7 @@ async function saveReading(r, opts = {}) {
       rows = [[...oh, ...extra], ...body.map(x => [...x, ...extra.map(() => '')]), [...aligned, ...extra.map(hc => mine[head.indexOf(hc)])]];
     } else rows = [head, mine];
     await writeFile(sDir, fname, csvFile(rows));
+    });
     saveProgress(r, 4, false);
     step = 'the master spreadsheets'; await rebuildMasters();
     saveProgress(r, 5, false);

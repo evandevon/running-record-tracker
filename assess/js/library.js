@@ -249,8 +249,16 @@ async function saveItem() {
   const data = isP ? passTxt({ num: lv >= 1 && lv <= 100 ? lv : null, label: $('#dlLabel').value.trim(), edition: $('#dlEdition').value.trim(),
       graphemes: $('#dlGraphemes').value.trim(), text: oneLine($('#dlText').value), raw: $('#dlText').value, questions: qEditorValue() }) : listTxt({ colour: $('#dlColour').value, words: $('#dlText').value });
   try {
-    await writeFile(dir, file, data);
-    if (old && old !== file) { try { await dir.removeEntry(old); } catch { } }
+    if (old && old !== file && old.toLowerCase() === file.toLowerCase()) {
+      // only the capitals change: on Windows (and OneDrive) both names are the SAME file, so writing the new name and then
+      // removing the old one would delete it. Remove the old name first (its text is in memory), then write; put it back if that fails.
+      const before = await readText(dir, old);
+      await dir.removeEntry(old);
+      try { await writeFile(dir, file, data); } catch (e) { if (before != null) { try { await writeFile(dir, old, before); } catch { } } throw e; }
+    } else {
+      await writeFile(dir, file, data);
+      if (old && old !== file) { try { await dir.removeEntry(old); } catch { } }
+    }
   } catch (e) { console.warn(e); $('#dlPreview').textContent = 'Couldn’t save it. Is the file open in another program? Close it and try again.'; return; }
   libEdit = null; await loadLibrary(); renderLibrary();
   $('#dlMsg').textContent = `✓ Saved “${name}” to ${isP ? PASS_DIR : LIST_DIR}.`;
@@ -276,8 +284,9 @@ $('#dlgLibrary').addEventListener('click', async e => {
   else if (b.dataset.del) {
     const k = +b.dataset.del;
     if (libSure !== k) { libSure = k; renderLibrary(); return; }
-    try { await (await root.getDirectoryHandle(isP ? PASS_DIR : LIST_DIR)).removeEntry(items[k].file); } catch (err) { console.warn(err); }
     const nm = isP ? items[k].title : items[k].name;
+    try { await (await root.getDirectoryHandle(isP ? PASS_DIR : LIST_DIR)).removeEntry(items[k].file); }
+    catch (err) { if (err.name !== 'NotFoundError') { console.warn(err); libSure = null; renderLibrary(); $('#dlMsg').textContent = `Couldn’t remove “${nm}”. Is the file open in another program? Close it and try again.`; return; } }
     libSure = null; libEdit = null; await loadLibrary(); renderLibrary(); $('#dlMsg').textContent = `Removed “${nm}”.` + (isP ? ' Other passages and ⚑ progress markers keep their numbers; past readings keep the difficulty they were read at.' : '');
   }
   else if (b.id === 'dlSamples') addSamples();
@@ -306,7 +315,8 @@ async function librarySig() {
   return s;
 }
 async function checkLibrary() {
-  if (!root || t0 !== null || document.hidden || libEdit || (typeof ladderDrag !== 'undefined' && ladderDrag) || (typeof ladderPick !== 'undefined' && ladderPick)) return;
+  if (!root || (t0 !== null && tEnd === null) || document.hidden || libEdit ||      // paused only while a reading is being recorded (was: until the next reading started)
+      (typeof ladderDrag !== 'undefined' && ladderDrag) || (typeof ladderPick !== 'undefined' && ladderPick)) return;
   try { const s = await librarySig(); if (libSig && s !== libSig) { libSig = s; await loadLibrary(); } else libSig = s; } catch { }
 }
 setInterval(checkLibrary, 10000);

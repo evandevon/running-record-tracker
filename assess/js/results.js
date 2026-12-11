@@ -144,15 +144,17 @@ $('#btnCopySum').onclick = () => copy(summaryText(), 'Summary', '#resMsg');
 $('#btnCopyRow2').onclick = () => copy(sheetColumns().map(c => String(c[1]).replace(/[\t\n]/g, ' ')).join('\t'), 'Spreadsheet row (paste under the column headers)', '#resMsg');
 $('#btnRedo').onclick = async () => {
   const r = res, k = session.indexOf(r); if (k >= 0) session.splice(k, 1);
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer); if (r && r.id) deletedReadings.add(r.id);      // a save still waiting must not write the attempt back
   if (root && r && r.base) {     // take the abandoned attempt back out of the folder
     try {
       const sDir = await (await root.getDirectoryHandle(STUDENTS)).getDirectoryHandle(safeName(r.student));
       if (r.dir) { try { await sDir.removeEntry(r.dir, { recursive: true }); } catch { } }
-      else for (const ext of ['.mp3', '.webm', '.m4a', ' - sheet.html', ' - sheet.pdf', ' - words.csv']) { try { await sDir.removeEntry(r.base + ext); } catch { } }
-      const fname = `${safeName(r.student)} - readings.csv`, rows = parseCsv(await readText(sDir, fname) || '');
-      if (rows.length) { const keep = [rows[0], ...rows.slice(1).filter(x => x[0] !== r.id)]; if (keep.length > 1) await writeFile(sDir, fname, csvFile(keep)); else await sDir.removeEntry(fname); }
+      else for (const ext of ['.mp3', '.webm', '.m4a', '.wav', ' - sheet.html', ' - sheet.pdf', ' - words.csv', ' - questions.csv']) { try { await sDir.removeEntry(r.base + ext); } catch { } }
+      const fname = `${safeName(r.student)} - readings.csv`;
+      await oneAtATime('readings:' + safeName(r.student).toLowerCase(), async () => { const rows = parseCsv(await readText(sDir, fname) || '');
+        if (rows.length) { const keep = [rows[0], ...rows.slice(1).filter(x => x[0] !== r.id)]; if (keep.length > 1) await writeFile(sDir, fname, csvFile(keep)); else await sDir.removeEntry(fname); } });
       await rebuildMasters();
+      if (typeof refreshWordFile === 'function') await refreshWordFile(r.student);      // known words came partly from this attempt
       folderMsg('Removed that attempt from the folder.'); setTimeout(() => folderMsg(''), 4000);
     } catch (e) { folderMsg('Couldn’t remove the earlier attempt’s files (is the readings file open in Excel?). You can delete them by hand.'); }
   }

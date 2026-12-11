@@ -192,7 +192,8 @@ $('#dlgRemove').addEventListener('click', async e => {
     if (b.id === 'drLeft') { await setActive(rmName, false); $('#dlgRemove').close(); say(`${rmName} is marked as left. Bring them back from Students › Add students.`); }
     else if (b.id === 'drDelete') {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.querySelector('b').textContent = `Yes, delete ${rmName} and all their readings`; $('#drMsg').textContent = 'Are you sure? Press again to delete. This can’t be undone.'; return; }
-      await deleteStudent(rmName); $('#dlgRemove').close(); say(`Deleted ${rmName} and their folder.`);
+      const left = await deleteStudent(rmName); $('#dlgRemove').close();
+      say(left ? `${rmName} is off the student list, but their folder couldn’t be deleted (is one of their files open?). Delete Students › ${rmName} by hand.` : `Deleted ${rmName} and their folder.`);
     }
     if (queue) queue.names = queue.names.filter(x => x !== rmName);
     allData = null; refreshPages();
