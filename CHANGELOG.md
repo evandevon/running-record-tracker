@@ -1,5 +1,12 @@
 # Changelog
 
+## Reading check (2026-12-11, night): group ideas
+- **Group ideas** keep their headings, each with a short phrase saying what it means: Decoding · Words first, Fluency · Build speed, Slow down and self-check · Check it makes sense, Understanding · Ask “why” as they read.
+- **Stretch is now Move up · Ready for harder books**, with a reminder to teach any new sounds in the next passage first. A child already at the hardest passage gets a note suggesting Beyond decodables.
+- **New: Beyond decodables · Reading wider texts.** Children marked as finished go here, and no longer in Stretch.
+- **New: Read again first · Not enough readings yet.** Children with no readings or only one go here, and in no other group.
+- **Sample data:** the three strongest readers in 2C are now marked as finished, so Beyond decodables has children in it.
+
 ## Reading check (2026-12-11, afternoon): moving a passage that has readings
 - **Moving a passage that children have already read now asks what to do** (on the Difficulty ladder, with ▲▼, or by changing its difficulty in Edit):
   - **Update their readings** (recommended): their readings files and the master spreadsheets change too, so the app and Excel match. The number when they read it stays in a new "Difficulty when read" column.

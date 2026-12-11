@@ -657,6 +657,8 @@ span.wchip{cursor:default}
 .ns{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .ns b{display:flex;justify-content:space-between;gap:8px;font-size:15px}
 .nsN{background:var(--c);color:#fff;border-radius:999px;min-width:24px;text-align:center;font-size:13px;padding:1px 8px}
+.nsFoot{margin:6px 0 0;font-size:13px}
+.nsP{display:block;font-weight:700;font-size:15px;color:var(--text);margin:-2px 0 2px}
 @media (max-width:900px){.sumTwo.wideL{grid-template-columns:1fr}.hbarSub{margin-left:0}}
 @media print{.gJump{display:none!important}}
 

@@ -319,7 +319,7 @@ function renderGroups() {
       <b>${cls ? 'No class chosen' : 'Nothing to show'}</b><p>${cls ? 'Choose your class above.' : 'Choose a year above, then any of its classes or groups.'}</p></div>`; return; }
   const students = [...new Map(G.flatMap(g => roster.filter(g.has).map(st => [st.name, st]))).values()];
   const now = new Date();
-  const rows = students.map(st => { const R = (allData[st.name] || { reads: [] }).reads, z = R[R.length - 1], d = levelShown(R), f = R.find(x => x.diff != null);
+  const rows = students.map(st => { const R = ((allData && allData[st.name]) || { reads: [] }).reads, z = R[R.length - 1], d = levelShown(R), f = R.find(x => x.diff != null);
     return { st, R, z, d, expNow: d ? d.exp : null, ch: f && d && f !== d ? Math.round((d.diff - f.diff) * 10) / 10 : null }; });
   rows.forEach(r => { r.s = stuStatus(r.st, r.R); });      // only books read at 90%+ count; finished = above
   grpRows = rows; grpG = G;
@@ -349,7 +349,7 @@ function renderGroups() {
   <div class="gPanel" id="gs-ov" data-panel="ov">${intro('ov')}${ovBody}</div>
   <div class="gPanel" id="gs-help" data-panel="help">${intro('help')}
     <section class="card sumCard nextSteps"><h3>${cls ? 'Reading group ideas' : 'Next steps'}</h3>${cls ? '<p class="note">Ideas only: nothing here changes your groups. Use them or don’t.</p>' : ''}<div id="gNext"></div>
-      ${cls ? how('From each child’s latest reading, using the two charts below. Under 90% accuracy, or low on both → Decoding. Accurate but slower than the fluency line → Fluency. Quick but making errors → Slow down and self-check. Reads well but under the “understands” line → Understanding. Accurate and fluent, or finished the program → Stretch. A child can appear twice.')
+      ${cls ? how('From each child’s latest reading, using the two charts below. Under 90% accuracy, or low on both → Decoding. Accurate but slower than the fluency line → Fluency. Quick but making errors → Slow down and self-check. Reads well but under the “understands” line → Understanding. Accurate and fluent → Move up. Finished the program → Beyond decodables. Fewer than 2 readings → Read again first (and in no other group). A child can appear in two of the first five.')
         : '<p class="note">From the two charts below: each student’s latest reading, grouped by what to teach. A child can appear twice.</p>'}</section>
     <div class="gGrid">
       ${card('Accuracy and fluency', `<div class="quadSet"><label>Accurate from <input type="number" id="qAcc" min="80" max="100" step="1">%</label><label>Fluent from <input type="number" id="qWc" min="5" max="250" step="1"> WCPM</label><button class="btn sm" id="qReset">Reset</button><span class="note" id="qNote"></span></div>
@@ -425,16 +425,30 @@ function drawGTab(k) {
 let quadOut = [], compOut = [];
 function nextSteps() {
   const pick = (L, ks) => [...new Set(L.filter(x => ks.includes(x.k)).map(x => x.name))];
-  const S = [
+  // Each child goes in one group (11 Dec 2026, Ev): finished readers in Beyond decodables, fewer than 2 readings in Read again first,
+  // everyone else from the charts. Headings keep the familiar names, then a short phrase saying what it means.
+  const fin = grpRows.filter(r => r.s === 'f').map(r => r.st.name);
+  const few = grpRows.filter(r => r.s !== 'f' && r.R.length < 2), fewN = few.map(r => r.st.name), out = new Set([...fin, ...fewN]);
+  const keep = L => L.filter(n => !out.has(n));
+  const S0 = [
     { t: 'Decoding support', n: 'sounds, word attack', why: 'Both low, or struggling with both', names: [...new Set([...pick(quadOut, ['ll']), ...pick(compOut, ['bo'])])], c: SERIES[5] },
     { t: 'Fluency practice', n: 'repeated reading, phrasing', why: 'Accurate but slow, or slow but understands', names: [...new Set([...pick(quadOut, ['as']), ...pick(compOut, ['sc'])])], c: SERIES[2] },
     { t: 'Slow down and self-check', n: 'does it make sense?', why: 'Quick but slipping', names: pick(quadOut, ['qs']), c: SERIES[4] },
     { t: 'Comprehension', n: 'strategies, vocabulary', why: 'Fluent, not understanding', names: pick(compOut, ['wc']), c: SERIES[3] },
     { t: sumMode === 'cls' ? 'Stretch' : 'Extend', n: 'harder texts, deeper questions', why: sumMode === 'cls' ? 'Accurate and fluent, or finished' : 'Accurate and fluent', names: [...new Set([...pick(quadOut, ['af']).filter(n => !pick(compOut, ['wc', 'bo', 'sc']).includes(n)), ...(sumMode === 'cls' ? grpRows.filter(r => r.s === 'f').map(r => r.st.name) : [])])], c: SERIES[0] }];
-  if (sumMode === 'cls') { S[0].t = 'Decoding'; S[1].t = 'Fluency'; S[3].t = 'Understanding'; }
+  const S = [
+    { t: 'Decoding', p: 'Words first', n: 'sounds and word attack, in easier texts', why: 'Under 90% accuracy, or low on both', names: keep(S0[0].names), c: S0[0].c },
+    { t: 'Fluency', p: 'Build speed', n: 're-read texts they read accurately', why: 'Accurate but slow, or slow but understands', names: keep(S0[1].names), c: S0[1].c },
+    { t: 'Slow down and self-check', p: 'Check it makes sense', n: 'pause, check, fix their own mistakes', why: 'Quick but making errors', names: keep(S0[2].names), c: S0[2].c },
+    { t: 'Understanding', p: 'Ask “why” as they read', n: 'questions during reading, retell', why: 'Reads well, understands less', names: keep(S0[3].names), c: S0[3].c },
+    { t: 'Move up', p: 'Ready for harder books', n: 'the next difficulty; teach any new sounds in it first', why: 'Accurate and fluent', names: keep(S0[4].names), c: S0[4].c,
+      foot: L => { const top = Math.max(0, ...(myPass || []).map(p => p.num || 0)), at = L.filter(n => { const r = grpRows.find(r => r.st.name === n); return top && r && r.d && r.d.diff >= top; });
+        return at.length ? `${at.map(esc).join(' and ')} ${at.length === 1 ? 'is' : 'are'} already at the hardest passage. If they no longer need decodables, mark them as finished to move them to Beyond decodables.` : ''; } },
+    { t: 'Beyond decodables', p: 'Reading wider texts', n: 'wider texts, vocabulary and comprehension; a small dip in fluency at first is normal', why: 'Marked as finished', names: fin, c: SERIES[1] },
+    { t: 'Read again first', p: 'Not enough readings yet', n: 'read them before choosing a group', why: 'No readings, or only 1', names: fewN, c: '#5d6577', cnt: n => ` · ${(few.find(r => r.st.name === n) || { R: [] }).R.length}` }];
   const lv = names => { const ds = names.map(n => grpRows.find(r => r.st.name === n)).filter(r => r && r.d && r.s !== 'f').map(r => r.d.diff); return ds.length ? (Math.min(...ds) === Math.max(...ds) ? ` · level ${ds[0]}` : ` · levels ${Math.min(...ds)}–${Math.max(...ds)}`) : ''; };
-  $('#gNext').innerHTML = `<div class="nsGrid">${S.map(x => `<div class="ns" style="--c:${x.c}"><b>${x.t} <span class="nsN">${x.names.length}</span></b><span class="note">${x.n} · ${x.why}${sumMode === 'cls' ? lv(x.names) : ''}</span>
-    <div>${x.names.map(n => `<button class="linkish" data-open="${esc(n)}">${esc(n)}${grpRows.some(r => r.st.name === n && r.s === 'f') ? ' ✓ finished' : ''}</button>`).join(', ') || '<span class="note">nobody</span>'}</div></div>`).join('')}</div>`;
+  $('#gNext').innerHTML = `<div class="nsGrid">${S.map(x => `<div class="ns" style="--c:${x.c}"><b>${x.t} <span class="nsN">${x.names.length}</span></b><span class="nsP">${x.p}</span><span class="note">${x.n} · ${x.why}${sumMode === 'cls' ? lv(x.names) : ''}</span>
+    <div>${x.names.map(n => `<button class="linkish" data-open="${esc(n)}">${esc(n)}${x.cnt ? x.cnt(n) : ''}</button>`).join(', ') || '<span class="note">nobody</span>'}</div>${x.foot && x.foot(x.names) ? `<p class="note nsFoot">${x.foot(x.names)}</p>` : ''}</div>`).join('')}</div>`;
 }
 // redraw the charts when the window changes size, so they always fill the width
 let sumResizeT = 0, sumLastW = 0;

@@ -21,7 +21,7 @@ $('#dlgTry').addEventListener('click', async e => {
 // 36 made-up students in three classes (KM, 1R, 2C). Abilities follow a bell curve: each child's "z" is how many
 // terms ahead (+) or behind (−) of expected they are, drawn from a normal distribution (seeded, so the same every time).
 // Reading groups follow ability within each class; a few are EAL/D; the lowest are in Intervention; one per class has
-// never read. Passages, difficulties and the ⚑ expectations are the free Open Reading Checks (4 points per term).
+// never read. The three strongest in 2C are beyond decodables (Finished = the date of their last reading). Passages, difficulties and the ⚑ expectations are the free Open Reading Checks (4 points per term).
 const DEMO_NAMES = {
   KM: ['Aria Kaur', 'Billy Tran', 'Charlotte Reid', 'Eli Morgan', 'Freya Nguyen', 'Henry Clarke', 'Isabella Rossi', 'Kai Taufa', 'Leo Ahmed', 'Mila Brooks', 'Noah Jensen', 'Ruby Ellis'],
   '1R': ['Amelia Chen', 'Archie Fox', 'Daniel Okafor', 'Evie Walsh', 'George Papadopoulos', 'Hannah Kim', 'Jasper Hall', 'Layla Haddad', 'Mason Ward', 'Olivia Singh', 'Sienna Park', 'Thomas Byrne'],
@@ -39,6 +39,7 @@ function demoStudents() {
     const ranked = [...kids].sort((a, b) => b.z - a.z);
     ranked.forEach((k, i) => { const g = ['Reading group A', 'Reading group B', 'Reading group C'][Math.min(2, Math.floor(i / (kids.length / 3)))];
       k.groups = [g, ...(k.eal ? ['EAL/D'] : []), ...(k.z <= -1.4 ? ['Intervention'] : [])]; k.never = DEMO_NEVER.includes(k.name); });
+    if (cls === '2C') ranked.filter(k => !k.never).slice(0, 3).forEach(k => { k.fin = true; });      // beyond decodables (Ev, 11 Dec 2026)
     out.push(...kids);
   }
   return out;
@@ -100,11 +101,14 @@ async function buildDemo() {
       const qi = skipQ || !pas.qs.length ? null : pas.qs.map(q => { const p = qProb(zc, q.type), u = rnd(); return { ...q, score: u < p ? 1 : u < p + 0.15 ? 0.5 : 0 }; });
       const qc = qColumns(qi ? { items: qi } : skipQ ? { skipped: true } : null, pas.qs.length > 0).map(c => c[1]);
       if (qi) await writeFile(rdir, base + ' - questions.csv', csvFile([['Type', 'Question', 'Expected answer', 'Result', 'Score'], ...qi.map(x => [x.type, x.q, x.a, x.score === 1 ? 'Correct' : x.score === 0.5 ? 'Half' : 'Incorrect', x.score])]));
+      if (kid.fin) kid.finDate = day.toLocaleDateString('en-AU');
       rows.push([`R${day.getTime().toString(36).toUpperCase()}`, day.toLocaleDateString('en-AU'), day.getFullYear(), t + 1, week, name, cls, yr, pas.t, pas.l, pas.d, words, words, words, err, sc, acc, band(acc), wcpm,
         sc ? `1:${Math.max(1, Math.round((err + sc) / sc))}` : '–', String(2 + Math.floor(rnd() * 3)), k++ === 0 ? 'Sample data' : '', ...qc, `${stem}/${base}.wav`]);
     }
     await writeFile(dir, `${name} - readings.csv`, csvFile(rows));
   } } finally { job.done(); }
+  // the student list again, now that the finished readers' last reading dates are known
+  await writeFile(h, STU_FILE, csvFile([[...STU_HEAD, 'Finished'], ...DEMO_STUDENTS.map(k => [...k.name.split(' '), k.cls, k.yr, k.groups.join('; '), 'Y', k.fin ? k.finDate || '' : ''])]));
   return h;
 }
 async function startDemo() {
