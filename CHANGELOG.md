@@ -1,5 +1,12 @@
 # Changelog
 
+## Reading check (2026-12-11, late): Record screen gives the passage more room
+- **Two rows of controls instead of five.** Row 1: student, word lists, passage, term, week, then the mic, clock and Start. Row 2: who's reading and what, then beep, text size, key, Undo, Clear all and Eraser. The passage starts about 170px higher.
+- The dashed "1. Choose the student…" box and the "Term 4, Week 9…" line are gone: the line above the passage says what to do next, and the red ring still marks the control to fill in.
+- **◂ Hide key** hides the stroke key and side panel so the passage takes the whole width. Remembered on this computer.
+- **Stroke key:** two new cards, Tap a word (pick the mark from a menu) and Hold on a word (Sounded out), so every way of marking is shown.
+- Term and week menus now read "Term 4" and "Week 9", so they need no labels above them.
+
 ## Reading check (2026-12-11, night): group ideas
 - **Group ideas** keep their headings, each with a short phrase saying what it means: Decoding · Words first, Fluency · Build speed, Slow down and self-check · Check it makes sense, Understanding · Ask “why” as they read.
 - **Stretch is now Move up · Ready for harder books**, with a reminder to teach any new sounds in the next passage first. A child already at the hardest passage gets a note suggesting Beyond decodables.

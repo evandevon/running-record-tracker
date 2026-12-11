@@ -23,7 +23,7 @@ $('#dlgTerm').addEventListener('cancel', e => e.preventDefault());      // Esc d
 $('#dtOk').onclick = () => {
   for (const [id, v] of [['#termSel', $('#dtTerm').textContent], ['#weekSel', $('#dtWeek').textContent]]) { $(id).value = v; $(id).dispatchEvent(new Event('change')); }
   termOkDay = today(); $('#dlgTerm').close();
-  if (typeof curView === 'undefined' || curView === 'record') say(`Term ${$('#termSel').value}, Week ${$('#weekSel').value}. Choose the student, then the passage, then press Start.`);
+  if (typeof curView === 'undefined' || curView === 'record') say('');      // the heading line already says what to do next
   updateStatus();
 };
 // changing them at the top counts as checking them

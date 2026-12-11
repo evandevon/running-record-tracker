@@ -78,7 +78,7 @@ function updateRecHead() {
   const n = res ? res.student : $('#student').value, pOk = res || $('#passageSel').value !== '';
   $('#recName').textContent = n || 'Choose a student';
   const t = $('#termSel').value, w = $('#weekSel').value;
-  $('#recMeta').textContent = pOk ? [P.title, P.label || '', P.num ? 'difficulty ' + P.num : '', P.graphemes ? 'sounds: ' + P.graphemes : '', t && w ? `Term ${t} Week ${w}` : ''].filter(Boolean).join(' · ') : 'then choose the passage';
+  $('#recMeta').textContent = pOk ? [P.title, P.label || '', P.num ? 'difficulty ' + P.num : '', P.graphemes ? 'sounds: ' + P.graphemes : '', t && w ? `Term ${t} Week ${w}` : ''].filter(Boolean).join(' · ') : n ? 'Now choose the passage, then press Start.' : 'Then choose the passage, then press Start.';
 }
 for (const id of ['#termSel', '#weekSel']) $(id).addEventListener('change', updateRecHead);
 function setStartLabel() {
@@ -87,7 +87,7 @@ function setStartLabel() {
   b.textContent = ready ? '● Start: ' + n.split(' ')[0] : '● Start'; b.title = ready ? `Start recording ${n} reading ${P.title}` : 'Choose a student and a passage first';
   b.classList.toggle('notready', !ready);
   const cp = $('#choosePrompt');
-  cp.hidden = ready || t0 !== null;
+  cp.hidden = true;      // 11 Dec 2026: the line above the passage and the red ring around the next control say the same, in less space
   // a red box around the one control that needs doing next
   $('#student').closest('label').classList.toggle('need', !n && t0 === null && roster.length > 0);
   $('#passageSel').closest('label').classList.toggle('need', !!n && !pOk && t0 === null);

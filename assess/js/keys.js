@@ -33,9 +33,26 @@ function renderLegend() {
   cards.push(fig(`<text class="lw" x="${cx}" y="${cy}" text-anchor="middle">word</text>
     <path d="M${cx - 34} ${cy - 22}L${cx + 30} ${cy - 18}L${cx - 30} ${cy - 10}L${cx + 32} ${cy - 6}L${cx - 30} ${cy + 2}L${cx + 30} ${cy + 6}" style="stroke:var(--ink)" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".8"/>
     <text class="lt" x="${cx}" y="${cy - 34}" text-anchor="middle" style="fill:var(--ink)">Rub out</text>`, 'Scribble over something to rub it out', 'Scribble: rubs out what it covers'));
+  // no stroke needed (11 Dec 2026): tap a word for the menu of marks; hold on a word for Sounded out
+  const btn = (x, y, w, t, v) => `<rect x="${x}" y="${y}" width="${w}" height="20" rx="10" style="fill:var(--card);stroke:var(${VAR[v]})" stroke-width="2"/><text x="${x + w / 2}" y="${y + 14}" text-anchor="middle" style="font:700 11px system-ui,sans-serif;fill:var(${VAR[v]})">${t}</text>`;
+  cards.push(fig(`<text class="lw" x="${cx}" y="${cy + 6}" text-anchor="middle">word</text>
+    <circle cx="${cx + 4}" cy="${cy - 2}" r="9" style="fill:var(--accent)" opacity=".35"/><circle cx="${cx + 4}" cy="${cy - 2}" r="3.5" style="fill:var(--accent)"/>
+    ${btn(cx - 104, cy - 46, 64, 'Omitted', 'Omitted')}${btn(cx - 32, cy - 58, 64, 'Told', 'Told')}${btn(cx + 40, cy - 46, 74, 'Substituted', 'Substituted')}`, 'Tap a word: choose its mark from a menu', 'Tap a word: pick from the menu'));
+  if (isActive('Sounded out')) cards.push(fig(`<text class="lw" x="${cx}" y="${cy + 6}" text-anchor="middle">word</text>
+    <circle cx="${cx}" cy="${cy - 2}" r="14" style="fill:none;stroke:var(${VAR['Sounded out']})" stroke-width="3" stroke-dasharray="66 22"/>
+    <text class="lt" x="${cx}" y="${cy - 30}" text-anchor="middle" style="fill:var(${VAR['Sounded out']})">Sounded out</text>`, 'Hold the pen on a word: Sounded out', 'Hold on it: sounded it out'));
   $('#legend').innerHTML = cards.join('');
 }
 renderLegend();
+// hide the stroke key and side panel to give the passage the whole width (remembered on this computer)
+function setSide(show) {
+  document.querySelector('.grid').classList.toggle('noSide', !show);
+  const b = $('#btnSide'); b.setAttribute('aria-pressed', String(show)); b.textContent = show ? '◂ Hide key' : '▸ Show key';
+  try { localStorage.setItem('rrt-side', show ? '1' : '0'); } catch { }
+  dispatchEvent(new Event('resize'));      // the pen layer and ticks re-measure the passage
+}
+$('#btnSide').addEventListener('click', () => setSide($('#btnSide').getAttribute('aria-pressed') !== 'true'));
+try { if (localStorage.getItem('rrt-side') === '0') setSide(false); } catch { }
 
 /* ---------- colour key and word lists ---------- */
 function renderKey() {

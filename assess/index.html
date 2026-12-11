@@ -40,13 +40,10 @@
     <div class="card">
       <div class="setup">
         <div class="pickRow">
-        <label>Student<span class="stuRow"><select id="student"></select><button class="btn" id="btnStudents" title="Add or manage students">＋ Students</button><button class="btn" id="btnStuLists" title="This student’s own word lists">Word lists</button></span></label>
-        <label>Passage<span class="stuRow"><select id="passageSel"></select><button class="btn" id="btnLibrary" title="Add or edit passages and word lists">＋ Passages</button></span></label>
-        <label>Term<select id="termSel" class="sm" required><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-        <label>Week<select id="weekSel" class="sm" required><option value="">–</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label>
-        </div>
-        <div class="actRow">
-          <div class="recHead"><h2 id="recName">Choose a student</h2><span class="note" id="recMeta"></span></div>
+        <label><span class="sr">Student</span><span class="stuRow"><select id="student"></select><button class="btn" id="btnStudents" title="Add or manage students">＋ Students</button><button class="btn" id="btnStuLists" title="This student’s own word lists">Word lists</button></span></label>
+        <label><span class="sr">Passage</span><span class="stuRow"><select id="passageSel"></select><button class="btn" id="btnLibrary" title="Add or edit passages and word lists">＋ Passages</button></span></label>
+        <label><span class="sr">Term</span><select id="termSel" class="sm" required><option value="">Term –</option><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option><option value="4">Term 4</option></select></label>
+        <label><span class="sr">Week</span><select id="weekSel" class="sm" required><option value="">Week –</option><option value="1">Week 1</option><option value="2">Week 2</option><option value="3">Week 3</option><option value="4">Week 4</option><option value="5">Week 5</option><option value="6">Week 6</option><option value="7">Week 7</option><option value="8">Week 8</option><option value="9">Week 9</option><option value="10">Week 10</option><option value="11">Week 11</option></select></label>
           <span class="hsp"></span>
           <span class="mic" id="micbox" data-state="off" title="Microphone off">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
@@ -59,7 +56,7 @@
         <button class="btn pri big" id="btnFinish" hidden>■ Finish</button>
         <button class="btn big" id="btnShowRes" hidden>Result</button>
         </div>
-        <div class="toolRow"><label class="tg beep" title="A soft beep when the reading reaches one minute (it carries on recording)"><input type="checkbox" id="beepOn" checked> Beep at 1:00</label><span class="fsCtl" role="group" aria-label="Passage text size"><button type="button" id="fsDown" aria-label="Smaller text" title="Smaller text">A−</button><button type="button" id="fsUp" class="fsBig" aria-label="Bigger text" title="Bigger text">A+</button></span><span class="hsp"></span><button class="btn" id="btnUndo">Undo</button>
+        <div class="toolRow"><div class="recHead"><h2 id="recName">Choose a student</h2><span class="note" id="recMeta"></span></div><label class="tg beep" title="A soft beep when the reading reaches one minute (it carries on recording)"><input type="checkbox" id="beepOn" checked> Beep at 1:00</label><span class="fsCtl" role="group" aria-label="Passage text size"><button type="button" id="fsDown" aria-label="Smaller text" title="Smaller text">A−</button><button type="button" id="fsUp" class="fsBig" aria-label="Bigger text" title="Bigger text">A+</button></span><button class="btn" id="btnSide" aria-pressed="true" title="Show or hide the stroke key and side panel">◂ Hide key</button><button class="btn" id="btnUndo">Undo</button>
         <button class="btn" id="btnClear">Clear all</button>
         <button class="btn" id="btnErase" aria-pressed="false" title="Rub out handwriting and marks (or use your pen's eraser end)">⌫ Eraser</button></div>
       </div>
