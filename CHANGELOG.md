@@ -1,5 +1,14 @@
 # Changelog
 
+## Reading check (2026-12-11, afternoon): moving a passage that has readings
+- **Moving a passage that children have already read now asks what to do** (on the Difficulty ladder, with ▲▼, or by changing its difficulty in Edit):
+  - **Update their readings** (recommended): their readings files and the master spreadsheets change too, so the app and Excel match. The number when they read it stays in a new "Difficulty when read" column.
+  - **Keep their readings**: they stay at the old number everywhere (marked "(kept)" in the child's summary), and only new readings use the new one.
+  - It asks once per passage while the Passages window is open, so moving step by step with ▲▼ doesn't keep asking.
+- **Renaming a passage** renames it in every reading of it, so they stay linked.
+- **A passage whose difficulty is changed outside the app** (in Notepad) updates its readings next time the passages are read, except readings you chose to keep.
+- Reading a file that changed at that moment (another save, or OneDrive syncing) now tries again instead of failing.
+
 ## Reading check (2026-12-11, afternoon): editing and deleting checked everywhere
 - **Every add, edit, rename and delete was checked** against the files in the folder: students, groups, readings, passages, the difficulty ladder, word lists and Redo (46 checks).
 - **A passage or word list that can't be deleted** (for example, it's open in another program) now says so and keeps the file, instead of saying "Removed".

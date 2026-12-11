@@ -110,6 +110,14 @@ function compareTable() {
 // put an item on a rung, then show it there (the ladder centres on that rung and the card flashes)
 async function moveItem(k, n) {
   const it = itemOf(k); n = Math.max(1, Math.min(100, n)); if (it.num === n) { centreRung(n); return; }
+  if (it.p) {        // a passage with readings: the teacher chooses what happens to them first (Ev, 11 Dec 2026)
+    const from = it.p.num, choice = await passageMoveChoice(it.p, n); if (choice === null) { renderLadder(from); return; }
+    try { await setDifficulty(it.p, n); setPassages([...PASSAGES]); }
+    catch (e) { console.warn(e); $('#dlMsg').textContent = 'Couldn’t save. Is the file open in another program?'; return; }
+    const done = await applyMoveChoice(it.p.title, n, choice);
+    $('#dlMsg').textContent = `✓ ${it.name}: difficulty ${n}.${done}`; renderLadder(n);
+    const c = document.querySelector(`.lcard[data-k="${k}"]`); if (c) { c.classList.add('moved'); setTimeout(() => c.classList.remove('moved'), 1600); } return;
+  }
   if (it.isNew) {        // a new progress marker (or the same year and term moved, so there's never two)
     let i = expectations.findIndex(e => e.year === it.e.year && e.term === it.e.term);
     if (i < 0) { expectations.push({ ...it.e, num: n }); i = expectations.length - 1; } else expectations[i].num = n;
@@ -124,6 +132,109 @@ async function moveItem(k, n) {
   } catch (e) { console.warn(e); $('#dlMsg').textContent = 'Couldn’t save. Is the file open in another program?'; return; }
   renderLadder(n);
   const c = document.querySelector(`.lcard[data-k="${k}"]`); if (c) { c.classList.add('moved'); setTimeout(() => c.classList.remove('moved'), 1600); }
+}
+/* ---------- readings of a passage that moves (Ev, 11 Dec 2026) ----------
+   Each reading's row in readings.csv saves the passage's difficulty. When a passage with readings moves (ladder, ▲▼, or its
+   Difficulty in the edit form) the teacher chooses:
+     Update  their readings' difficulty is changed in the files too (the number when read is kept in "Difficulty when read")
+     Keep    their readings stay at the old number everywhere ("Follows ladder" = No); only new readings use the new one
+   A rename changes the Passage column of every reading of it. A passage moved outside the app (its file edited) updates
+   the readings that follow the ladder without asking (syncReadingsToLadder, when the passages are read). */
+const FOLLOW = 'Follows ladder', WHEN_READ = 'Difficulty when read';
+const followsLadder = v => !/^\s*n/i.test(String(v ?? ''));
+const sameStory = (a, b) => !!a && !!b && (String(a).trim() === String(b).trim() || orcName(String(a).trim()) === orcName(String(b).trim()));
+let moveChoices = {};      // passage title -> the choice made while the Passages window is open (▲▼ asks once)
+$('#dlgLibrary').addEventListener('close', () => { moveChoices = {}; });
+// every child's readings.csv in turn: fn(folder name, folder, file name)
+async function eachReadingsFile(label, fn) {
+  let sd; try { sd = await root.getDirectoryHandle(STUDENTS); } catch { return; }
+  const ds = []; for await (const [name, e] of sd.entries()) if (e.kind === 'directory') ds.push([name, e]);
+  const job = label ? busyStart(label, ds.length) : null;
+  try { for (const [name, e] of ds) { if (job) job.step(`${name} - readings.csv`); await fn(name, e, `${name} - readings.csv`); } } finally { if (job) job.done(); }
+}
+const diffCol = h => h.includes('Difficulty (1-100)') || !h.includes('Level number') ? 'Difficulty (1-100)' : 'Level number';
+// rewrite the rows of one passage's readings: fn(row as {column: value}, difficulty column) returns true if it changed the row
+async function rewriteReadingsOf(match, fn, label = 'Updating readings') {
+  let n = 0; const kids = new Set();
+  await eachReadingsFile(label, async (name, dir, f) => {
+    await oneAtATime('readings:' + name.toLowerCase(), async () => {
+      const rows = parseCsv(await readText(dir, f) || ''); if (rows.length < 2) return;
+      const h = [...rows[0]], dk = diffCol(h); let ch = false;
+      const body = rows.slice(1).map(r => { const o = {}; h.forEach((k, i) => o[k] = r[i] ?? '');
+        if (r.some(Boolean) && match(o) && fn(o, dk)) { ch = true; n++; kids.add(name); } return o; });
+      if (!ch) return;
+      for (const o of body) for (const k of Object.keys(o)) if (!h.includes(k)) h.push(k);
+      await writeFile(dir, f, csvFile([h, ...body.map(o => h.map(k => o[k] ?? ''))]));
+    });
+  });
+  return { n, kids: kids.size };
+}
+async function countReadingsOf(title) {
+  const c = { follow: 0, kept: 0, kids: new Set() };
+  await eachReadingsFile('Checking readings of this passage', async (name, dir, f) => {
+    const rows = parseCsv(await readText(dir, f) || ''), h = rows[0] || [], ip = h.indexOf('Passage'), iF = h.indexOf(FOLLOW);
+    if (ip >= 0) for (const r of rows.slice(1)) if (sameStory(r[ip], title)) { if (iF >= 0 && !followsLadder(r[iF])) c.kept++; else { c.follow++; c.kids.add(name); } }
+  });
+  return c;
+}
+// null = cancel; '' = nothing to ask (no readings follow it, or no folder); 'update' or 'keep'
+async function passageMoveChoice(p, to) {
+  if (!root || p.num == null || p.num === to) return '';
+  if (moveChoices[p.title]) return moveChoices[p.title];
+  const c = await countReadingsOf(p.title); if (!c.follow) return '';
+  const from = p.num, kids = c.kids.size, rd = c.follow === 1 ? '1 reading' : c.follow + ' readings', by = kids === 1 ? '1 child' : kids + ' children';
+  $('#dmvT').textContent = `“${p.title}” has ${rd} by ${by}`;
+  $('#dmvBody').innerHTML = `<p>Moving it from ${from} to ${to} changes their levels and statuses.</p>
+    <p><b>Update their readings to ${to}</b> (recommended): their files change too, so the app and the spreadsheets match. The number when they read it stays in the “${WHEN_READ}” column.</p>
+    <p><b>Keep their readings at ${from}</b>: only new readings use ${to}. Choose this if ${from} was right for those children when they read it.</p>
+    ${c.kept ? `<p class="note">${c.kept} older reading${c.kept === 1 ? ' is' : 's are'} already kept at ${c.kept === 1 ? 'its' : 'their'} own number and won’t change.</p>` : ''}`;
+  $('#dmvUpdate').textContent = `Update their readings to ${to}`; $('#dmvKeep').textContent = `Keep their readings at ${from}`;
+  const v = await new Promise(done => {
+    const d = $('#dlgMove'), end = x => { d.onclose = null; if (d.open) d.close(); done(x); };
+    $('#dmvUpdate').onclick = () => end('update'); $('#dmvKeep').onclick = () => end('keep'); $('#dmvCancel').onclick = () => end(null);
+    d.onclose = () => end(null); d.showModal(); $('#dmvUpdate').focus();
+  });
+  if (v) moveChoices[p.title] = v;
+  return v;
+}
+// after the passage file is saved: change the readings, rebuild the masters, refresh the screens. Returns text for the message.
+async function applyMoveChoice(title, to, choice) {
+  if (!choice) return '';
+  let r;
+  try {
+    r = await rewriteReadingsOf(o => sameStory(o.Passage, title) && followsLadder(o[FOLLOW]), choice === 'keep'
+      ? o => { o[FOLLOW] = 'No'; return true; }
+      : (o, dk) => { if (String(o[dk]) === String(to)) return false; if (o[WHEN_READ] === '' || o[WHEN_READ] == null) o[WHEN_READ] = o[dk]; o[dk] = String(to); return true; });
+  } catch (e) { console.warn(e); return ' Some readings couldn’t be updated (is a readings file open in Excel?). Close it and move the passage again.'; }
+  await afterReadingsChanged();
+  return !r.n ? '' : choice === 'keep' ? ` ${r.n} earlier reading${r.n === 1 ? '' : 's'} kept at ${r.n === 1 ? 'its' : 'their'} old number.` : ` ${r.n} reading${r.n === 1 ? '' : 's'} updated.`;
+}
+async function afterReadingsChanged() {
+  try { await rebuildMasters(); } catch (e) { console.warn(e); }
+  if (typeof allData !== 'undefined') allData = null;
+  if (typeof curView !== 'undefined' && curView === 'sum' && typeof openSummaries === 'function') { if (sumMode === 'one') wantStudent = $('#sumStudent').value; openSummaries(true); }
+}
+// a passage renamed: every reading of it (kept or not) takes the new name
+async function renameReadingsOf(oldTitle, newTitle) {
+  if (!root || !oldTitle || !newTitle || oldTitle === newTitle) return 0;
+  const r = await rewriteReadingsOf(o => sameStory(o.Passage, oldTitle), o => { o.Passage = newTitle; return true; }, 'Renaming the passage in readings');
+  if (r.n) await afterReadingsChanged();
+  return r.n;
+}
+// passages changed outside the app (or while it was closed): readings that follow the ladder take the passage's number
+let ladderSyncing = null;
+async function syncReadingsToLadder() {
+  if (!root || passSample || ladderSyncing) return ladderSyncing;
+  const live = (myPass || []).filter(p => p.num != null);
+  if (!live.length) return;
+  ladderSyncing = (async () => {
+    const find = t => live.find(p => p.title === String(t).trim()) || live.find(p => sameStory(p.title, t));
+    const r = await rewriteReadingsOf(o => followsLadder(o[FOLLOW]) && !!find(o.Passage), (o, dk) => {
+      const p = find(o.Passage), cur = num(o[dk]); if (cur == null || cur === p.num) return false;
+      if (o[WHEN_READ] === '' || o[WHEN_READ] == null) o[WHEN_READ] = o[dk]; o[dk] = String(p.num); return true; }, null);
+    if (r.n) await afterReadingsChanged();
+  })().catch(e => console.warn(e)).finally(() => { ladderSyncing = null; });
+  return ladderSyncing;
 }
 // scroll the ladder (only the ladder, never the window) so rung n is in the middle
 function centreRung(n) {

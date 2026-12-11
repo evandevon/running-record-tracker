@@ -140,7 +140,7 @@ async function txtFiles(dirName) {
   const d = await root.getDirectoryHandle(dirName, { create: true }), out = [], fs = [];
   for await (const [n, e] of d.entries()) if (e.kind === 'file' && /\.txt$/i.test(n) && !n.startsWith('~$')) fs.push([n, e]);
   const job = busyStart(`Loading ${dirName.toLowerCase()}`, fs.length);
-  try { for (const [n, e] of fs) { job.step(`${dirName}/${n}`); out.push({ file: n, text: await (await e.getFile()).text() }); } } finally { job.done(); }
+  try { for (const [n, e] of fs) { job.step(`${dirName}/${n}`); const text = await readText(d, n); if (text != null) out.push({ file: n, text }); } } finally { job.done(); }
   return out.sort((a, b) => a.file.localeCompare(b.file, 'en', { numeric: true }));
 }
 async function loadLibrary() {
@@ -161,6 +161,7 @@ async function loadLibrary() {
   // readings take their passage's current difficulty, so a ladder change re-reads everyone (summaries, Home, Students)
   const sig = PASSAGES.map(p => p.title + '=' + p.num).join('|');
   if (libFor === root && sig !== passSig && typeof allData !== 'undefined' && allData) { allData = null; if (curView === 'sum') { if (sumMode === 'one') wantStudent = $('#sumStudent').value; openSummaries(true); } else if (['home', 'students'].includes(curView)) refreshPages(); }
+  if (sig !== passSig && !passSample) syncReadingsToLadder();      // passages changed outside the app: readings that follow the ladder catch up
   passSig = sig;
   libFor = root;
   if (typeof frLibChanged === 'function') frLibChanged();      // the first-run passage list follows the folder too
@@ -246,6 +247,10 @@ async function saveItem() {
   const file = name + '.txt', old = libEdit.item && libEdit.item.file;
   if (file.toLowerCase() !== (old || '').toLowerCase() && await exists(dir, file)) { $('#dlPreview').textContent = `There’s already one called “${name}”. Choose another name.`; return; }
   const lv = parseInt($('#dlLevel').value, 10);
+  // a passage with readings whose difficulty changes: the teacher chooses what happens to them (levels.js)
+  const was = isP && libEdit.item && libEdit.item.file ? libEdit.item : null, newNum = lv >= 1 && lv <= 100 ? lv : null;
+  const choice = was && newNum != null ? await passageMoveChoice(was, newNum) : '';
+  if (choice === null) return;
   const data = isP ? passTxt({ num: lv >= 1 && lv <= 100 ? lv : null, label: $('#dlLabel').value.trim(), edition: $('#dlEdition').value.trim(),
       graphemes: $('#dlGraphemes').value.trim(), text: oneLine($('#dlText').value), raw: $('#dlText').value, questions: qEditorValue() }) : listTxt({ colour: $('#dlColour').value, words: $('#dlText').value });
   try {
@@ -261,7 +266,14 @@ async function saveItem() {
     }
   } catch (e) { console.warn(e); $('#dlPreview').textContent = 'Couldn’t save it. Is the file open in another program? Close it and try again.'; return; }
   libEdit = null; await loadLibrary(); renderLibrary();
-  $('#dlMsg').textContent = `✓ Saved “${name}” to ${isP ? PASS_DIR : LIST_DIR}.`;
+  let more = '';
+  if (was) {
+    const now = (myPass || []).find(p => p.file === file);
+    if (choice) more += await applyMoveChoice(was.title, newNum, choice);
+    if (now && now.title !== was.title) { try { const n = await renameReadingsOf(was.title, now.title); if (n) more += ` ${n} reading${n === 1 ? '' : 's'} renamed to match.`; }
+      catch (e) { console.warn(e); more += ' Its readings still use the old name (a readings file may be open in Excel). Close it and save the passage again.'; } }
+  }
+  $('#dlMsg').textContent = `✓ Saved “${name}” to ${isP ? PASS_DIR : LIST_DIR}.${more}`;
 }
 // the sample word lists, copied into Word lists so they can be edited (the free passages have their own panel: orcHtml)
 async function addSamples() {

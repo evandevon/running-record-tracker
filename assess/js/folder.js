@@ -87,7 +87,8 @@ function saveProblem(dir, name, e) {
   return p;
 }
 
-async function readText(dir, name) { try { return await (await (await dir.getFileHandle(name)).getFile()).text(); } catch (e) { if (e.name === 'NotFoundError') return null; throw e; } }
+// A file changed between getFile() and reading it (another save, OneDrive syncing) gives NotReadableError: read it again.
+async function readText(dir, name) { for (let i = 0; ; i++) { try { return await (await (await dir.getFileHandle(name)).getFile()).text(); } catch (e) { if (e.name === 'NotFoundError') return null; if (e.name === 'NotReadableError' && i < 4) { await new Promise(r => setTimeout(r, 150 * (i + 1))); continue; } throw e; } } }
 async function exists(dir, name) { try { await dir.getFileHandle(name); return true; } catch { return false; } }
 function setFolder(state, text) {
   $('#folderBox').dataset.state = state; $('#folderText').textContent = text; $('#btnOpenFolder').hidden = state !== 'ok';
@@ -163,6 +164,8 @@ async function setUp(h) {
     'Word lists/<name>.txt    one word list per file (e.g. sight words). Optional first line "Colour: #1d4ed8", then the words.',
     '                         Edit these in Notepad or TextEdit, or with "+ Passages" on the page.', '',
     'Students/<name>/', '  <name> - readings.csv          one row per reading. You can edit this in Excel or Google Sheets.',
+    '                                 When a passage moves on the difficulty ladder, its readings move too ("Difficulty when read" keeps the',
+    '                                 first number), unless you chose to keep them ("Follows ladder" = No).',
     '  <date> (T<term> W<week>) - <passage>/   one folder per reading, holding:',
     '    <name> - <date> (T<term> W<week>) - <passage>.mp3           the recording',
     '    <name> - <date> (T<term> W<week>) - <passage> - sheet.pdf   the marked sheet',
@@ -466,8 +469,12 @@ async function saveReading(r, opts = {}) {
     const mine = [r.id, ...r.columns.map(c => c[1]), r.audio ? rel(r.audioFile || r.base + '.mp3') : ''];
     let rows;
     if (old.length) {   // keep the teacher's own edits and column order; replace just this reading's row
-      const oh = old[0], body = old.slice(1).filter(x => x[0] !== r.id);
-      const aligned = oh.map(hc => { const k = head.indexOf(hc); return k >= 0 ? mine[k] : ''; });
+      const oh = old[0], body = old.slice(1).filter(x => x[0] !== r.id), prev = old.slice(1).find(x => x[0] === r.id);
+      // columns the app doesn't write (the teacher's own, Follows ladder, Difficulty when read) keep their values;
+      // a reading kept at its own difficulty when its passage moved keeps that number (Ev, 11 Dec 2026)
+      // once saved, the passage columns belong to the file: a move on the ladder or a rename may have changed them since
+      const fromFile = /^(Passage|Level|Difficulty \(1-100\)|Level number)$/;
+      const aligned = oh.map((hc, j) => { const k = head.indexOf(hc); return prev && (k < 0 || fromFile.test(hc)) ? prev[j] ?? '' : k >= 0 ? mine[k] : ''; });
       const extra = head.filter(hc => !oh.includes(hc));
       rows = [[...oh, ...extra], ...body.map(x => [...x, ...extra.map(() => '')]), [...aligned, ...extra.map(hc => mine[head.indexOf(hc)])]];
     } else rows = [head, mine];
