@@ -128,3 +128,12 @@ setPassFs(passFs);
 function inScrollZone(p) { return p.x > stage.clientWidth - 58; }
 window.__demo = { get anns() { return anns; }, get inks() { return inks; }, get ins() { return ins; }, get session() { return session; }, summary, tokens, gapAt };
 render();
+// A ✕ at the top right of every larger pop-up window, always in view however far it's scrolled (15 Dec 2026, Ev).
+// It does what Esc does, so each window closes the way it already does. Not on short yes/no questions, the saving
+// progress, or windows that need an answer first (the questions after a reading, the term and week check).
+for (const id of ['result', 'dlgStudents', 'dlgStuLists', 'dlgLibrary', 'dlgTut', 'dlgTry', 'dlgFolder']) {
+  const d = document.getElementById(id); if (!d) continue;
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'dlgX'; x.textContent = '✕'; x.setAttribute('aria-label', 'Close'); x.title = 'Close';
+  x.addEventListener('click', () => { if (typeof d.requestClose === 'function') d.requestClose(); else d.close(); });
+  d.prepend(x);
+}

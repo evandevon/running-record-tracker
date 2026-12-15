@@ -1,5 +1,9 @@
 # Changelog
 
+## Reading check 0.9.1 (2026-12-15)
+- **A ✕ close button at the top right of every larger pop-up window** (Students, Word lists, Passages, the result after a reading, the stroke practice, the folder and try-it windows). It stays in view however far the window scrolls. It works like Esc, so each window closes as it did before. Short yes/no questions, the saving progress and the windows that need an answer first don't have one.
+- Groups: **＋ Add group** is now **＋ Add to group**, since it adds the student to a group.
+
 ## Reading check 0.9.0 (2026-12-15)
 - **Version number** beside the name at the top (v0.9.0), so problems can be matched to a version. Raise it with each push to the live site.
 
