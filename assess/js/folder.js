@@ -517,7 +517,11 @@ async function rebuildMasters() {
     if (!head) head = rows[0];
     for (const x of rows.slice(1)) { const o = {}; rows[0].forEach((h, k) => o[h] = x[k] ?? ''); all.push(o); }
   } } finally { job.done(); }
-  if (!head) { await writeFile(root, 'Master - all readings.csv', csvFile([['(No readings yet)']])); return; }
+  if (!head) {      // no readings left anywhere (e.g. the only reading was redone or deleted): the latest file must empty too (15 Dec 2026)
+    await writeFile(root, 'Master - all readings.csv', csvFile([['(No readings yet)']]));
+    await writeFile(root, 'Master - latest per student.csv', csvFile([['Student', 'Class (latest)', 'Readings', 'Latest date']]));
+    await loadLastRead(); renderStudents(); return;
+  }
   const cols = [...new Set([...head, ...all.flatMap(o => Object.keys(o))])];
   const dkey = o => { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(o.Date || ''); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : (o.Date || ''); };
   all.sort((a, b) => dkey(a).localeCompare(dkey(b)) || (a.Student || '').localeCompare(b.Student || ''));

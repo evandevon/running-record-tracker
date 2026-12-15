@@ -810,6 +810,9 @@ async function deleteReading(x) {
   if (dir) { try { await sDir.removeEntry(dir, { recursive: true }); } catch (e) { console.warn(e); left = ` Its folder “${dir}” couldn’t be removed (is a file in it open?), so delete it by hand.`; } }
   else if (x.base) { for (const ext of ['.mp3', '.webm', '.m4a', '.wav', ' - sheet.pdf', ' - sheet.html', ' - words.csv', ' - questions.csv']) { try { await sDir.removeEntry(x.base + ext); } catch { } } }
   else left = ' Its files couldn’t be found automatically, so check the student’s folder.';
+  // a reading from this session: off the session list too, so the student list and Today's list stop showing it as done (15 Dec 2026)
+  for (let k = session.length - 1; k >= 0; k--) if (x.id && session[k].id === x.id) session.splice(k, 1);
+  renderSession();
   try { await rebuildMasters(); } catch (e) { console.warn(e); }
   if (typeof refreshWordFile === 'function') await refreshWordFile(x.student);      // known words come from the readings
   allData = null; wantStudent = x.student; await openSummaries(true);

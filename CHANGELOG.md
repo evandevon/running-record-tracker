@@ -2,6 +2,9 @@
 
 ## Reading check (2026-12-15): last-read dates in the student list
 - **Fixed:** in the demo, every child showed "(never)" in the Record screen's student list, though they had readings. The dates are now read again each time the master files are rebuilt, which also keeps them right after a reading is deleted.
+- **Fixed:** deleting a reading made earlier the same session left the child ticked "✓ (today)" in the student list and Today's list. It's now taken off the session too.
+- **Fixed:** when the last reading in a folder was deleted or redone (common on a first try), the student list kept showing "(today)", because the latest-reading file wasn't emptied.
+- New test `tools/tests/stale.js` checks that the student list, Students, My class and Home all show a reading, a delete, a Redo, a removed student and a new student straight away (20 checks).
 
 ## Reading check (2026-12-11, late): Record screen gives the passage more room
 - **Two rows of controls instead of five.** Row 1: student, word lists, passage, term, week, then the mic, clock and Start. Row 2: who's reading and what, then beep, text size, key, Undo, Clear all and Eraser. The passage starts about 170px higher.
