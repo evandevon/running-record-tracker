@@ -36,7 +36,7 @@ function gpRender(key) {
     : `<span class="gtag${s.open === g ? ' open' : ''}"><button class="gtagB" type="button" data-gp="open" data-g="${esc(g)}" aria-expanded="${s.open === g}" title="Tap for rename and remove">${esc(g)}</button>${s.open === g
       ? `<button class="gtagI" type="button" data-gp="ren" data-g="${esc(g)}" aria-label="Rename ${esc(g)} everywhere" title="Rename everywhere">✎</button><button class="gtagI" type="button" data-gp="rm" data-g="${esc(g)}" aria-label="Remove ${esc(g)} from this student" title="Remove from this student">✕</button><button class="gtagI del" type="button" data-gp="del" data-g="${esc(g)}" aria-label="Delete the group ${esc(g)} for everyone" title="Delete this group for everyone"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>` : ''}</span>`).join('')
     + (s.newing ? `<span class="gtag edit"><input class="gpkNew" placeholder="New group name" aria-label="New group name"><button class="btn sm pri" data-gp="new-ok" type="button">Add</button><button class="btn sm" data-gp="new-no" type="button">Cancel</button></span>`
-      : `<select class="gpkAdd" aria-label="Add a group"><option value="">＋ Add group</option>${left.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}<option value="__new">New group…</option></select>`);
+      : `<select class="gpkAdd" aria-label="Add to a group"><option value="">＋ Add to group</option>${left.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}<option value="__new">New group…</option></select>`);
   const f = s.el.querySelector('.gpkNew, .gpkRen'); if (f) { f.focus(); f.select(); }
 }
 function gpSet(key, groups) {
@@ -49,7 +49,7 @@ function gpAdd(key, name) {
   const known = gpAll().find(g => gpSame(g, n)) || n;      // "reading group a" → the existing "Reading group A"
   if (!gpAll().some(g => gpSame(g, n))) gpExtra.push(known);
   s.newing = false;
-  if (s.manager) { for (const k of [...gpState.keys()]) gpRender(k); say(`✓ “${known}” added: pick it from ＋ Add group for each student.`); return; }
+  if (s.manager) { for (const k of [...gpState.keys()]) gpRender(k); say(`✓ “${known}” added: pick it from ＋ Add to group for each student.`); return; }
   if (s.groups.some(g => gpSame(g, known))) { gpRender(key); return; }
   gpSet(key, [...s.groups, known]);
 }
