@@ -20,7 +20,7 @@ $('#dlgTry').addEventListener('click', async e => {
 /* ---------- making the sample folder ---------- */
 // 36 made-up students in three classes (KM, 1R, 2C). Abilities follow a bell curve: each child's "z" is how many
 // terms ahead (+) or behind (−) of expected they are, drawn from a normal distribution (seeded, so the same every time).
-// Reading groups follow ability within each class; a few are EAL/D; the lowest are in Intervention; one per class has
+// Reading groups follow ability within each class, named with the year ("Yr 1 Reading group A"); a few are EAL/D; the lowest are in their year's Intervention; one per class has
 // never read. The three strongest in 2C are beyond decodables (Finished = the date of their last reading). Passages, difficulties and the ⚑ expectations are the free Open Reading Checks (4 points per term).
 const DEMO_NAMES = {
   KM: ['Aria Kaur', 'Billy Tran', 'Charlotte Reid', 'Eli Morgan', 'Freya Nguyen', 'Henry Clarke', 'Isabella Rossi', 'Kai Taufa', 'Leo Ahmed', 'Mila Brooks', 'Noah Jensen', 'Ruby Ellis'],
@@ -37,8 +37,10 @@ function demoStudents() {
   for (const [cls, yr] of DEMO_CLASSES) {
     const kids = DEMO_NAMES[cls].map(n => ({ name: n, cls, yr, z: DEMO_FIXED_Z[n] ?? Math.max(-2.4, Math.min(2.4, normal())), eal: rnd() < 0.17 }));
     const ranked = [...kids].sort((a, b) => b.z - a.z);
-    ranked.forEach((k, i) => { const g = ['Reading group A', 'Reading group B', 'Reading group C'][Math.min(2, Math.floor(i / (kids.length / 3)))];
-      k.groups = [g, ...(k.eal ? ['EAL/D'] : []), ...(k.z <= -1.4 ? ['Intervention'] : [])]; k.never = DEMO_NEVER.includes(k.name); });
+    // sub-groups carry the year first (Ev, 15 Dec 2026): "Yr 1 Reading group C", "K Intervention". EAL/D stays school-wide.
+    const yp = yr === 'K' ? 'K' : `Yr ${yr}`;
+    ranked.forEach((k, i) => { const g = `${yp} Reading group ${'ABC'[Math.min(2, Math.floor(i / (kids.length / 3)))]}`;
+      k.groups = [g, ...(k.eal ? ['EAL/D'] : []), ...(k.z <= -1.4 ? [`${yp} Intervention`] : [])]; k.never = DEMO_NEVER.includes(k.name); });
     if (cls === '2C') ranked.filter(k => !k.never).slice(0, 3).forEach(k => { k.fin = true; });      // beyond decodables (Ev, 11 Dec 2026)
     out.push(...kids);
   }

@@ -3,6 +3,7 @@
 ## Reading check (2026-12-15, afternoon): more realistic sample data
 - **Sample errors follow word difficulty.** Mistakes now fall mostly on harder words: long words, vowel teams, -ed and -ing, split digraphs, and tricky words like "said" and "there". Little words like "the" and "a" are rarely wrong (about 1 time in 250) and are usually left out or swapped. Told is used for the hardest words, and children still building sometimes sound out a long word.
 - So suggested word lists look right: "Known" holds words such as stick and with; "Very hard" holds words such as said, painted and clipping.
+- **Sample groups carry their year:** "K Reading group A", "Yr 1 Reading group C", "Yr 2 Intervention". Only the sample data: teachers still name their own groups however they like. EAL/D stays one school-wide group.
 - **Sample recordings make a sound.** Each one is a soft hum for every word at the child's pace (the first 25 seconds), with a pause before a mistake, short bursts when sounding out, and a lower hum when the teacher tells a word. It isn't a real voice, and the demo bar says so.
 
 ## Reading check (2026-12-15): last-read dates in the student list
