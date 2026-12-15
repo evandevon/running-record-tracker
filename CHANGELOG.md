@@ -1,5 +1,8 @@
 # Changelog
 
+## Reading check (2026-12-15): last-read dates in the student list
+- **Fixed:** in the demo, every child showed "(never)" in the Record screen's student list, though they had readings. The dates are now read again each time the master files are rebuilt, which also keeps them right after a reading is deleted.
+
 ## Reading check (2026-12-11, late): Record screen gives the passage more room
 - **Two rows of controls instead of five.** Row 1: student, word lists, passage, term, week, then the mic, clock and Start. Row 2: who's reading and what, then beep, text size, key, Undo, Clear all and Eraser. The passage starts about 170px higher.
 - The dashed "1. Choose the student…" box and the "Term 4, Week 9…" line are gone: the line above the passage says what to do next, and the red ring still marks the control to fill in.

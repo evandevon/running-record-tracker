@@ -533,4 +533,7 @@ async function rebuildMasters() {
       f.Date, f['Accuracy %'], f.WCPM, diff(num(z['Accuracy %']), num(f['Accuracy %'])), diff(num(z.WCPM), num(f.WCPM))];
   });
   await writeFile(root, 'Master - latest per student.csv', csvFile([lh, ...latest]));
+  // the student list's "(25 Nov)" dates come from this file: read them again (15 Dec 2026: the demo builds its masters
+  // after the student list has loaded, so every child showed "never"; deleting a reading also changes a child's date)
+  await loadLastRead(); renderStudents();
 }
