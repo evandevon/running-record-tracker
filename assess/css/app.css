@@ -839,3 +839,6 @@ details.how>div{padding:4px 0 2px}
 
 /* Students window: same height on every tab, so the tabs stay put (15 Dec 2026) */
 #dlgStudents{min-height:min(84vh,760px)}
+
+/* version number beside the name: quiet, but there when someone reports a problem (15 Dec 2026) */
+.appVer{font-size:12px;font-weight:600;color:var(--muted);margin:0 6px 0 -4px;align-self:center;white-space:nowrap}

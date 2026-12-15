@@ -1,5 +1,8 @@
 # Changelog
 
+## Reading check 0.9.0 (2026-12-15)
+- **Version number** beside the name at the top (v0.9.0), so problems can be matched to a version. Raise it with each push to the live site.
+
 ## Reading check (2026-12-15, late afternoon): one Students window with tabs
 - **"Manage students"** replaces three buttons (Import CSV, ＋ Add students, School years & groups), which all opened the same window or a second one.
 - The Students window has tabs: **＋ Add students · Import a class list (CSV) · School years & groups · Students who have left** (the last only when someone has left). The window stays the same size, so the tabs don't jump.
