@@ -42,9 +42,11 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
     if (await p.isVisible('#dqSkip')) { await p.click('#dqSkip'); await p.waitForTimeout(400); }
     await p.waitForTimeout(2500);
   };
+  const pi0 = await p.evaluate(() => $('#passageSel').value);
   await doReading(true);
   await p.evaluate(() => { $('#dlgResult').open && $('#dlgResult').close(); resetReading && resetReading(); }).catch(() => { });
   await p.evaluate(() => { showView('record'); $('#student').value = 'Daniel Okafor'; $('#student').dispatchEvent(new Event('change')); }); await p.waitForTimeout(500);
+  await p.waitForTimeout(1200); await p.evaluate(pi => { $('#passageSel').value = pi; $('#passageSel').dispatchEvent(new Event('change')); }, pi0); await p.waitForTimeout(300);      // the same passage again (the app now suggests a new one)
   await doReading(false);
   await p.evaluate(() => { $('#dlgResult').open && $('#dlgResult').close(); }).catch(() => { });
   let dan = await ls('Students/Daniel Okafor');

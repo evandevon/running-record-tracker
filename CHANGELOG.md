@@ -1,5 +1,13 @@
 # Changelog
 
+## Reading check (2026-12-15, evening): a suggested passage for each child
+- **Choosing a child on the Record screen now suggests a passage and chooses it**, with a one-line reason under the controls:
+  - after a reading: from how that reading went, e.g. "Last read The Kite (difficulty 26) at 94% on 28 Oct: just right, so stay at about this difficulty" (too easy → move up; too hard → step down; one they haven't read if there is one);
+  - with no readings yet: the passage nearest what's expected for their school year this term, from the ⚑ markers on the Difficulty ladder;
+  - finished readers: no suggestion (Beyond decodables).
+- The teacher can choose any other passage. A passage they picked themselves isn't replaced: the line offers **Use the suggestion** instead. The line goes while the child reads.
+- **Summaries tabs** run from smallest to largest: **One student · My class · Groups · Whole school**.
+
 ## Reading check 0.9.1 (2026-12-15)
 - **A ✕ close button at the top right of every larger pop-up window** (Students, Word lists, Passages, the result after a reading, the stroke practice, the folder and try-it windows). It stays in view however far the window scrolls. It works like Esc, so each window closes as it did before. Short yes/no questions, the saving progress and the windows that need an answer first don't have one.
 - Groups: **＋ Add group** is now **＋ Add to group**, since it adds the student to a group.

@@ -342,3 +342,50 @@ for (const [id, d] of [['#sumSmaller', -0.1], ['#sumBigger', 0.1]]) $(id).addEve
   applySumZoom(true);
 });
 applySumZoom(false);
+
+/* ---------- a suggested passage when a child is chosen to read (15 Dec 2026, Ev) ----------
+   From their latest reading's book fit (the same rule as "Next time" after a reading). With no readings yet: the passage
+   nearest what's expected for their school year this term, from the ⚑ markers on the Difficulty ladder. The suggestion is
+   chosen in the passage list, with a one-line reason; the teacher can pick any other. A passage the teacher picked
+   themselves is never replaced: they get a "Use the suggestion" button instead. */
+let passAuto = false, passSugIdx = null, passSugFor = '', passManualFor = null;
+async function suggestFor(name) {
+  const st = roster.find(x => x.name === name); if (!st) return null;
+  if (st.finished) return { why: `${esc(name.split(' ')[0])} is marked as finished (Beyond decodables), so there’s no passage to suggest.` };
+  let reads = [];
+  if (root && typeof readStudent === 'function') { try { reads = (await readStudent(name)).reads || []; } catch { } }
+  const z = [...reads].reverse().find(x => x.acc != null && x.diff != null);
+  const idxOf = p => p ? PASSAGES.findIndex(q => q.title === p.title) : -1;
+  if (z) {
+    const n = nextPassage(reads.map(x => x.passage), z.diff, z.acc); if (!n || !n.p) return null;
+    const what = n.f.k === 'easy' ? 'so move up' : n.f.k === 'hard' ? 'so step down' : 'so stay at about this difficulty';
+    return { i: idxOf(n.p), p: n.p, why: `Last read <b>${esc(passName({ title: z.passage }))}</b> (difficulty ${z.diff}) at ${Math.round(z.acc)}%${z.when ? ` on ${esc(fmtDate(z.when))}` : ''}: <b>${n.f.t.toLowerCase()}</b>, ${what}${n.fresh ? '' : '. They’ve read this one before'}.` };
+  }
+  if (!st.year) return { why: `No readings yet. Set ${esc(name.split(' ')[0])}’s school year (＋ Students › School years &amp; groups) to get a suggestion.` };
+  if (!expectations.length && typeof loadExpectations === 'function') { try { await loadExpectations(); } catch { } }
+  const term = +$('#termSel').value || null, s = term ? suggestPassage(st.year, term) : null;
+  if (!s || s.e == null || !PASSAGES[s.i]) return { why: `No readings yet, and no ⚑ marker on the Difficulty ladder covers ${esc(yearName(st.year))}${term ? ` in Term ${term}` : ''}.` };
+  return { i: s.i, p: PASSAGES[s.i], why: `No readings yet. Expected for <b>${esc(yearName(st.year))}</b> in Term ${term}: about difficulty ${s.e} (from the ⚑ markers on the Difficulty ladder).` };
+}
+async function showSuggestion(fill = true) {
+  const el = $('#passSug'), name = $('#student').value;
+  if (!name || t0 !== null) { el.hidden = true; passSugIdx = null; return; }
+  passSugFor = name; const s = await suggestFor(name);
+  if (passSugFor !== name || t0 !== null) return;      // another child was chosen while this was worked out
+  if (!s) { el.hidden = true; passSugIdx = null; return; }
+  passSugIdx = s.p && s.i >= 0 ? s.i : null;
+  const cur = $('#passageSel').value;
+  if (fill && passSugIdx != null && (cur === '' || passAuto) && String(passSugIdx) !== cur) {      // fill it in, unless the teacher chose one
+    $('#passageSel').value = passSugIdx; passAuto = true; $('#passageSel').dispatchEvent(new Event('change'));
+  }
+  const on = passSugIdx != null && $('#passageSel').value === String(passSugIdx);
+  el.innerHTML = passSugIdx == null ? `<span class="psK">No suggestion</span> ${s.why}`
+    : `<span class="psK">★ Suggested${on ? ' and chosen' : ''}:</span> <b>${esc(passName(s.p))}</b> (difficulty ${s.p.num}). ${s.why}
+       ${on ? '<span class="note">Choose a different passage above if you like.</span>' : '<button class="btn sm" id="passSugUse" type="button">Use the suggestion</button>'}`;
+  el.hidden = false;
+}
+// a passage picked by hand for the previous child can be replaced; one picked before any child was chosen is kept
+$('#student').addEventListener('change', () => { passAuto = passManualFor !== ''; passManualFor = null; setTimeout(showSuggestion, 60); });
+$('#passageSel').addEventListener('change', e => { if (e.isTrusted) { passAuto = false; passManualFor = $('#student').value; } if (t0 === null && $('#student').value) setTimeout(() => showSuggestion(false), 0); });
+$('#termSel').addEventListener('change', () => setTimeout(showSuggestion, 0));
+$('#passSug').addEventListener('click', e => { if (e.target.id !== 'passSugUse' || passSugIdx == null) return; $('#passageSel').value = passSugIdx; passAuto = true; $('#passageSel').dispatchEvent(new Event('change')); });

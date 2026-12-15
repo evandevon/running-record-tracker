@@ -59,6 +59,7 @@
         <div class="toolRow"><div class="recHead"><h2 id="recName">Choose a student</h2><span class="note" id="recMeta"></span></div><label class="tg beep" title="A soft beep when the reading reaches one minute (it carries on recording)"><input type="checkbox" id="beepOn" checked> Beep at 1:00</label><span class="fsCtl" role="group" aria-label="Passage text size"><button type="button" id="fsDown" aria-label="Smaller text" title="Smaller text">A−</button><button type="button" id="fsUp" class="fsBig" aria-label="Bigger text" title="Bigger text">A+</button></span><button class="btn" id="btnSide" aria-pressed="true" title="Show or hide the stroke key and side panel">◂ Hide key</button><button class="btn" id="btnUndo">Undo</button>
         <button class="btn" id="btnClear">Clear all</button>
         <button class="btn" id="btnErase" aria-pressed="false" title="Rub out handwriting and marks (or use your pen's eraser end)">⌫ Eraser</button></div>
+        <p class="passSug" id="passSug" role="status" hidden></p>
       </div>
 
 
@@ -138,7 +139,7 @@
 <section id="stuView" class="pageView" hidden aria-label="Students"><div id="stuBody"></div></section>
 <section id="sumView" class="sumView" hidden aria-label="Summaries">
   <div class="sumBar">
-    <div class="tabs sumTabs" role="tablist"><button class="btn" role="tab" data-smode="cls" aria-selected="true">My class</button><button class="btn" role="tab" data-smode="grp" aria-selected="false">Groups</button><button class="btn" role="tab" data-smode="sch" aria-selected="false">Whole school</button><button class="btn" role="tab" data-smode="one" aria-selected="false">One student</button></div>
+    <div class="tabs sumTabs" role="tablist"><button class="btn" role="tab" data-smode="one" aria-selected="false">One student</button><button class="btn" role="tab" data-smode="cls" aria-selected="true">My class</button><button class="btn" role="tab" data-smode="grp" aria-selected="false">Groups</button><button class="btn" role="tab" data-smode="sch" aria-selected="false">Whole school</button></div>
     <label id="sumClassL" hidden>Class<select id="sumClass"></select></label>
     <label id="sumStudentL">Student<select id="sumStudent"></select></label>
     <label id="sumCmpL">Compare with<select id="sumCmp"></select></label>

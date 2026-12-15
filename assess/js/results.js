@@ -69,8 +69,9 @@ function leaveResult() { if (!res) return; syncRes(); renderSession(); if (root)
 function goNext(name) {
   if (res && res.awaitEnd) { $('#student').value = res.student; needEnd(); return; }
   leaveResult();
-  if (name) $('#student').value = name;
+  if (name) { $('#student').value = name; passAuto = passManualFor !== ''; passManualFor = null; }
   resetReading();
+  if (typeof showSuggestion === 'function') setTimeout(() => showSuggestion(!!name), 60);      // the next child's suggested passage
   if (name && root) loadStuLists(name).then(applyLists); else applyLists(); $('#stage').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 // the line above the passage: who is reading, and what

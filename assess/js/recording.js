@@ -32,7 +32,7 @@ async function startReading() {
   if (!$('#student').value) { say('Choose the student who is reading first.'); nudge($('#student')); $('#student').focus(); return; }
   if ($('#passageSel').value === '') { say('Now choose the passage they will read.'); nudge($('#passageSel')); $('#passageSel').focus(); return; }
   if (!termConfirmed()) { openTermCheck(); return; }
-  const b = $('#btnTime'); b.disabled = true; b.removeAttribute('title');
+  const b = $('#btnTime'); b.disabled = true; b.removeAttribute('title'); $('#passSug').hidden = true;      // the suggestion line goes while they read
   try {
     await ensureMic();
     const mime = pickMime(); chunks = [];
