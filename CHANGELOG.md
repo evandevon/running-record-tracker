@@ -1,5 +1,10 @@
 # Changelog
 
+## Reading check (2026-12-15, afternoon): more realistic sample data
+- **Sample errors follow word difficulty.** Mistakes now fall mostly on harder words: long words, vowel teams, -ed and -ing, split digraphs, and tricky words like "said" and "there". Little words like "the" and "a" are rarely wrong (about 1 time in 250) and are usually left out or swapped. Told is used for the hardest words, and children still building sometimes sound out a long word.
+- So suggested word lists look right: "Known" holds words such as stick and with; "Very hard" holds words such as said, painted and clipping.
+- **Sample recordings make a sound.** Each one is a soft hum for every word at the child's pace (the first 25 seconds), with a pause before a mistake, short bursts when sounding out, and a lower hum when the teacher tells a word. It isn't a real voice, and the demo bar says so.
+
 ## Reading check (2026-12-15): last-read dates in the student list
 - **Fixed:** in the demo, every child showed "(never)" in the Record screen's student list, though they had readings. The dates are now read again each time the master files are rebuilt, which also keeps them right after a reading is deleted.
 - **Fixed:** deleting a reading made earlier the same session left the child ticked "✓ (today)" in the student list and Today's list. It's now taken off the session too.

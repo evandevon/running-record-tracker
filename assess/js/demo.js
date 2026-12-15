@@ -45,12 +45,58 @@ function demoStudents() {
   return out;
 }
 const DEMO_STUDENTS = demoStudents();
-// a short silent WAV (about a second), so the recordings can be played
-function silentWav(sec = 1.2, rate = 8000) {
-  const n = Math.round(sec * rate), b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
-  return new Blob([b], { type: 'audio/wav' });
+/* ---------- realistic sample marks and something to hear (Ev, 15 Dec 2026) ----------
+   Errors fall mostly on harder words: long words, vowel teams, -ed and -ing, split digraphs, and the irregular "heart" words
+   early readers trip on. Little words like "the" and "a" are rarely wrong, and when they are they're usually left out or
+   swapped. Each reading uses its own seeded random numbers, so the rest of the sample data stays the same. */
+const demoRnd = key => { let s = 0; for (const c of key) s = (s * 31 + c.charCodeAt(0)) % 233280; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
+const DEMO_EASY = new Set('a the and to is in it on at i was he she we me my you of for be go no so do up as his her has can see look like this that with an am if not got get had did big red run sat sit mum dad dog cat'.split(' '));
+const DEMO_HEART = new Set('said they are one there where could would should come some what who two does were your their once because people friend'.split(' '));
+function demoWordHard(w) {
+  const x = w.toLowerCase().replace(/[^a-z']/g, ''); if (!x) return 0;
+  if (DEMO_EASY.has(x)) return 0.3;
+  let d = 0.45 * x.length + (DEMO_HEART.has(x) ? 1 : 0);
+  d += (x.match(/ai|ay|ee|ea|igh|oa|ow|ou|oi|oy|ar|or|ir|ur|er|aw|ew|ue|oo|ph|wh|tch|dge|kn|wr/g) || []).length * 0.9;
+  if (/[aeiou][^aeiou]e$|[aeiou][^aeiou]es$|[aeiou][^aeiou]ed$/.test(x)) d += 1;      // split digraph: smile, smiled
+  if (/(ed|ing|tion|ly|er|est|ful)$/.test(x) && x.length > 4) d += 0.8;
+  if (/^[^aeiou]{2,}/.test(x) || /[^aeiou]{3,}/.test(x)) d += 0.5;      // clusters: str, spl, nds
+  return d;
+}
+// '' or a mark for each word: exactly err errors and sc self-corrections, plus a few sounded out for those still building
+function demoMarks(ws, err, sc, z, R) {
+  const hard = ws.map(demoWordHard), out = ws.map(() => ''), free = ws.map((w, i) => i).filter(i => hard[i] > 0);
+  const pick = (n, weight) => { const got = []; for (let k = 0; k < n; k++) {
+    const pool = free.filter(i => !out[i] && !got.includes(i)); if (!pool.length) break;
+    const wts = pool.map(i => weight(hard[i])), tot = wts.reduce((a, b) => a + b, 0); let u = R() * tot, j = 0; while (j < pool.length - 1 && (u -= wts[j]) > 0) j++;
+    got.push(pool[j]); } return got; };
+  for (const i of pick(err, h => h < 0.5 ? 0.25 : Math.exp(0.6 * h))) { const h = hard[i], u = R();
+    out[i] = h < 1 ? (u < 0.45 ? 'Omitted' : 'Substituted') : h > 4 ? (u < 0.35 ? 'Told' : u < 0.9 ? 'Substituted' : 'Omitted') : (u < 0.7 ? 'Substituted' : u < 0.85 ? 'Told' : 'Omitted'); }
+  for (const i of pick(sc, h => h < 0.5 ? 0.25 : Math.exp(0.5 * h))) out[i] = 'Self-corrected';
+  for (const i of pick(z < 0 ? 1 + Math.floor(R() * 2) : 0, h => h > 2.5 ? Math.exp(h) : 0.001)) out[i] = 'Sounded out';
+  return out;
+}
+// Not a real child: a soft hum for each word at the child's pace, so there's something to hear and a waveform to scrub.
+// Pauses before mistakes, little repeated bursts when sounding out, a lower "teacher" hum when a word is told. First 25 seconds.
+function demoVoice(ws, marks, wcpm, R, rate = 8000) {
+  const per = 60 / Math.max(15, wcpm), parts = []; let t = 0.4;
+  const syl = w => Math.max(1, (w.toLowerCase().match(/[aeiouy]+/g) || []).length - (/[^aeiou]e$/.test(w.toLowerCase()) ? 1 : 0));
+  ws.forEach((w, i) => { if (t > 25) return; const m = marks[i], n = syl(w), f = 215 + R() * 45, d = per * 0.8 / n;
+    if (m && m !== 'Self-corrected') t += 0.5 + R() * 0.6;      // hesitation before a hard word
+    if (m === 'Omitted') { t += 0.2; return; }
+    if (m === 'Sounded out') { for (let k = 0; k < 3; k++) { parts.push([t, 0.18, f + 20]); t += 0.32; } t += 0.15; }
+    if (m === 'Told') { parts.push([t, 0.45, 125]); t += 0.65; }
+    for (let k = 0; k < n; k++) { parts.push([t, d, f - k * 12]); t += d + 0.04; }
+    if (m === 'Self-corrected') { t += 0.25; for (let k = 0; k < n; k++) { parts.push([t, d, f]); t += d + 0.04; } }
+    t += per * 0.2 + (/[.!?]$/.test(w) ? 0.45 : /,$/.test(w) ? 0.2 : 0); });
+  const len = Math.round(Math.min(t + 0.4, 26) * rate), pcm = new Uint8Array(len).fill(128);
+  for (const [s, d, f] of parts) { const a = Math.round(s * rate), b = Math.min(len, a + Math.round(d * rate)), loud = 0.6 + 0.4 * R();
+    for (let k = a; k < b; k++) { const x = (k - a) / rate, e = loud * Math.min(1, x / 0.02) * Math.min(1, (b - k) / rate / 0.05) * (0.55 + 0.45 * Math.exp(-x * 4)), ph = 2 * Math.PI * f * x;
+      const v = (Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.25 * Math.sin(3 * ph) + (x < 0.03 ? (R() - 0.5) * 0.6 : 0)) * 0.33 * e;
+      pcm[k] = Math.max(0, Math.min(255, Math.round(128 + v * 100))); } }
+  const b = new ArrayBuffer(44), v = new DataView(b), wr = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  wr(0, 'RIFF'); v.setUint32(4, 36 + len, true); wr(8, 'WAVE'); wr(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); wr(36, 'data'); v.setUint32(40, len, true);
+  return new Blob([b, pcm], { type: 'audio/wav' });
 }
 async function buildDemo() {
   const store = await navigator.storage.getDirectory();
@@ -64,11 +110,10 @@ async function buildDemo() {
   const wl = await h.getDirectoryHandle('Word lists', { create: true });
   for (const l of SAMPLE_LISTS) await writeFile(wl, l.name + '.txt', `Colour: ${l.colour}\r\n\r\n${listWordArr(l.words).join('\r\n')}\r\n`);
   // readings: one or two a term this year, up to last week; the passage nearest each student's level at the time
-  const sd = await h.getDirectoryHandle(STUDENTS, { create: true }), now = new Date(), Y = now.getFullYear(), wav = silentWav();
+  const sd = await h.getDirectoryHandle(STUDENTS, { create: true }), now = new Date(), Y = now.getFullYear();
   const TERM_STARTS = [[1, 30], [4, 27], [6, 20], [9, 13]];       // roughly NSW: month (0-based), day
   const head = ['Reading ID', 'Date', 'Year', 'Term', 'Week', 'Student', 'Class', 'School year', 'Passage', 'Level', 'Difficulty (1-100)', 'Words read', 'Stopping point', 'Total words in passage', 'Errors', 'Self-corrections', 'Accuracy %', 'Band', 'WCPM', 'SC rate', 'Expression (1-4)', 'Note', 'Questions', 'Comprehension %', 'Literal', 'Inferential', 'Vocabulary', 'Recording'];
   const rnd = (() => { let s = 7; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();     // same data every time
-  const MARKS = ['Substituted', 'Omitted', 'Self-corrected', 'Told', 'Sounded out', 'Substituted', 'Self-corrected'];
   const PS = SAMPLE_PASSAGES.map(p => ({ t: p.title, d: p.num, l: p.label, words: p.text.split(' '), qs: p.questions || [] }));
   // comprehension follows reading ability loosely, with a few clear profiles: fluent but not understanding, slow but understanding
   const DEMO_ZC = { 'Archie Fox': -2.2, 'Isla Patel': -2, 'Charlotte Reid': -1.8, 'Harry Brown': 2, 'Layla Haddad': 1.8, 'Leo Ahmed': 1.6 };
@@ -92,9 +137,9 @@ async function buildDemo() {
       const wcpm = Math.max(8, Math.round(25 + lvl * 1.6 + z * 6 + (rnd() - 0.5) * 10)), week = 3 + extra + Math.floor(rnd() * 3);
       const stem = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')} (T${t + 1} W${String(week).padStart(2, '0')}) - ${pas.t}`;
       const rdir = await dir.getDirectoryHandle(stem, { create: true }), base = `${name} - ${stem}`;
-      await writeFile(rdir, base + '.wav', wav);
-      const ws = pas.words, marked = new Set(); while (marked.size < Math.min(ws.length, err + sc)) marked.add(Math.floor(rnd() * ws.length));
-      await writeFile(rdir, base + ' - words.csv', csvFile([['Word', 'List', 'Result', 'Marks'], ...ws.map((w, i) => { const mk = marked.has(i) ? MARKS[Math.floor(rnd() * MARKS.length)] : '';
+      const ws = pas.words, R = demoRnd(name + stem), marks = demoMarks(ws, err, sc, z, R);
+      await writeFile(rdir, base + '.wav', demoVoice(ws, marks, wcpm, R));
+      await writeFile(rdir, base + ' - words.csv', csvFile([['Word', 'List', 'Result', 'Marks'], ...ws.map((w, i) => { const mk = marks[i];
         return [w, '', mk && !['Self-corrected', 'Sounded out'].includes(mk) ? 'Error' : 'Correct', mk]; })]));
       // questions: about 1 in 5 skipped; otherwise each marked correct, half or incorrect
       const zc = DEMO_ZC[name] ?? (0.6 * z + 0.8 * (rnd() - 0.5) * 2), skipQ = rnd() < 0.2;
