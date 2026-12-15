@@ -1,4 +1,4 @@
-/* Reading check · import.js — import a class list from any CSV (Sentral, Compass, Excel…).
+/* Reading check · import.js — import a class list from any CSV.
    The teacher chooses which column is which; the app guesses from the headings first.
    Merging never deletes: a student already in Students.csv (same name) gets the new class, school year
    and any new groups; everyone else is added as active. Loaded in order by assess/index.html (after summary.js). */
@@ -28,10 +28,13 @@ function parseAnyCsv(text) {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows.map(r => r.map(x => x.trim())).filter(r => r.some(Boolean));
 }
+// the Import tab of the Students window (15 Dec 2026: no longer a window of its own)
 function openImport() {
   if (!root) { say('Connect a folder first: the class list is saved in it.'); return; }
-  imp = null; $('#diName').textContent = 'Nothing chosen yet.'; $('#diGo').hidden = $('#diStep3').hidden = true; $('#diMap').innerHTML = ''; $('#diPreview').innerHTML = ''; $('#diMsg').textContent = ''; $('#diGo').disabled = true; $('#diFile').value = ''; $('#diClose').textContent = 'Close'; $('#diClose').classList.remove('pri');
-  $('#dlgImport').showModal();
+  openStudents('import');
+}
+function resetImport() {
+  imp = null; $('#diName').textContent = 'Nothing chosen yet.'; $('#diGo').hidden = $('#diStep3').hidden = true; $('#diMap').innerHTML = ''; $('#diPreview').innerHTML = ''; $('#diMsg').textContent = ''; $('#diGo').disabled = true; $('#diFile').value = '';
 }
 $('#diPick').onclick = () => $('#diFile').click();
 $('#diFile').addEventListener('change', async () => {
@@ -113,10 +116,8 @@ $('#diGo').onclick = async () => {
     // done: the Import button goes, so nothing looks like it still needs pressing
     $('#diGo').hidden = $('#diStep3').hidden = true; $('#diGo').disabled = true; $('#diMap').innerHTML = ''; $('#diPreview').innerHTML = '';
     $('#diMsg').innerHTML = `<div class="diDone"><b>✓ Import finished</b><span>${[added ? `${added} new student${added === 1 ? '' : 's'} added, each with their own folder` : '', updated ? `${updated} updated` : ''].filter(Boolean).join(' · ') || 'No changes'}. Saved in Students.csv.</span><button class="btn" id="diSeeStu" type="button">See them on the Students page</button></div>`;
-    $('#diClose').textContent = 'Done'; $('#diClose').classList.add('pri'); $('#diClose').focus();
+    $('#btnCloseStudents').focus();
     if (typeof refreshPages === 'function') refreshPages();
   } catch (e) { console.warn(e); $('#diMsg').textContent = 'Couldn’t save. Is Students.csv open in Excel? Close it and try again.'; }
 };
-$('#diClose').onclick = () => $('#dlgImport').close();
-$('#diMsg').addEventListener('click', e => { if (e.target.id === 'diSeeStu') { $('#dlgImport').close(); showView('students'); } });
-$('#btnImportCsv').onclick = () => { $('#dlgStudents').close(); openImport(); };
+$('#diMsg').addEventListener('click', e => { if (e.target.id === 'diSeeStu') { $('#dlgStudents').close(); showView('students'); } });

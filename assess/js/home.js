@@ -143,7 +143,7 @@ async function renderStudentsPage(force) {
   const chip = x => `<button class="gchip" data-grp="${esc(x.id)}" aria-pressed="${x.id === stuGroup}">${esc(x.name)}</button>`;
   $('#stuBody').innerHTML = `
     <div class="stuTop"><h1>${esc(g.name)}</h1><span class="note">${g.kind === 'All' ? '' : g.kind}</span><span style="flex:1"></span>
-      <button class="btn" data-go="import">Import CSV</button><button class="btn" data-go="add">＋ Add students</button><button class="btn" data-go="groups">School years &amp; groups</button>
+      <button class="btn" data-go="add">Manage students</button>
       <button class="btn pri big" data-go="reclist"${list.length ? '' : ' disabled'}>● Record this list (${list.length})</button></div>
     <div class="gpRow">${['All', 'Class', 'School year', 'Group'].map(k => G.filter(x => x.kind === k).map(chip).join('')).join('<span class="gpSep"></span>')}</div>
     <div class="filters" role="group" aria-label="Show"><span class="note">Show:</span>
@@ -166,7 +166,7 @@ $('#stuBody').addEventListener('click', e => {
   else if (b.dataset.go === 'folder') $('#btnFolder').click();
   else if (b.dataset.go === 'import') openImport();
   else if (b.dataset.go === 'add') openStudents();
-  else if (b.dataset.go === 'groups') { openStudents(); const d = $('#dsEditWrap'); if (d) d.open = true; }
+  else if (b.dataset.go === 'groups') openStudents('edit');
   else if (b.dataset.go === 'reclist') { startList(label(), visible(), null); }
   else if (b.dataset.rec) startList(label(), visible(), b.dataset.rec);
   else if (b.dataset.sum) openStudentSummary(b.dataset.sum);
@@ -245,7 +245,7 @@ function upNextHtml() {
 $('#result').addEventListener('click', e => { const b = e.target.closest('[data-upnext]'); if (b) goNext(b.dataset.upnext); });
 
 // windows that change students, passages or lists: refresh the page underneath when they close
-for (const id of ['#dlgStudents', '#dlgLibrary', '#dlgStuLists', '#dlgImport']) $(id).addEventListener('close', () => { if (curView !== 'record') { allData = null; refreshPages(); } });
+for (const id of ['#dlgStudents', '#dlgLibrary', '#dlgStuLists']) $(id).addEventListener('close', () => { if (curView !== 'record') { allData = null; refreshPages(); } });
 // the record screen sits below the header: keep its height in step with the header's
 const setHeadH = () => document.documentElement.style.setProperty('--headH', $('.apphead').offsetHeight + 'px');
 addEventListener('resize', setHeadH); setHeadH();

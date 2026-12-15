@@ -467,7 +467,7 @@ table.yg select.ygS,#newYear{font:inherit;padding:4px 8px;border:1px solid var(-
 @media (max-width:760px){.impGrid{grid-template-columns:1fr}}
 .impSum{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 8px;font-size:15px}
 .impSum .add,td.add{color:var(--sc);font-weight:700}.impSum .upd,td.upd{color:var(--accent);font-weight:700}
-#dlgImport label.btn{cursor:pointer}
+#dsImport label.btn{cursor:pointer}
 /* the summary drawn for a PDF */
 .sumPdf .pdfHead{display:flex;flex-direction:column;gap:2px;border-bottom:2px solid #1b2130;padding-bottom:8px;margin-bottom:12px}
 .sumPdf .pdfHead b{font-size:24px}.sumPdf .pdfHead span{font-size:13px;color:#5b6475}
@@ -535,7 +535,7 @@ span.wchip{cursor:default}
 .tryOpt.danger{border-color:light-dark(#fca5a5,#7f1d1d)}.tryOpt.danger b{color:var(--omit)}
 #dsLeftWrap summary{cursor:pointer;font-weight:700;padding:6px 0}
 .howExp{margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.howExp summary{cursor:pointer}.howExp ol{margin:6px 0 4px;padding-left:20px}.howExp li{margin:4px 0}
-#dlgImport .step{display:flex;gap:8px;align-items:center;margin:10px 0 6px}#dlgImport .step>i{font-style:normal;font-weight:700;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent,#2563eb);color:#fff;flex:none}
+#dsImport .step{display:flex;gap:8px;align-items:center;margin:10px 0 6px}#dsImport .step>i{font-style:normal;font-weight:700;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent,#2563eb);color:#fff;flex:none}
 .lcard.newMk{border-style:dashed;border-color:var(--accent);background:var(--accent-bg);font-size:15px;padding:6px 10px}
 .lcard.newMk b{color:var(--accent)}
 /* stroke key a bit bigger in the side panel */
@@ -836,3 +836,6 @@ details.how>div{padding:4px 0 2px}
 #msg{min-height:0;margin:2px 0}
 .grid.noSide{grid-template-columns:minmax(0,1fr)!important}
 .grid.noSide .side{display:none}
+
+/* Students window: same height on every tab, so the tabs stay put (15 Dec 2026) */
+#dlgStudents{min-height:min(84vh,760px)}

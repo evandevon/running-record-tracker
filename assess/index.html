@@ -177,10 +177,11 @@
   <div class="upnext" id="resUpNext"></div>
   <div class="bar resbar"><label class="nextpick">Next student<select id="nextSel" aria-label="Choose the next student"></select></label><button class="btn" id="btnFix">Change annotations</button><button class="btn" id="btnRedo">Redo this reading</button><button class="btn" id="btnResSum">Go to summary</button></div>
 </dialog>
-<dialog id="dlgStudents" aria-labelledby="dsT">
+<dialog id="dlgStudents" class="wide" aria-labelledby="dsT">
   <h2 id="dsT">Students</h2>
+  <div class="tabs" role="tablist"><button class="btn" role="tab" data-stab="add">＋ Add students</button><button class="btn" role="tab" data-stab="import">Import a class list (CSV)</button><button class="btn" role="tab" data-stab="edit">School years &amp; groups</button><button class="btn" role="tab" data-stab="left" id="dsLeftT">Students who have left</button></div>
   <p class="note" id="dsInfo"></p>
-  <div id="dsAdd">
+  <div id="dsAdd" data-spanel="add">
     <div class="row3">
       <label class="fl">Class <input id="newClass" list="classList" placeholder="e.g. 2B" autocomplete="off"></label>
       <label class="fl">School year<select id="newYear"><option value="">–</option><option value="K">K</option><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option><option value="5">Year 5</option><option value="6">Year 6</option></select></label>
@@ -190,15 +191,23 @@
     <label class="fl">Names <span class="note">one per line, e.g. “Ava Thompson” or “Thompson, Ava”, or paste First name and Surname columns from a spreadsheet</span>
       <textarea id="newNames" rows="8" placeholder="Ava Thompson&#10;Lucas Nguyen&#10;Mia Patel"></textarea></label>
     <div class="note" id="namesPreview"></div>
-    <div class="bar"><button class="btn pri" id="btnAddStudents" disabled>Add students</button><button class="btn" id="btnSampleStudents">Add the sample students (to try it out)</button><span style="flex:1"></span><button class="btn" id="btnImportCsv">Import a class list (CSV)…</button></div>
+    <div class="bar"><button class="btn pri" id="btnAddStudents" disabled>Add students</button><button class="btn" id="btnSampleStudents">Add the sample students (to try it out)</button></div>
   </div>
-  <details id="dsLeftWrap" hidden><summary id="dsLeftT">Students who have left</summary><p class="note">They’re hidden from lists and summaries. Their readings are still in the folder.</p><div id="dsLeft"></div></details>
-  <details id="dsEditWrap"><summary>School year and groups for each student</summary>
+  <div id="dsImport" data-spanel="import" hidden>
+  <p class="note">Any spreadsheet saved as CSV works, such as a class list exported from your school’s admin system. Tell the app which column is which. Nothing is ever deleted: students already here are updated, new ones are added.</p>
+  <div class="step"><i>1</i><button class="btn pri" id="diPick" type="button">Choose a CSV file…</button><input type="file" id="diFile" accept=".csv,.txt,text/csv" hidden><span class="note" id="diName">Nothing chosen yet.</span></div>
+  <div id="diMap"></div>
+  <div id="diPreview"></div>
+  <div class="msg" id="diMsg" role="status"></div>
+  <div class="bar"><span class="step" id="diStep3" hidden><i>3</i></span><button class="btn pri" id="diGo" hidden>Import</button></div>
+  </div>
+  <div id="dsLeftWrap" data-spanel="left" hidden><p class="note">They’re hidden from lists and summaries. Their readings are still in the folder.</p><div id="dsLeft"></div></div>
+  <div id="dsEditWrap" data-spanel="edit" hidden>
     <p class="note"><b>School year</b> is the year they are in now: change it for a student who repeats or skips. Each reading keeps the year it was made in. <b>Groups</b> can be anything you like to compare (e.g. <b>Reading group A</b>, <b>EAL/D</b>): pick one from ＋ Add group, or choose “New group…” to make one. Tap a group to remove it from that student (✕), rename it everywhere (✎) or delete the group for everyone (bin). Changes save straight away.</p>
     <div class="gpMgrBox"><h4>All groups <span class="note">tap one to rename or delete it; the number is how many students are in it</span></h4><div id="dsGroups"></div></div>
     <div id="dsEdit"></div>
     <p class="note" id="dsEditMsg" role="status"></p>
-  </details>
+  </div>
   <p class="note">The list lives in <b>Students.csv</b> in your folder. Edit it in Excel or Google Sheets at any time: fix a name, change a class or groups, or put <b>N</b> under Active for a student who has left (their folder and readings are kept). Then press Reload.</p>
   <div class="bar"><button class="btn" id="btnReloadStudents">Reload from Students.csv</button><span style="flex:1"></span><button class="btn" id="btnCloseStudents">Close</button></div>
 </dialog>
@@ -299,15 +308,6 @@
     <button class="tryOpt" id="tryEmpty"><b>Preview with no data</b><span>Go straight to the marking screen with a sample passage and practise the strokes.</span></button>
   </div>
   <div class="bar"><span style="flex:1"></span><button class="btn" id="tryCancel">Cancel</button></div>
-</dialog>
-<dialog id="dlgImport" class="wide" aria-labelledby="diT">
-  <h2 id="diT">Import a class list</h2>
-  <p class="note">Any spreadsheet saved as CSV works (Sentral, Compass, Excel…). Tell the app which column is which. Nothing is ever deleted: students already here are updated, new ones are added.</p>
-  <div class="step"><i>1</i><button class="btn pri" id="diPick" type="button">Choose a CSV file…</button><input type="file" id="diFile" accept=".csv,.txt,text/csv" hidden><span class="note" id="diName">Nothing chosen yet.</span></div>
-  <div id="diMap"></div>
-  <div id="diPreview"></div>
-  <div class="msg" id="diMsg" role="status"></div>
-  <div class="bar"><span class="step" id="diStep3" hidden><i>3</i></span><button class="btn pri" id="diGo" hidden>Import</button><span style="flex:1"></span><button class="btn" id="diClose">Close</button></div>
 </dialog>
 <dialog id="dlgSaving" aria-labelledby="dsvT">
   <h2 id="dsvT">Saving</h2>

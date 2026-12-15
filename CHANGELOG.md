@@ -1,5 +1,11 @@
 # Changelog
 
+## Reading check (2026-12-15, late afternoon): one Students window with tabs
+- **"Manage students"** replaces three buttons (Import CSV, ＋ Add students, School years & groups), which all opened the same window or a second one.
+- The Students window has tabs: **＋ Add students · Import a class list (CSV) · School years & groups · Students who have left** (the last only when someone has left). The window stays the same size, so the tabs don't jump.
+- Importing a class list is now a tab in that window, not a separate window.
+- The import help no longer names commercial school systems.
+
 ## Reading check (2026-12-15, afternoon): more realistic sample data
 - **Sample errors follow word difficulty.** Mistakes now fall mostly on harder words: long words, vowel teams, -ed and -ing, split digraphs, and tricky words like "said" and "there". Little words like "the" and "a" are rarely wrong (about 1 time in 250) and are usually left out or swapped. Told is used for the hardest words, and children still building sometimes sound out a long word.
 - So suggested word lists look right: "Known" holds words such as stick and with; "Very hard" holds words such as said, painted and clipping.

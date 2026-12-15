@@ -261,13 +261,25 @@ function parseNames(text) {
     return { first: first || '', last: last || '' };
   }).filter(x => x.first && !/^(first|given)/i.test(x.first));
 }
-function openStudents() {
+// One Students window with tabs (15 Dec 2026, Ev): Add students · Import a class list · School years & groups · Students who have left
+let stuTab = 'add';
+function showStuTab(t) {
+  stuTab = t;
+  for (const b of document.querySelectorAll('#dlgStudents [data-stab]')) b.setAttribute('aria-selected', String(b.dataset.stab === t));
+  for (const p of document.querySelectorAll('#dlgStudents [data-spanel]')) p.hidden = p.dataset.spanel !== t;
+  if (t === 'add') $('#dsAdd').hidden = !root;
+  if (t === 'import' && typeof resetImport === 'function') resetImport();
+}
+$('#dlgStudents .tabs').addEventListener('click', e => { const b = e.target.closest('[data-stab]'); if (b && !b.hidden) showStuTab(b.dataset.stab); });
+function openStudents(tab = 'add') {
   $('#dsAdd').hidden = !root;
   if (!root) $('#dsInfo').innerHTML = 'Connect a folder first (📁 Connect folder at the top). Until then the list holds made-up sample students.';
   $('#classList').innerHTML = [...new Set(roster.map(x => x.cls))].map(c => `<option value="${esc(c)}">`).join('');
   groupPicker($('#newGroups'), 'new', pickerGroups('new'));
   renderYG(); renderLeft();
-  $('#dlgStudents').showModal();
+  for (const b of document.querySelectorAll('#dlgStudents [data-stab="import"], #dlgStudents [data-stab="edit"]')) b.hidden = !root;
+  showStuTab(!root ? 'add' : tab);
+  if (!$('#dlgStudents').open) $('#dlgStudents').showModal();
 }
 // mark a student as left (Active N) or back (Y); their files are untouched
 async function setActive(name, on) {
@@ -288,7 +300,8 @@ async function deleteStudent(name) {
 }
 async function renderLeft() {
   let left = []; try { left = root ? (await readRoster()).filter(x => !x.active) : []; } catch { }
-  $('#dsLeftWrap').hidden = !left.length; $('#dsLeftT').textContent = `Students who have left (${left.length})`;
+  $('#dsLeftT').hidden = !left.length; $('#dsLeftT').textContent = `Students who have left (${left.length})`;
+  if (!left.length && stuTab === 'left') showStuTab('edit');
   $('#dsLeft').innerHTML = left.map(x => `<div class="f"><span>${esc(x.name)} <span class="note">${esc(x.cls)}</span></span><button class="btn sm" data-back="${esc(x.name)}">Bring back</button></div>`).join('');
 }
 $('#dsLeft').addEventListener('click', async e => { const b = e.target.closest('[data-back]'); if (!b) return;
@@ -296,7 +309,7 @@ $('#dsLeft').addEventListener('click', async e => { const b = e.target.closest('
 const allGroups = () => [...new Set(roster.flatMap(x => x.groups || []))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 // a small table to set each student's school year and groups without opening Excel; each change saves straight away
 function renderYG() {
-  $('#dsEditWrap').hidden = !root || rosterSample || !roster.length; $('#dsEditMsg').textContent = '';
+  $('#dsEditMsg').textContent = '';
   const list = [...roster].sort((a, b) => (a.cls || '').localeCompare(b.cls || '', 'en', { numeric: true }) || a.name.localeCompare(b.name));
   const yrSel = (v, nm) => `<select class="ygS" aria-label="School year for ${esc(nm)}">${[...new Set([...YEAR_OPTS, v])].map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${o === '' ? '–' : o === 'K' ? 'K' : 'Year ' + esc(o)}</option>`).join('')}</select>`;
   $('#dsEdit').innerHTML = `<table class="yg"><thead><tr><th>Student</th><th>Class</th><th>School year</th><th>Groups</th></tr></thead><tbody>${list.map(x =>
