@@ -1,6 +1,6 @@
 # Changelog
 
-## Reading check (2026-12-15, evening): a suggested passage for each child
+## Reading check 0.9.2 (2026-12-15): a suggested passage for each child
 - **Choosing a child on the Record screen now suggests a passage and chooses it**, with a one-line reason under the controls:
   - after a reading: from how that reading went, e.g. "Last read The Kite (difficulty 26) at 94% on 28 Oct: just right, so stay at about this difficulty" (too easy → move up; too hard → step down; one they haven't read if there is one);
   - with no readings yet: the passage nearest what's expected for their school year this term, from the ⚑ markers on the Difficulty ladder;
