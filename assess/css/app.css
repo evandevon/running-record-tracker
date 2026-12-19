@@ -853,3 +853,5 @@ details.how>div{padding:4px 0 2px}
 .passSug .btn.sm{margin-left:6px}
 .passSug .psK{font-weight:800;color:var(--accent)}
 .passSug .btn.sm{min-height:32px;padding:4px 12px}
+.chOpts{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 8px;font-size:14px}.chOpts .seg{display:inline-flex;gap:4px}.chOpts label{display:inline-flex;gap:6px;align-items:center}
+.chOpts .btn[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}

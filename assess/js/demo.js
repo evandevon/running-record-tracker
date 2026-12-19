@@ -28,6 +28,13 @@ const DEMO_NAMES = {
   '2C': ['Ava Nguyen', 'Ben Carter', 'Chloe Smith', 'Ella Martin', 'Finn Walker', 'Grace Lee', 'Harry Brown', 'Isla Patel', 'Jack Wilson', 'Lucas Romero', 'Maya Hassan', 'Zoe Fraser']
 };
 const DEMO_CLASSES = [['KM', 'K'], ['1R', '1'], ['2C', '2']];
+// a child's groups in term t (0–3), so the group columns on their chart change during the year (19 Dec 2026):
+// Intervention started in Term 3, and about a third moved to a neighbouring reading group after Term 2
+function demoGroupsAt(kid, t) {
+  if (t >= 2) return kid.groups;
+  const moved = demoRnd(kid.name + ' group')() < 0.35;
+  return kid.groups.filter(g => !/Intervention$/.test(g)).map(g => moved ? g.replace(/Reading group ([A-C])$/, (m, L) => 'Reading group ' + (L === 'A' ? 'B' : L === 'C' ? 'B' : 'C')) : g);
+}
 const DEMO_NEVER = ['Kai Taufa', 'Mason Ward', 'Jack Wilson'];       // new to the school: no readings yet
 const DEMO_FIXED_Z = { 'Daniel Okafor': -2.1, 'Harry Brown': -1.9, 'Isla Patel': 1.9, 'Charlotte Reid': 1.7, 'Olivia Singh': 1.6 };
 function demoStudents() {
@@ -114,7 +121,7 @@ async function buildDemo() {
   // readings: one or two a term this year, up to last week; the passage nearest each student's level at the time
   const sd = await h.getDirectoryHandle(STUDENTS, { create: true }), now = new Date(), Y = now.getFullYear();
   const TERM_STARTS = [[1, 30], [4, 27], [6, 20], [9, 13]];       // roughly NSW: month (0-based), day
-  const head = ['Reading ID', 'Date', 'Year', 'Term', 'Week', 'Student', 'Class', 'School year', 'Passage', 'Level', 'Difficulty (1-100)', 'Words read', 'Stopping point', 'Total words in passage', 'Errors', 'Self-corrections', 'Accuracy %', 'Band', 'WCPM', 'SC rate', 'Expression (1-4)', 'Note', 'Questions', 'Comprehension %', 'Literal', 'Inferential', 'Vocabulary', 'Recording'];
+  const head = ['Reading ID', 'Date', 'Year', 'Term', 'Week', 'Student', 'Class', 'School year', 'Groups', 'Passage', 'Level', 'Difficulty (1-100)', 'Words read', 'Stopping point', 'Total words in passage', 'Errors', 'Self-corrections', 'Accuracy %', 'Band', 'WCPM', 'SC rate', 'Expression (1-4)', 'Note', 'Questions', 'Comprehension %', 'Literal', 'Inferential', 'Vocabulary', 'Recording'];
   const rnd = (() => { let s = 7; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();     // same data every time
   const PS = SAMPLE_PASSAGES.map(p => ({ t: p.title, d: p.num, l: p.label, words: p.text.split(' '), qs: p.questions || [] }));
   // comprehension follows reading ability loosely, with a few clear profiles: fluent but not understanding, slow but understanding
@@ -149,7 +156,7 @@ async function buildDemo() {
       const qc = qColumns(qi ? { items: qi } : skipQ ? { skipped: true } : null, pas.qs.length > 0).map(c => c[1]);
       if (qi) await writeFile(rdir, base + ' - questions.csv', csvFile([['Type', 'Question', 'Expected answer', 'Result', 'Score'], ...qi.map(x => [x.type, x.q, x.a, x.score === 1 ? 'Correct' : x.score === 0.5 ? 'Half' : 'Incorrect', x.score])]));
       if (kid.fin) kid.finDate = day.toLocaleDateString('en-AU');
-      rows.push([`R${day.getTime().toString(36).toUpperCase()}`, day.toLocaleDateString('en-AU'), day.getFullYear(), t + 1, week, name, cls, yr, pas.t, pas.l, pas.d, words, words, words, err, sc, acc, band(acc), wcpm,
+      rows.push([`R${day.getTime().toString(36).toUpperCase()}`, day.toLocaleDateString('en-AU'), day.getFullYear(), t + 1, week, name, cls, yr, demoGroupsAt(kid, t).join('; '), pas.t, pas.l, pas.d, words, words, words, err, sc, acc, band(acc), wcpm,
         sc ? `1:${Math.max(1, Math.round((err + sc) / sc))}` : '–', String(2 + Math.floor(rnd() * 3)), k++ === 0 ? 'Sample data' : '', ...qc, `${stem}/${base}.wav`]);
     }
     await writeFile(dir, `${name} - readings.csv`, csvFile(rows));

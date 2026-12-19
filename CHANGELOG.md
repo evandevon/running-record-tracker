@@ -1,5 +1,11 @@
 # Changelog
 
+## Reading check 0.9.5 (2026-12-20): a clearer difficulty chart for one student
+- **Year levels on the right** of One student's *Difficulty over time*: Kinder level, Year 1 level, Year 2 level and Beyond decodables, worked out from your ⚑ markers, with a dotted line where each ends. You can see which year's level a child reads at, not just a number.
+- **Their groups as coloured columns**, showing which groups they were in at each reading (for example *Yr 1 Reading group B*, then *Yr 1 Reading group C + Yr 1 Intervention*). Groups they're always in, like EAL/D, are left out of the labels. Untick **Show their groups** to hide the columns.
+- **All years / This year** switch on that chart. Both settings are remembered on this computer.
+- **Each reading now saves the child's groups at the time** (a new *Groups* column in their readings file). Readings saved before this have no group columns. The demo's children change groups during the year, so you can see how it looks.
+
 ## Reading check 0.9.4 (2026-12-19): Beyond decodables and Not measured
 - **Two new statuses, never counted as on track or behind:**
   - **◆ Beyond decodables** (teal): a child marked as finished. It used to show as "Finished" and count as above.

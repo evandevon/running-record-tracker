@@ -87,6 +87,8 @@ async function readStudent(name) {
     const x = { student: name, id, when: ts && isFinite(ts) ? new Date(ts) : auDate(get(r, 'Date')), date: get(r, 'Date'), term: +get(r, 'Term') || null, week: get(r, 'Week'),
       // the school year when they read (older readings: the year they're in now)
       year: normYear(get(r, 'School year')) || st.year || '', passage: get(r, 'Passage'),
+      // the child's groups when they read (saved since 19 Dec 2026); null = not recorded
+      groups: (get(r, 'Groups') || '').trim() ? splitGroups(get(r, 'Groups')) : null,
       label: [get(r, 'Scheme'), get(r, 'Level')].filter(Boolean).join(' '), diff: num(get(r, 'Difficulty (1-100)') || get(r, 'Level number')),
       acc: num(get(r, 'Accuracy %')), band: get(r, 'Band'), wcpm: num(get(r, 'WCPM')), sc: get(r, 'SC rate'), errors: num(get(r, 'Errors')),
       scn: num(get(r, 'Self-corrections')), wordsRead: get(r, 'Words read'), total: get(r, 'Total words in passage') || get(r, 'Passage words'), secs: get(r, 'Reading time (s)') || get(r, 'Time (s)'),
@@ -183,7 +185,7 @@ function renderSummary() {
       return R.some(x => x.qs) ? tile('Comprehension', c ? c.comp + '%' : '–', c ? `${esc(Q_TYPES.filter(t => c.qt[t]).map(t => `${t} ${c.qt[t]}`).join(' · '))}${c !== z ? ` · ${fmtDate(c.when)}` : ''}` : 'no questions answered yet') : ''; })()}</div>
     <h3 class="secH"><span>Difficulty</span>How hard are the texts they read, compared with expected?</h3>
     <div class="sumTwo wideL">
-      <section class="card sumCard"><h3>Difficulty over time</h3><div class="chart" id="chDiff"></div><div class="slegend" id="lgDiff"></div></section>
+      <section class="card sumCard"><h3>Difficulty over time</h3><div class="chOpts"><span class="seg" role="group" aria-label="Which years"><button type="button" class="btn sm" data-chy="all" aria-pressed="${chYears !== 'this'}">All years</button><button type="button" class="btn sm" data-chy="this" aria-pressed="${chYears === 'this'}">This year</button></span><label><input type="checkbox" id="chGrp"${chGroups ? ' checked' : ''}> Show their groups</label></div><div class="chart" id="chDiff"></div><div class="slegend" id="lgDiff"></div><p class="note" id="chGrpNote"></p></section>
       <section class="card sumCard"><h3>Terms behind or ahead</h3><div class="chart" id="chTerms"></div>
         <p class="note">Each reading’s difficulty against what was expected that term, in terms (1 term ≈ ${termStep()} difficulty points, from your ⚑ markers). The shaded band is on track.</p></section>
     </div>
@@ -211,22 +213,51 @@ function renderSummary() {
   drawOne(); fillSuggest();
 }
 // the one-student charts (again on resize, so they always fill the width)
+// One student's difficulty chart settings (19 Dec 2026), remembered on this computer
+let chYears = 'all', chGroups = true;
+try { chYears = localStorage.getItem('rrt-chyears') || 'all'; chGroups = localStorage.getItem('rrt-chgroups') !== '0'; } catch { }
+// which year each part of the ladder is expected in, from the ⚑ markers: Kindergarten up to its last marker, and so on
+function yearBands() {
+  const ys = [...new Set(expectations.map(e => e.year))].sort((a, b) => (yearIndex(a) ?? 99) - (yearIndex(b) ?? 99));
+  let lo = 0; const out = [];
+  for (const y of ys) { const hi = Math.max(...expectations.filter(e => e.year === y).map(e => e.num)); if (hi > lo) out.push({ lo, hi, label: (y === 'K' ? 'Kinder' : 'Year ' + y) + ' level' }); lo = Math.max(lo, hi); }
+  if (out.length) out.push({ lo, hi: 101, label: 'Beyond decodables', colour: 'var(--st-f)' });
+  return out;
+}
+// a child's groups over time as columns: one per run of readings with the same groups; school-wide groups they're
+// always in (e.g. EAL/D) are left out of the label when other groups change
+function groupCols(RR) {
+  const known = RR.filter(x => x.groups && x.groups.length); if (!known.length) return [];
+  const always = known[0].groups.filter(g => known.every(x => x.groups.includes(g)));
+  const lab = gs => { const rest = gs.filter(g => !always.includes(g)); return (rest.length ? rest : gs).join(' + '); };
+  const runs = [];
+  RR.forEach((x, i) => { const k = x.groups && x.groups.length ? lab(x.groups) : null, last = runs[runs.length - 1];
+    if (last && last.k === k) last.to = i; else runs.push({ k, from: i, to: i }); });
+  const t = i => +RR[i].when, mid = (i, j) => (t(i) + t(j)) / 2, PAL = ['#a5b4fc', '#f9a8d4', '#fcd9a8', '#a5d8f3', '#cbd5e1']; let c = 0; const col = {};      // soft colours, never a line colour
+  return runs.filter(r => r.k).map(r => ({ x0: r.from ? mid(r.from - 1, r.from) : -Infinity, x1: r.to < RR.length - 1 ? mid(r.to, r.to + 1) : Infinity, label: r.k,
+    colour: col[r.k] || (col[r.k] = PAL[c++ % PAL.length]) }));
+}
 function drawOne() {
   const D = sumData, R = D.reads; if (!R.length || !$('#chDiff')) return;
   const cmp = groupById($('#sumCmp').value);
-  const mine = k => R.filter(x => x[k] != null).map(x => ({ x: x.when, y: x[k], r: x }));
+  const mine = (k, RR = R) => RR.filter(x => x[k] != null).map(x => ({ x: x.when, y: x[k], r: x }));
   // a group's average for each term, drawn as a level line across the dates of that term's readings (one term = a line, not a dot)
   const grp = k => cmp ? byTerm(readsOf(cmp), k).flatMap(p => { const tip = [`${cmp.name} average: ${p.y}`, `${p.tk} · ${p.n} reading${p.n === 1 ? '' : 's'}, ${p.students} student${p.students === 1 ? '' : 's'}`];
     return (p.from < p.to ? [p.from, p.to] : [p.x]).map(x => ({ x, y: p.y, tip })); }) : [];
-  const expPts = R.filter(x => x.exp != null).map(x => ({ x: x.when, y: x.exp, tip: [`Expected: ${x.exp}`, `${x.year === 'K' ? 'Kindergarten' : 'Year ' + x.year} Term ${x.term}`] }));
-  const series = k => [...(k === 'diff' && expPts.length ? [{ name: 'Expected', colour: 'var(--st-ok)', pts: expPts, band: 2 }] : []),
-    { name: D.name.split(' ')[0], colour: k === 'diff' && expPts.length ? 'var(--ink)' : SERIES[0], pts: mine(k), colourBy: k === 'diff' ? (expPts.length ? 'status' : 'band') : false },
-    ...(cmp ? [{ name: `${cmp.name} average`, colour: SERIES[1], pts: grp(k), small: true }] : [])];
+  const expOf = RR => RR.filter(x => x.exp != null).map(x => ({ x: x.when, y: x.exp, tip: [`Expected: ${x.exp}`, `${x.year === 'K' ? 'Kindergarten' : 'Year ' + x.year} Term ${x.term}`] }));
+  const expPts = expOf(R);
+  const series = (k, RR = R) => { const ep = RR === R ? expPts : expOf(RR); return [...(k === 'diff' && ep.length ? [{ name: 'Expected', colour: 'var(--st-ok)', pts: ep, band: 2 }] : []),
+    { name: D.name.split(' ')[0], colour: k === 'diff' && ep.length ? 'var(--ink)' : SERIES[0], pts: mine(k, RR), colourBy: k === 'diff' ? (ep.length ? 'status' : 'band') : false },
+    ...(cmp ? [{ name: `${cmp.name} average`, colour: SERIES[1], pts: grp(k).filter(p => RR === R || +p.x >= +RR[0].when), small: true }] : [])]; };
   // finished (19 Dec 2026, Ev): the top of the ladder as a line, and a finish marker on the day they finished
   const top = expectations.length ? Math.max(...expectations.map(e => e.num)) : null, fd = D.st && D.st.finished ? auToDate(D.st.finished) : null;
   const finS = fd && top != null ? [{ name: 'Finished decodables', colour: 'var(--st-f)', pts: [{ x: +fd, y: top, tip: ['Finished the decodable checks', fmtDate(fd)] }], big: true }] : [];
-  lineChart($('#chDiff'), [...series('diff'), ...finS], { min: 1, max: 100, pad: 6, name: 'Difficulty', legend: $('#lgDiff'), bands: !expPts.length,
+  // the difficulty chart (19 Dec 2026, Ev): this year or all years, year levels on the right, their groups as coloured columns
+  const yNow = new Date().getFullYear(), Rd = chYears === 'this' && R.some(x => x.when.getFullYear() === yNow) ? R.filter(x => x.when.getFullYear() === yNow) : R;
+  lineChart($('#chDiff'), [...series('diff', Rd), ...finS.filter(s => Rd === R || +s.pts[0].x >= +Rd[0].when)], { min: 1, max: 100, pad: 6, name: 'Difficulty', legend: $('#lgDiff'), bands: !expPts.length, tall: true,
+    yearBands: yearBands(), cols: chGroups ? groupCols(Rd) : [],
     ...(top != null && (fd || R.some(x => x.diff >= top)) ? { hi: top, refs: [[top, `Top of the ladder (${top}): beyond decodables`]] } : {}) });
+  const gl = $('#chGrpNote'); if (gl) { const any = Rd.some(x => x.groups); gl.textContent = !chGroups ? '' : any ? `Coloured columns: ${D.name.split(' ')[0]}’s groups at the time of each reading.${Rd.some(x => !x.groups) ? ' Readings saved before 19 Dec 2026 didn’t record groups.' : ''}` : 'Groups at the time of each reading are saved from 19 Dec 2026, so older readings have no columns.'; }
   lineChart($('#chAcc'), series('acc'), { min: 0, max: 100, lo: 50, refs: [[95, 'Too easy from 95%'], [90, 'Just right from 90%']], unit: '%', name: 'Accuracy', legend: $('#lgAcc') });
   const gPts = R.map(x => ({ x: x.when, y: wcpmGuide(x.year, x.term), tip: [`Typical for ${x.year === 'K' ? 'Kindergarten' : 'Year ' + x.year} Term ${x.term}: ${wcpmGuide(x.year, x.term)} WCPM`, 'Hasbrouck & Tindal (2017), middle reader'] })).filter(p => p.y != null);
   lineChart($('#chWcpm'), [...series('wcpm'), ...(gPts.length ? [{ name: 'Typical for their year', colour: 'var(--muted)', pts: gPts, dash: true }] : [])], { min: 0, name: 'WCPM', legend: $('#lgWcpm') });
@@ -732,7 +763,7 @@ function lineChart(el, series, o) {
     + (o.bands && all.some(p => p.r) ? Object.keys(BAND_COL).map(b => `<span><i class="dot" style="background:${BAND_COL[b]}"></i>${BAND_ICON[b]} ${BAND_FIT[b]}</span>`).join('') : '')
     + (series.some(s => s.colourBy === 'status') ? (() => { const ks = ST_ORDER.filter(k => series.some(s => s.pts.some(p => pStatus(s, p) === k))); return ks.length ? `<span>${stLegend(ks)}</span>` : ''; })() : '');
   if (!all.length) { el.innerHTML = emptyHtml('Nothing to draw yet', 'Each saved reading adds a point. A line needs two.'); return; }
-  const W = el.clientWidth || 640, H = el.classList.contains('sm') ? 190 : 260, m = { l: 40, r: 16, t: 14, b: 30 };
+  const W = el.clientWidth || 640, H = el.classList.contains('sm') ? 190 : o.tall ? 320 : 260, m = { l: 40, r: o.yearBands && o.yearBands.length ? 118 : 16, t: o.cols && o.cols.length ? 30 : 14, b: 30 };
   const ys = all.map(p => p.y); let y0 = Math.min(...ys), y1 = Math.max(...ys);
   if (o.lo != null) y0 = Math.min(y0, o.lo);
   if (o.hi != null) y1 = Math.max(y1, o.hi);
@@ -746,6 +777,11 @@ function lineChart(el, series, o) {
   const flat = series.flatMap((s, si) => s.pts.map(p => ({ ...p, si })));
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(o.name)} over time: ${series.map(s => esc(s.name)).join(', ')}">
     ${ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" class="grid"/><text x="${m.l - 6}" y="${Y(t) + 4}" class="ax" text-anchor="end">${t}${unit}</text>`).join('')}
+    ${(o.cols || []).map(c => { const a = Math.max(m.l, X(c.x0)), b = Math.min(W - m.r, X(c.x1)), w = b - a; if (w <= 0) return '';
+      const fit = Math.floor((w - 8) / 6.6), lab = fit >= 4 ? (c.label.length > fit ? c.label.slice(0, fit - 1) + '…' : c.label) : '';
+      return `<g class="gcol"><title>${esc(c.label)}</title><rect x="${a}" y="${m.t - 16}" width="${w}" height="${H - m.b - m.t + 16}" fill="${c.colour}" opacity=".16"/><rect x="${a}" y="${m.t - 16}" width="${w}" height="3" fill="${c.colour}"/>${lab ? `<text x="${a + 5}" y="${m.t - 3}" class="ax" style="font-weight:700;fill:var(--ink)">${esc(lab)}</text>` : ''}</g>`; }).join('')}
+    ${(o.yearBands || []).filter(b => b.hi > y0 && b.lo < y1).map(b => { const lo = Math.max(b.lo, y0), hi = Math.min(b.hi, y1);
+      return `${b.hi < y1 ? `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(b.hi)}" y2="${Y(b.hi)}" stroke="var(--muted)" stroke-dasharray="2 4" opacity=".8"/>` : ''}<text x="${W - m.r + 8}" y="${(Y(lo) + Y(hi)) / 2 + 4}" class="ax" style="font-weight:700;fill:${b.colour || 'var(--ink)'}">${esc(b.label)}</text>`; }).join('')}
     ${o.okBand ? `<rect x="${m.l}" width="${W - m.l - m.r}" y="${Y(o.okBand)}" height="${Y(-o.okBand) - Y(o.okBand)}" class="okBand"/>` : ''}
     ${(o.refs || []).filter(r => r[0] >= y0 && r[0] <= y1).map((r, k) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(r[0])}" y2="${Y(r[0])}" class="ref"/><text x="${m.l + 6}" y="${Y(r[0]) + (k ? 13 : -4)}" class="ax refl">${r[1]}</text>`).join('')}
     ${dTicks.map(t => `<text x="${X(t)}" y="${H - 8}" class="ax" text-anchor="middle">${x1 - x0 < 2 * 864e5 ? new Date(t).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', ...(x1 - x0 > 300 * 864e5 ? { year: '2-digit' } : {}) })}</text>`).join('')}
@@ -843,3 +879,9 @@ $('#sumBody').addEventListener('click', async e => {
 document.addEventListener('ended', e => { if (e.target.id === 'sumAudio' && playAll) playAt(playIdx + 1); }, true);
 document.addEventListener('play', e => { if (e.target.id === 'sumAudio') $('#plPause') && ($('#plPause').textContent = '❚❚ Pause'); }, true);
 document.addEventListener('pause', e => { if (e.target.id === 'sumAudio') $('#plPause') && ($('#plPause').textContent = '▶ Resume'); }, true);
+// One student's difficulty chart: All years / This year, and Show their groups (19 Dec 2026)
+$('#sumBody').addEventListener('click', e => { const b = e.target.closest('[data-chy]'); if (!b) return;
+  chYears = b.dataset.chy; try { localStorage.setItem('rrt-chyears', chYears); } catch { }
+  document.querySelectorAll('[data-chy]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.chy === chYears))); drawOne(); });
+$('#sumBody').addEventListener('change', e => { if (e.target.id !== 'chGrp') return;
+  chGroups = e.target.checked; try { localStorage.setItem('rrt-chgroups', chGroups ? '1' : '0'); } catch { } drawOne(); });
