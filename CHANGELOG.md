@@ -1,5 +1,14 @@
 # Changelog
 
+## Reading check 0.9.4 (2026-12-19): Beyond decodables and Not measured
+- **Two new statuses, never counted as on track or behind:**
+  - **◆ Beyond decodables** (teal): a child marked as finished. It used to show as "Finished" and count as above.
+  - **— Not measured for Year N**: a child who has readings, but whose school year has no ⚑ markers (for example Years 3–6), so there's nothing to compare with.
+- **Percentages use only children who can be measured**: "20 of 30 measured are on track", in My class, Groups, Whole school and the term-by-term charts.
+- **Whole school** has a new section, *How is each year group going?*, with one bar per year that shows every status separately.
+- **One student's difficulty chart** shows the top of the ladder as a line, and a large finish marker on the day a child finished.
+- Whole school's *Now* list no longer overlaps "Kindergarten" with its count.
+
 ## Reading check 0.9.3 (2026-12-19): every way to mark, in the key
 - **Holding the pen in the gap before a word now marks Hesitated** on that word. It used to add an inserted word, which nothing on screen explained. Inserted is still the caret ∧ in the gap, or the word menu.
 - **The stroke key shows every way to mark**, adding: hold in a gap (Hesitated), tap a word's tick (not read, tap again to count it) and, with a mouse, write their word above a word (Substituted).

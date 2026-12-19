@@ -72,7 +72,7 @@ const DAY = 864e5;
 function factsOf(st) {
   const R = (allData && allData[st.name] || { reads: [] }).reads, z = R[R.length - 1], d = levelShown(R);
   const days = z ? Math.floor((Date.now() - z.when) / DAY) : null;
-  const s = stuStatus(st, R), fin = s === 'f';      // only books read at 90%+ count; finished children count as above
+  const s = stuStatus(st, R), fin = s === 'f';      // only books read at 90%+ count; finished = Beyond decodables, not counted
   return { st, R, z, d, days, exp: d ? d.exp : null, due: !fin && (days == null || days > 70), never: !fin && !R.length, s,
     below: s === 'b' || s === 'wb', wb: s === 'wb', diffs: R.filter(x => x.diff != null).map(x => x.diff) };
 }
@@ -151,7 +151,7 @@ async function renderStudentsPage(force) {
         .map(([k, t]) => `<button class="fbtn" data-flt="${k}" aria-pressed="${stuFilter === k}">${t}</button>`).join('')}</div>
     <div class="card tblCard"><div class="tblWrap" style="max-height:none"><table class="yg stuTbl"><thead><tr><th>Student</th><th>Class</th><th>Year</th><th>Last read</th><th>Difficulty</th><th>Progress</th><th>vs expected</th><th>Accuracy</th><th class="r">Actions</th></tr></thead><tbody>
       ${list.map(f => `<tr class="stRow"${f.s ? ` style="--c:${stColour(f.s)}"` : ''}><td><b>${esc(f.st.name)}</b>${(f.st.groups || []).length ? `<div class="note">${esc(f.st.groups.join(' · '))}</div>` : ''}</td><td>${esc(f.st.cls)}</td><td>${esc(f.st.year)}</td><td>${lastTxt(f)}</td>
-        <td class="diffCell">${f.d ? `<b>${f.d.diff}</b>${f.d.label ? `<span class="note">${esc(f.d.label)}</span>` : ''}` : '–'}</td><td>${spark(f.diffs)}</td><td>${f.s ? stChip(f.s, f.s === 'f' ? `Finished the program on ${f.st.finished}` : '') : '<span class="note">–</span>'}</td>
+        <td class="diffCell">${f.d ? `<b>${f.d.diff}</b>${f.d.label ? `<span class="note">${esc(f.d.label)}</span>` : ''}` : '–'}</td><td>${spark(f.diffs)}</td><td>${f.s ? stChip(f.s, f.s === 'f' ? `Finished the decodable checks on ${f.st.finished}` : '') : '<span class="note">–</span>'}</td>
         <td>${f.z && f.z.acc != null ? `${f.z.acc}%` : '–'}</td>
         <td class="r"><div class="acts"><button class="btn sm recRow" data-rec="${esc(f.st.name)}">● Record</button><button class="btn sm" data-sum="${esc(f.st.name)}">Summary</button><button class="btn sm" data-wl="${esc(f.st.name)}">Word lists</button><button class="btn sm quiet" data-rm="${esc(f.st.name)}" aria-label="Remove ${esc(f.st.name)}" title="Remove">✕</button></div></td></tr>`).join('')
         || `<tr><td colspan="9" class="note">No one here${stuFilter === 'all' ? '' : ' for this filter'}.</td></tr>`}

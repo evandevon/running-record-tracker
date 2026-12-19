@@ -166,6 +166,8 @@ async function loadSummary(name) {
   } catch (e) { console.warn(e); $('#sumBody').innerHTML = `<p class="note">Couldn’t read ${esc(name)}’s readings.</p>`; }
 }
 const fmtDate = d => d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+// '12/11/2026' (as todayAu writes it) → a Date, or null
+const auToDate = t => { const m = String(t || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; };
 const tile = (k, v, sub = '') => `<div class="tile"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
 function renderSummary() {
   const D = sumData, R = D.reads, z = R[R.length - 1], a = R[0];
@@ -220,7 +222,11 @@ function drawOne() {
   const series = k => [...(k === 'diff' && expPts.length ? [{ name: 'Expected', colour: 'var(--st-ok)', pts: expPts, band: 2 }] : []),
     { name: D.name.split(' ')[0], colour: k === 'diff' && expPts.length ? 'var(--ink)' : SERIES[0], pts: mine(k), colourBy: k === 'diff' ? (expPts.length ? 'status' : 'band') : false },
     ...(cmp ? [{ name: `${cmp.name} average`, colour: SERIES[1], pts: grp(k), small: true }] : [])];
-  lineChart($('#chDiff'), series('diff'), { min: 1, max: 100, pad: 6, name: 'Difficulty', legend: $('#lgDiff'), bands: !expPts.length });
+  // finished (19 Dec 2026, Ev): the top of the ladder as a line, and a finish marker on the day they finished
+  const top = expectations.length ? Math.max(...expectations.map(e => e.num)) : null, fd = D.st && D.st.finished ? auToDate(D.st.finished) : null;
+  const finS = fd && top != null ? [{ name: 'Finished decodables', colour: 'var(--st-f)', pts: [{ x: +fd, y: top, tip: ['Finished the decodable checks', fmtDate(fd)] }], big: true }] : [];
+  lineChart($('#chDiff'), [...series('diff'), ...finS], { min: 1, max: 100, pad: 6, name: 'Difficulty', legend: $('#lgDiff'), bands: !expPts.length,
+    ...(top != null && (fd || R.some(x => x.diff >= top)) ? { hi: top, refs: [[top, `Top of the ladder (${top}): beyond decodables`]] } : {}) });
   lineChart($('#chAcc'), series('acc'), { min: 0, max: 100, lo: 50, refs: [[95, 'Too easy from 95%'], [90, 'Just right from 90%']], unit: '%', name: 'Accuracy', legend: $('#lgAcc') });
   const gPts = R.map(x => ({ x: x.when, y: wcpmGuide(x.year, x.term), tip: [`Typical for ${x.year === 'K' ? 'Kindergarten' : 'Year ' + x.year} Term ${x.term}: ${wcpmGuide(x.year, x.term)} WCPM`, 'Hasbrouck & Tindal (2017), middle reader'] })).filter(p => p.y != null);
   lineChart($('#chWcpm'), [...series('wcpm'), ...(gPts.length ? [{ name: 'Typical for their year', colour: 'var(--muted)', pts: gPts, dash: true }] : [])], { min: 0, name: 'WCPM', legend: $('#lgWcpm') });
@@ -245,7 +251,7 @@ const termWords = a => a === 0.5 ? 'half a term' : `${Math.floor(a)}${a % 1 ? '�
 // 'on track' within 2 points (the status rule), else '2 terms behind' / '1½ terms ahead'
 const termsTxt = (t, long) => t == null ? '' : Math.abs(t * termStep()) <= 2 ? (long ? 'On track (within half a term)' : 'on track') : `${termWords(Math.abs(t))} ${t < 0 ? 'behind' : 'ahead'}`;
 function offTile(x, st, R) {
-  if (st && st.finished) return `<div class="tile offTile st-f"><span>Behind or ahead</span><b>${ST.f.i} Finished</b><small>on track or above as of ${esc(st.finished)}</small></div>`;
+  if (st && st.finished) return `<div class="tile offTile st-f"><span>Behind or ahead</span><b>${ST.f.i} Beyond decodables</b><small>finished the decodable checks on ${esc(st.finished)}</small></div>`;
   if (!x) return tile('Behind or ahead', '–');
   if (x.exp == null) return tile('Behind or ahead', '–', !x.year ? 'no school year set for this student' : !expectations.length ? 'no ⚑ markers on the ladder yet' : `no ⚑ marker covers ${x.year === 'K' ? 'K' : 'Y' + x.year} T${x.term}`);
   const t = termsOff(x.diff, x.exp), k = R ? stuStatus(st, R) : statusOf(x.diff, x.exp), reached = !R || levelOf(R) === x;
@@ -321,9 +327,9 @@ function renderGroups() {
   const now = new Date();
   const rows = students.map(st => { const R = ((allData && allData[st.name]) || { reads: [] }).reads, z = R[R.length - 1], d = levelShown(R), f = R.find(x => x.diff != null);
     return { st, R, z, d, expNow: d ? d.exp : null, ch: f && d && f !== d ? Math.round((d.diff - f.diff) * 10) / 10 : null }; });
-  rows.forEach(r => { r.s = stuStatus(r.st, r.R); });      // only books read at 90%+ count; finished = above
+  rows.forEach(r => { r.s = stuStatus(r.st, r.R); });      // only books read at 90%+ count; Beyond decodables and Not measured aren't counted
   grpRows = rows; grpG = G;
-  const withS = rows.filter(r => r.s && r.s !== 'n'), okN = withS.filter(r => okOrAbove(r.s)).length, tgt = tgtPref();
+  const withS = rows.filter(r => measured(r.s)), okN = withS.filter(r => okOrAbove(r.s)).length, tgt = tgtPref();
   const below = rows.filter(r => r.s === 'b').length, wbelow = rows.filter(r => r.s === 'wb').length;
   const curTk = `${now.getFullYear()} T${curTerm()}`, notHeard = rows.filter(r => r.s !== 'f' && !r.R.some(x => x.tk === curTk));
   const okPct = withS.length ? Math.round(okN / withS.length * 100) : null;
@@ -339,7 +345,7 @@ function renderGroups() {
       ${tile(`Not heard in Term ${curTerm()}`, notHeard.length, notHeard.length ? esc(notHeard.slice(0, 3).map(r => r.st.name).join(', ')) + (notHeard.length > 3 ? ` +${notHeard.length - 3} more` : '') : 'everyone has been heard')}
     </div>
     <div class="gGrid">
-      ${card(`How ${G.length === 1 ? esc(G[0].name) + ' is' : 'each group is'} tracking`, `<div id="gSnap"></div><p class="note">${stLegend()} Each student’s latest book read at 90% or better, against what the ⚑ markers expected that term. Finished readers count as above.</p>`, 'span2')}
+      ${card(`How ${G.length === 1 ? esc(G[0].name) + ' is' : 'each group is'} tracking`, `<div id="gSnap"></div><p class="note">${stLegend()} Each student’s latest book read at 90% or better, against what the ⚑ markers expected that term. Beyond decodables and Not measured are counted on their own, not as on track.</p>`, 'span2')}
       ${card('Highest difficulty each student reads', `<div class="chart" id="gBars"></div><div class="slegend" id="lgB"></div>
         <p class="note">Each bar is the hardest passage the student has read with 90%+ accuracy (instructional or easy). Striped: not at 90% yet, so it shows the hardest they’ve tried. <b>?</b> = not read yet. Expected is for the current term (Term ${curTerm()}).</p>`, 'span2')}
     </div>`;
@@ -385,12 +391,12 @@ function renderGroups() {
       ${rows.map(r => { const last = r.z ? r.z.when : null, days = last ? Math.floor((now - last) / 864e5) : null, off = r.d ? termsOff(r.d.diff, r.expNow) : null, c = [...r.R].reverse().find(x => x.comp != null);
         return `<tr class="stRow"${r.s ? ` style="--c:${stColour(r.s)}"` : ''}><td><button class="linkbtn" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></td><td>${esc(r.st.cls)}</td><td>${esc(r.st.year)}</td><td>${esc((r.st.groups || []).join('; '))}</td><td data-v="${r.R.length}">${r.R.length}</td>
         <td data-v="${r.d ? r.d.diff : -1}">${r.d ? `${r.d.diff}${r.d.label ? ` <span class="note">${esc(r.d.label)}</span>` : ''}` : '–'}</td><td data-v="${r.expNow ?? -1}">${r.expNow ?? '–'}</td>
-        <td data-v="${r.d && r.expNow != null ? r.d.diff - r.expNow : -999}">${r.s ? stChip(r.s, r.s === 'f' ? `Finished ${r.st.finished}` : '') : '–'}</td><td data-v="${off ?? -999}">${r.s === 'f' ? `as of ${esc(r.st.finished)}` : off == null ? '–' : esc(termsTxt(off))}</td><td data-v="${r.ch ?? -999}">${r.ch == null ? '–' : (r.ch > 0 ? '+' : '') + r.ch}</td>
+        <td data-v="${r.d && r.expNow != null ? r.d.diff - r.expNow : -999}">${r.s ? stChip(r.s, r.s === 'f' ? `Finished the decodable checks ${r.st.finished}` : '') : '–'}</td><td data-v="${off ?? -999}">${r.s === 'f' ? `as of ${esc(r.st.finished)}` : off == null ? '–' : esc(termsTxt(off))}</td><td data-v="${r.ch ?? -999}">${r.ch == null ? '–' : (r.ch > 0 ? '+' : '') + r.ch}</td>
         <td data-v="${r.z && r.z.acc != null ? r.z.acc : -1}">${r.z && r.z.acc != null ? `${r.z.acc}% ${fitChip(r.z)}` : '–'}</td>
         <td data-v="${r.z && r.z.wcpm != null ? r.z.wcpm : -1}">${r.z && r.z.wcpm != null ? r.z.wcpm : '–'}${r.z && wcpmGuide(r.z.year, r.z.term) != null ? ` <span class="note">typical ${wcpmGuide(r.z.year, r.z.term)}</span>` : ''}</td><td data-v="${c ? c.comp : -1}">${c ? c.comp + '%' : '–'}</td>
         <td data-v="${days ?? 99999}"><span class="lastRead ${days == null ? 'never' : days < 1 ? 'today' : 'past'}">${last ? fmtDate(last) : 'never'}</span></td></tr>`; }).join('')}
       </tbody></table></div>
-      <details class="how"><summary>How it’s worked out</summary><div>Difficulty read well = their latest book read at 90% accuracy or better. Status compares it with what their year should read that term (within 2 points = on track). Finished readers count as above.</div></details></section></div>`;
+      <details class="how"><summary>How it’s worked out</summary><div>Difficulty read well = their latest book read at 90% accuracy or better. Status compares it with what their year should read that term (within 2 points = on track). Beyond decodables (finished) and Not measured (no ⚑ markers for their year) aren’t counted as on track.</div></details></section></div>`;
   drawAllG();
 }
 function drawAllG() { for (const t of secsFor(sumMode)) drawGTab(t.k); }
@@ -630,7 +636,7 @@ function trendCards(G, rows) {
     const pts = all.map((tk, i) => {
       // each child read that term: on track or above only if their latest book read at 90%+ that term was at or above expected
       const done = kids.map(r => { const rs = r.R.filter(x => x.tk === tk && x.diff != null && x.exp != null); return rs.length ? stuStatus(null, rs) : null; }).filter(Boolean);
-      return done.length ? { i, tk, n: done.length, p: Math.round(done.filter(okOrAbove).length / done.length * 100), thin: done.length < kids.length / 2 } : null; }).filter(Boolean);
+      const msr = done.filter(measured); return msr.length ? { i, tk, n: msr.length, p: Math.round(msr.filter(okOrAbove).length / msr.length * 100), thin: done.length < kids.length / 2 } : null; }).filter(Boolean);
     const line = pts.length > 1 ? `<polyline points="${pts.map(p => `${X(p.i)},${Y(p.p)}`).join(' ')}" fill="none" stroke="${SERIES[0]}" stroke-width="2.5" stroke-linejoin="round"/>` : '';
     const last = pts[pts.length - 1];
     return `<div class="trendCard"><b title="${esc(g.name)}">${esc(g.name)}</b><svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(g.name)}: ${pts.map(p => `${p.tk} ${p.p}% of ${p.n}`).join(', ')}">
@@ -745,7 +751,7 @@ function lineChart(el, series, o) {
     ${dTicks.map(t => `<text x="${X(t)}" y="${H - 8}" class="ax" text-anchor="middle">${x1 - x0 < 2 * 864e5 ? new Date(t).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', ...(x1 - x0 > 300 * 864e5 ? { year: '2-digit' } : {}) })}</text>`).join('')}
     ${series.map(s => s.pts.length > 1 ? `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + X(+p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="${s.colour}" stroke-width="${s.band ? 2.5 : 2}" stroke-linejoin="round" stroke-linecap="round" ${s.band ? 'stroke-dasharray="1 5"' : s.dash ? 'stroke-dasharray="6 5"' : ''}/>` : '').join('')}
     <line class="cross" y1="${m.t}" y2="${H - m.b}" x1="0" x2="0" visibility="hidden"/>
-    ${flat.map((p, i) => { const s = series[p.si], r = s.band ? 2.5 : s.dash ? 3.5 : s.small ? 4.5 : s.colourBy === 'status' ? 7 : 5.5, k = pStatus(s, p);
+    ${flat.map((p, i) => { const s = series[p.si], r = s.band ? 2.5 : s.dash ? 3.5 : s.small ? 4.5 : s.big ? 9 : s.colourBy === 'status' ? 7 : 5.5, k = pStatus(s, p);
       const fill = k ? stColour(k) : s.colourBy && p.r ? BAND_COL[p.r.band] || s.colour : s.dash || s.band ? 'var(--card)' : s.colour;
       return `<circle cx="${X(+p.x)}" cy="${Y(p.y)}" r="${r}" fill="${fill}" stroke="${s.dash || s.band ? s.colour : 'var(--card)'}" stroke-width="2" class="pt" data-i="${i}" tabindex="0"/>`; }).join('')}
   </svg><div class="tip" hidden></div>`;

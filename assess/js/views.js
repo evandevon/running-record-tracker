@@ -6,7 +6,7 @@
      Whole school  for leaders: are readings happening in every class, and how many are on track (exact numbers)
      One student   unchanged (summary.js), plus Mark as finished
    Shared rules: a child's level is their latest book read at 90%+ (levelOf, status.js); finished children (Students.csv
-   Finished = a date) count as above and drop out of lists and "read this term" counts; every chart has a short
+   Finished = a date) are Beyond decodables, never counted as on track (19 Dec 2026), and drop out of lists and "read this term" counts; every chart has a short
    "How it's worked out" note. Loaded after summary.js. */
 const yrName = y => y === 'K' ? 'Kindergarten' : y ? 'Year ' + y : 'No year set';
 const yearsInRoster = () => [...new Set(roster.map(x => x.year || ''))].sort((a, b) => (yearIndex(a) ?? 99) - (yearIndex(b) ?? 99));
@@ -14,10 +14,11 @@ const yearsInRoster = () => [...new Set(roster.map(x => x.year || ''))].sort((a,
 const howD = t => `<details class="how"><summary>How it’s worked out</summary><div>${t}</div></details>`;
 const howP = t => howD(t);
 const capFirst = t => t ? t[0].toUpperCase() + t.slice(1) : t;
-const ageChip = (s, R, st) => {      // "▼ 1 term behind", "● On track", "✓ Finished 12/11/2026", "? Not read"
+const ageChip = (s, R, st) => {      // "▼ 1 term behind", "● On track", "◆ Beyond decodables", "— Not measured for Year 4", "? Not read"
   if (!s) return '<span class="note">–</span>';
-  if (s === 'f') return `<span class="st st-f">${ST.f.i} Finished ${esc(st.finished)}</span>`;
+  if (s === 'f') return `<span class="st st-f" title="${esc(ST.f.n)}">${ST.f.i} ${ST.f.t}</span>`;
   if (s === 'n') return stChip('n');
+  if (s === 'nm') return `<span class="st st-nm" title="${esc(ST.nm.n)}">${ST.nm.i} Not measured for ${esc(yrName(st && st.year) || 'their year')}</span>`;
   const d = levelOf(R), t = d ? termsOff(d.diff, d.exp) : null;
   return `<span class="st st-${s}" title="${esc(ST[s].n)}">${ST[s].i} ${t != null ? esc(capFirst(termsTxt(t))) : ST[s].t}</span>`; };
 function sparkC(vals, colour, w = 100, h = 26) {
@@ -119,17 +120,17 @@ function guideSeries(G) {
 
 /* ---------- My class: the overview ---------- */
 function classOverviewHtml(rows) {
-  const n = rows.length, ok = rows.filter(r => okOrAbove(r.s)).length, fin = rows.filter(r => r.s === 'f').length;
+  const n = rows.length, ok = rows.filter(r => okOrAbove(r.s)).length, fin = rows.filter(r => r.s === 'f').length, nm = rows.filter(r => r.s === 'nm').length, mN = rows.filter(r => measured(r.s)).length;
   const behind = rows.filter(r => r.s === 'b' || r.s === 'wb'), stale = behind.filter(r => !r.z || Date.now() - r.z.when >= 28 * 864e5).length, never = rows.filter(r => r.s === 'n').length;
   const order = [...rows].sort((a, b) => { const g = r => r.s === 'f' ? 3 : r.s === 'n' ? 0 : r.s === 'b' || r.s === 'wb' ? 1 : 2;
     return g(a) - g(b) || (a.z ? +a.z.when : 0) - (b.z ? +b.z.when : 0); });
-  return `<div class="answer"><b>${ok} of ${n} ${n === 1 ? 'is' : 'are'} on track for their age${fin ? `, including ${fin} who ${fin === 1 ? 'has' : 'have'} finished` : ''}.</b>
+  return `<div class="answer"><b>${mN ? `${ok} of ${mN} ${mN === 1 ? 'is' : 'are'} on track for their age.` : 'Nobody here can be compared with their age yet.'}</b>${fin ? ` ${fin} ${fin === 1 ? 'is' : 'are'} beyond decodables.` : ''}${nm ? ` ${nm} can’t be measured: their year has no ⚑ expectations.` : ''}
       ${behind.length ? `${behind.length} ${behind.length === 1 ? 'is' : 'are'} behind${stale ? `, and ${stale} of them ${stale === 1 ? 'hasn’t' : 'haven’t'} been read for 4 weeks or more` : ''}.` : 'Nobody is behind.'}${never ? ` ${never} ${never === 1 ? 'hasn’t' : 'haven’t'} been read yet.` : ''}</div>
     <div class="ovRow">
       <section class="card sumCard"><h3>The whole class, in reading order</h3><p class="note">Start at the top. ${n} children; scroll for the rest.</p>
         <div class="prio"><table><thead><tr><th>Child</th><th>Last read</th><th>Last book was</th><th>For their age</th></tr></thead><tbody>
-        ${order.map(r => `<tr${r.s === 'f' ? ' class="fin"' : ''}><td><button class="linkbtn" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></td><td>${r.s === 'f' ? '–' : wksAgo(r.z && r.z.when)}</td><td>${r.s === 'f' ? `Finished ${esc(r.st.finished)}` : fitChip(r.z)}</td><td>${ageChip(r.s, r.R, r.st)}</td></tr>`).join('')}</tbody></table></div>
-        ${howP('Never read first, then children behind for their age, then everyone else; in each, longest since their last reading first. Finished readers sit at the bottom.<br><b>Last book was</b>: accuracy on their latest book. ↑ Too easy 95%+ (move up a level) · ✓ Just right 90–94% (stay) · ↓ Too hard under 90% (step down).<br><b>For their age</b>: their latest book read at 90% or better, against where their year should be this term. Within half a term = on track.')}</section>
+        ${order.map(r => `<tr${r.s === 'f' ? ' class="fin"' : ''}><td><button class="linkbtn" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></td><td>${r.s === 'f' ? '–' : wksAgo(r.z && r.z.when)}</td><td>${r.s === 'f' ? `Finished decodables ${esc(r.st.finished)}` : fitChip(r.z)}</td><td>${ageChip(r.s, r.R, r.st)}</td></tr>`).join('')}</tbody></table></div>
+        ${howP('Never read first, then children behind for their age, then everyone else; in each, longest since their last reading first. Beyond decodables sit at the bottom.<br><b>Last book was</b>: accuracy on their latest book. ↑ Too easy 95%+ (move up a level) · ✓ Just right 90–94% (stay) · ↓ Too hard under 90% (step down).<br><b>For their age</b>: their latest book read at 90% or better, against where their year should be this term. Within half a term = on track.')}</section>
       <section class="card sumCard"><h3>What the class gets wrong</h3><p class="note" id="clsErrSub">Share of all errors this term.</p><div id="clsErr"><p class="note">Counting…</p></div>
         ${howP(`Every error marked in this class’s readings in Term ${curTerm()}, grouped by mark. Self-corrections, hesitations and sounding out aren’t errors, so they aren’t counted.`)}</section>
     </div>`;
@@ -190,13 +191,13 @@ $('#sumBody').addEventListener('click', e => {
 const todayAu = () => new Date().toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: 'numeric' });
 function finBtnHtml(st) {
   if (!root || rosterSample || !st || !roster.some(x => x.name === st.name)) return '';
-  return st.finished ? `<span class="st st-f">${ST.f.i} Finished ${esc(st.finished)}</span><button class="btn sm finBtn" data-fin="0">Undo finished</button>`
-    : `<button class="btn sm finBtn" data-fin="1" title="For a child who no longer needs reading checks: they count as above and drop out of lists">✓ Mark as finished</button>`;
+  return st.finished ? `<span class="st st-f" title="Finished the decodable checks on ${esc(st.finished)}">${ST.f.i} ${ST.f.t}</span><button class="btn sm finBtn" data-fin="0">Undo finished</button>`
+    : `<button class="btn sm finBtn" data-fin="1" title="For a child who no longer needs reading checks: shown as Beyond decodables (not counted as on track or behind) and drop out of lists">✓ Mark as finished</button>`;
 }
 $('#sumBody').addEventListener('click', async e => {
   const b = e.target.closest('[data-fin]'); if (!b || !sumData) return;
   const name = sumData.name, first = name.split(' ')[0], on = b.dataset.fin === '1';
-  if (on && !(await ask(`<b>Mark ${esc(first)} as finished?</b> ${esc(first)} no longer needs reading checks. Their readings stay. They show as on track or above as of today, and drop out of the reading lists, flags and “read this term” counts. You can undo this.`, 'Mark as finished', 'Cancel'))) return;
+  if (on && !(await ask(`<b>Mark ${esc(first)} as finished?</b> ${esc(first)} no longer needs reading checks. Their readings stay. They show as Beyond decodables (not counted as on track or behind), and drop out of the reading lists, flags and “read this term” counts. You can undo this.`, 'Mark as finished', 'Cancel'))) return;
   b.disabled = true;
   try { await editStudents(r => r.name === name ? { finished: on ? todayAu() : '' } : null); }
   catch (err) { console.warn(err); b.disabled = false; say('Not saved: close Students.csv in Excel, then try again.'); return; }
@@ -209,30 +210,32 @@ function renderSchool() {
   const now = Date.now(), tk = curTkNow(), rows = roster.map(st => { const R = (allData[st.name] || { reads: [] }).reads; return { st, R, z: R[R.length - 1], s: stuStatus(st, R) }; });
   const live = rows.filter(r => r.s !== 'f'), readT = live.filter(r => r.R.some(x => x.tk === tk));
   const behind = live.filter(r => r.s === 'b' || r.s === 'wb'), recent = behind.filter(r => r.z && now - r.z.when < 28 * 864e5);
-  const okN = rows.filter(r => okOrAbove(r.s)).length, tgt = tgtPref(), pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const okN = rows.filter(r => okOrAbove(r.s)).length, mN = rows.filter(r => measured(r.s)).length, tgt = tgtPref(), pc = (a, b) => b ? Math.round(a / b * 100) : 0;
   const classes = [...new Set(roster.map(x => x.cls).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   const C = classes.map(c => { const rs = rows.filter(r => r.st.cls === c), lv = rs.filter(r => r.s !== 'f'), rd = lv.filter(r => r.R.some(x => x.tk === tk)), bh = lv.filter(r => r.s === 'b' || r.s === 'wb'), bhR = bh.filter(r => r.z && now - r.z.when < 28 * 864e5), ok = rs.filter(r => okOrAbove(r.s));
-    return { c, n: rs.length, lv: lv.length, rd: rd.length, bh: bh.length, bhR: bhR.length, ok: ok.length, short: (lv.length && rd.length / lv.length < 0.8) || (bh.length && bhR.length / bh.length < 0.5) }; });
+    return { c, n: rs.filter(r => measured(r.s)).length, lv: lv.length, rd: rd.length, bh: bh.length, bhR: bhR.length, ok: ok.length, short: (lv.length && rd.length / lv.length < 0.8) || (bh.length && bhR.length / bh.length < 0.5) }; });
   const shortC = C.filter(x => x.short);
-  const ys = yearsInRoster().filter(Boolean), Yc = ys.map(y => { const rs = rows.filter(r => r.st.year === y); return { y, n: rs.length, ok: rs.filter(r => okOrAbove(r.s)).length }; });
+  const ys = yearsInRoster().filter(Boolean), Yc = ys.map(y => { const rs = rows.filter(r => r.st.year === y); return { y, n: rs.filter(r => measured(r.s)).length, ok: rs.filter(r => okOrAbove(r.s)).length, f: rs.filter(r => r.s === 'f').length, nm: rs.filter(r => r.s === 'nm').length }; });
   const mbar = (a, b) => `<span class="mbar"><i style="--w:${pc(a, b)}%"></i><span>${a}/${b}</span></span>`;
   $('#sumBody').innerHTML = `<div class="answer"><b>${shortC.length ? `${shortC.length} of ${C.length} class${C.length === 1 ? '' : 'es'} need${shortC.length === 1 ? 's' : ''} more readings.` : 'Readings are happening in every class.'}</b>
-      ${shortC.length ? `Check ${shortC.map(x => esc(x.c)).join(', ')}: the shaded rows below show what’s missing.` : `${okN} of ${rows.length} children are on track or above.`}</div>
+      ${shortC.length ? `Check ${shortC.map(x => esc(x.c)).join(', ')}: the shaded rows below show what’s missing.` : `${okN} of ${mN} children who can be measured are on track or above.`}</div>
     <div class="tiles gTiles">
-      ${tile('Read this term', `${pc(readT.length, live.length)}%`, `${readT.length} of ${live.length} still in the program · ${live.length - readT.length} not yet${rows.length - live.length ? ` · ${rows.length - live.length} finished` : ''}`)}
+      ${tile('Read this term', `${pc(readT.length, live.length)}%`, `${readT.length} of ${live.length} still in the program · ${live.length - readT.length} not yet${rows.length - live.length ? ` · ${rows.length - live.length} beyond decodables` : ''}`)}
       ${tile('Behind, and read in the last 4 weeks', `${recent.length} of ${behind.length}`, 'Children behind should be read every 4 weeks')}
-      ${tile('On track or above', `${okN} of ${rows.length}`, `${pc(okN, rows.length)}% · target ${tgt}%`)}
+      ${tile('On track or above', `${okN} of ${mN}`, `${pc(okN, mN)}% of those measured · target ${tgt}%`)}
     </div>
     <h2 class="secH2">Are readings happening in each class?</h2>
     <section class="card sumCard"><p class="note">Tap a class to open its own summary.</p><div class="tblWrap"><table class="schTbl"><thead><tr><th>Class</th><th>Read this term</th><th>Behind, read in the last 4 weeks</th><th>On track or above</th><th></th></tr></thead><tbody>
-      ${C.map(x => `<tr${x.short ? ' class="short"' : ''}><td><b>${esc(x.c)}</b></td><td>${mbar(x.rd, x.lv)}</td><td>${x.bh ? mbar(x.bhR, x.bh) : '<span class="note">nobody behind</span>'}</td><td>${x.ok}/${x.n} · ${pc(x.ok, x.n)}%</td><td><button class="linkbtn" data-opencls="${esc(x.c)}">Open ${esc(x.c)} →</button></td></tr>`).join('')}</tbody></table></div>
-      <details class="how"><summary>How it’s worked out</summary><div>Read this term: children with a reading since Term ${curTerm()} began. Finished readers are left out.<br>Behind, read in the last 4 weeks: children behind for their age who had a reading in the last 4 weeks.<br>A class is shaded when under 80% have been read this term, or under half of those behind were read lately.</div></details></section>
+      ${C.map(x => `<tr${x.short ? ' class="short"' : ''}><td><b>${esc(x.c)}</b></td><td>${mbar(x.rd, x.lv)}</td><td>${x.bh ? mbar(x.bhR, x.bh) : '<span class="note">nobody behind</span>'}</td><td>${x.n ? `${x.ok}/${x.n} · ${pc(x.ok, x.n)}%` : '<span class="note">not measured</span>'}</td><td><button class="linkbtn" data-opencls="${esc(x.c)}">Open ${esc(x.c)} →</button></td></tr>`).join('')}</tbody></table></div>
+      <details class="how"><summary>How it’s worked out</summary><div>Read this term: children with a reading since Term ${curTerm()} began. Beyond decodables are left out.<br>Behind, read in the last 4 weeks: children behind for their age who had a reading in the last 4 weeks.<br>A class is shaded when under 80% have been read this term, or under half of those behind were read lately.</div></details></section>
+    <h2 class="secH2">How is each year group going?</h2>
+    <section class="card sumCard"><div id="schStrips"></div><p class="note">${stLegend()} Each child’s latest book read at 90% or better, against their year’s ⚑ markers. Beyond decodables and Not measured are counted on their own, never as on track.</p></section>
     <h2 class="secH2">Each year group against the target</h2>
     <div class="ovRow"><section class="card sumCard"><div class="quadSet"><label>School target <input type="number" id="tgtPct" min="10" max="100" step="5">% on track or above</label></div><div class="trendCards" id="gTrend"></div>
       <p class="note">The share of each year group on track or above, term by term. Dotted green = the school target. A hollow dot means fewer than half were read that term.</p></section>
       <section class="card sumCard"><h3>Now</h3><div class="answer" style="font-size:15px;padding:10px 12px;margin-bottom:12px"><b>Only books read at 90% accuracy or better count.</b></div>
-        <div class="yrCounts">${Yc.map(x => `<span>${esc(yrName(x.y))}</span><span><b>${x.ok} of ${x.n}</b> · ${pc(x.ok, x.n)}%</span>`).join('')}<span class="tot">All</span><span class="tot"><b>${okN} of ${rows.length}</b> · ${pc(okN, rows.length)}%</span></div>
-        <details class="how"><summary>How it’s worked out</summary><div>On track or above: their latest book read at 90% or better is at their year’s level for this term, or higher (within half a term counts).<br>Finished readers count as above.<br>Speed isn’t part of it.</div></details></section></div>`;
+        <div class="yrCounts">${Yc.map(x => `<span>${esc(yrName(x.y))}</span><span>${x.n ? `<b>${x.ok} of ${x.n}</b> measured · ${pc(x.ok, x.n)}%` : '<span class="note">not measured</span>'}${x.f ? ` · ${x.f} beyond decodables` : ''}${x.nm ? ` · ${x.nm} not measured` : ''}</span>`).join('')}<span class="tot">All</span><span class="tot"><b>${okN} of ${mN}</b> measured · ${pc(okN, mN)}%</span></div>
+        <details class="how"><summary>How it’s worked out</summary><div>On track or above: their latest book read at 90% or better is at their year’s level for this term, or higher (within half a term counts).<br>Percentages use only children who can be measured. Beyond decodables (finished the decodable checks) and Not measured (their year has no ⚑ markers) are counted on their own, never as on track.<br>Speed isn’t part of it.</div></details></section></div>`;
   schRows = rows; drawSchool();
 }
 let schRows = [];
@@ -240,6 +243,7 @@ function drawSchool() {
   if (!$('#gTrend')) return;
   const G = yearsInRoster().filter(Boolean).map(y => ({ id: 'y:' + y, name: yrName(y), has: st => st.year === y }));
   trendCards(G, schRows.map(r => ({ ...r })));
+  if ($('#schStrips')) classSnapshot($('#schStrips'), G.map((g, i) => ({ g, colour: SERIES[i], rows: schRows.filter(r => g.has(r.st)) })), 'strips');
 }
 $('#sumBody').addEventListener('click', e => {
   const b = e.target.closest('[data-opencls]'); if (!b) return;

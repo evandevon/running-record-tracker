@@ -69,7 +69,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   };
   let o = await look('after 2 readings today', 'Daniel Okafor');
   ok('After reading: picker shows today', /today/i.test(o.picker), o.picker);
-  ok('After reading: home lists the reading', /15 Dec|today/i.test(o.home) || /Today/.test(o.home), o.home);
+  ok('After reading: home lists the reading', new RegExp(new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) + '|today', 'i').test(o.home) || /Today/.test(o.home), o.home);
   ok('After reading: students shows today', /today|this week/i.test(o.students) || !/never/i.test(o.students), o.students);
   ok('After reading: my class not "never"', !/never/i.test(o.myclass), o.myclass);
   // delete both readings

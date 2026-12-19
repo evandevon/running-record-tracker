@@ -5,6 +5,9 @@
      ●  On track    within 2 either way
      ▲  Above       3 or more over
      ?  Not read    no reading yet
+   Two more (19 Dec 2026, Ev) are never counted as on track or behind, and are left out of percentages:
+     ◆  Beyond decodables  marked finished (Students.csv Finished)
+     —  Not measured       read, but their year has no ⚑ markers (e.g. Years 3–6)
    Each has a fixed colour (css --st-*), an icon and a word, so colour never carries the meaning alone.
    Loaded by index.html straight after data.js. */
 const ST = {
@@ -12,10 +15,11 @@ const ST = {
   b: { i: '▼', t: 'Below', n: '3 to 7 under expected (about a term)' },
   ok: { i: '●', t: 'On track', n: 'within 2 of expected' },
   a: { i: '▲', t: 'Above', n: '3 or more over expected' },
-  f: { i: '✓', t: 'Finished', n: 'finished the program: counts as above' },
+  f: { i: '◆', t: 'Beyond decodables', n: 'finished the decodable checks: not counted as on track or behind' },
+  nm: { i: '—', t: 'Not measured', n: 'no ⚑ expectation for their school year, so no comparison' },
   n: { i: '?', t: 'Not read', n: 'no reading yet' }
 };
-const ST_ORDER = ['wb', 'b', 'ok', 'a', 'f', 'n'];
+const ST_ORDER = ['wb', 'b', 'ok', 'a', 'f', 'nm', 'n'];
 // difficulty d against expected e → a key of ST; null when there's nothing to compare with
 function statusOf(d, e) {
   if (d == null) return 'n';
@@ -32,16 +36,19 @@ const vsTag = (d, e) => d == null || e == null ? '' : stChip(statusOf(d, e), `${
 /* ---------- a child's level and status (9 Dec 2026, Ev) ----------
    Only a book read at 90% accuracy or better counts: a hard book read badly never makes a child look ahead.
    Their level is their latest reading read at 90%+. If none reached 90%, they are below the book they tried, so
-   "on track" or "above" from that reading becomes "below". A finished child (Students.csv Finished = a date) counts as above. */
+   "on track" or "above" from that reading becomes "below". A finished child (Students.csv Finished = a date) is Beyond decodables, and a child whose year has no
+   ⚑ markers is Not measured: neither counts as on track (19 Dec 2026, Ev). */
 const levelOf = R => [...R].reverse().find(x => x.diff != null && (x.acc == null || x.acc >= 90)) || null;
 function stuStatus(st, R) {
   if (st && st.finished) return 'f';
   if (!R || !R.length) return 'n';
-  const d = levelOf(R); if (d) return statusOf(d.diff, d.exp);
+  const d = levelOf(R); if (d) return statusOf(d.diff, d.exp) || 'nm';
   const z = [...R].reverse().find(x => x.diff != null); if (!z) return null;
-  const k = statusOf(z.diff, z.exp); return k === 'ok' || k === 'a' ? 'b' : k;
+  const k = statusOf(z.diff, z.exp); return !k ? 'nm' : k === 'ok' || k === 'a' ? 'b' : k;
 }
-const okOrAbove = k => k === 'ok' || k === 'a' || k === 'f';
+const okOrAbove = k => k === 'ok' || k === 'a';
+// can this status be compared with their age? (percentages use only these)
+const measured = k => k === 'wb' || k === 'b' || k === 'ok' || k === 'a';
 // the reading to show a child's level from: the one that sets their status, else their latest with a difficulty
 const levelShown = R => levelOf(R) || [...R].reverse().find(x => x.diff != null) || null;
 // a book's fit from its accuracy: ↑ too easy (95%+, move up) · ✓ just right (90–94%, stay) · ↓ too hard (under 90%, step down)
