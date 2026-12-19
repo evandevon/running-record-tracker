@@ -1,5 +1,12 @@
 # Changelog
 
+## Reading check 0.9.6 (2026-12-20): a summary file for one student
+- **⬇ Summary file** on One student makes **one HTML file** to email, share or put on a USB stick. It opens in any browser, offline, with nothing else needed. It holds:
+  - the difficulty chart, with year levels and their groups;
+  - every reading, newest first: passage, difficulty against expected, accuracy, words correct a minute, status, groups and note;
+  - **a player for each recording**, stored inside the file (about 0.5 MB a recording).
+- The file is downloaded, and a copy is saved in the student's folder. A line at the bottom reminds the reader that it holds recordings of a child.
+
 ## Reading check 0.9.5 (2026-12-20): a clearer difficulty chart for one student
 - **Year levels on the right** of One student's *Difficulty over time*: Kinder level, Year 1 level, Year 2 level and Beyond decodables, worked out from your ⚑ markers, with a dotted line where each ends. You can see which year's level a child reads at, not just a number.
 - **Their groups as coloured columns**, showing which groups they were in at each reading (for example *Yr 1 Reading group B*, then *Yr 1 Reading group C + Yr 1 Intervention*). Groups they're always in, like EAL/D, are left out of the labels. Untick **Show their groups** to hide the columns.
