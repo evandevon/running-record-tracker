@@ -1,5 +1,11 @@
 # Changelog
 
+## Reading check 0.9.3 (2026-12-19): every way to mark, in the key
+- **Holding the pen in the gap before a word now marks Hesitated** on that word. It used to add an inserted word, which nothing on screen explained. Inserted is still the caret ∧ in the gap, or the word menu.
+- **The stroke key shows every way to mark**, adding: hold in a gap (Hesitated), tap a word's tick (not read, tap again to count it) and, with a mouse, write their word above a word (Substituted).
+- **Practise the strokes** now starts with tapping a word to open the menu of marks, and practises holding in a gap for Hesitated.
+- The stroke practice window had two close buttons; it now has one.
+
 ## Reading check 0.9.2 (2026-12-15): a suggested passage for each child
 - **Choosing a child on the Record screen now suggests a passage and chooses it**, with a one-line reason under the controls:
   - after a reading: from how that reading went, e.g. "Last read The Kite (difficulty 26) at 94% on 28 Oct: just right, so stay at about this difficulty" (too easy → move up; too hard → step down; one they haven't read if there is one);

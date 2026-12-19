@@ -19,6 +19,11 @@ function tutSteps() {
     return { kind: 'word', key: g.k, type, fig: figs[k], word: t, write, hint, dir,
       say: `Draw a line ${where} “${clean(TUT_WORDS[t])}”, ${dir}.` + (write ? ` Then <b>write the word they said</b> (say they read “${TUT_SAID[t] || 'it'}”) in the space <b>just above</b> “${clean(TUT_WORDS[t])}”.` : '') };
   });
+  const figBy = l => figs.find(f => f.includes(`aria-label="${l}`)) || '';
+  steps.unshift({ kind: 'tap', type: 'Word menu', word: 3, fig: figBy('Tap a word'), hint: 'Tap a word: pick from the menu',
+    say: 'Tap “big” once, without moving. In a real reading this opens a menu of every mark, for when a stroke is awkward.' });
+  if (isActive('Hesitated')) steps.push({ kind: 'gaplong', type: 'Hesitated', gap: 5, fig: figBy('Hold the pen in the gap'), hint: 'Hold in the gap: paused before it',
+    say: 'Press and <b>hold</b> the pen in the gap before “ran” until the dot fills, then lift. That marks Hesitated on “ran”.' });
   if (isActive('Sounded out')) steps.push({ kind: 'long', type: 'Sounded out', word: 4, fig: '', hint: 'Press and hold on the word',
     say: 'Press and <b>hold</b> the pen on “dog” until the dot fills (about half a second), then lift. The word spreads out (d-o-g) to show it was sounded out.' });
   steps.push({ kind: 'stop', type: 'Stopped here', fig: figs[used.length], gap: 7, hint: 'Tall bar: full stop',
@@ -74,14 +79,16 @@ function tutDraw(extra) {
 // What did that stroke do? Same rules as handleStroke() in pen.js, on the tutorial's words.
 function tutRead(s) {
   const pts = s.pts, L = plen(pts), ws = tutBoxes();
-  if (s.long) return { kind: 'long', idx: s.longIdx };
-  if (L < 10) return { kind: 'tap' };
+  if (s.long) return s.longGap != null ? { kind: 'gaplong', gap: s.longGap } : { kind: 'long', idx: s.longIdx };
+  if (L < 10) { const w = ws.find(b => inBox(pts[0], b, 3)); return { kind: 'tap', idx: w ? w.idx : null }; }
   if (isScribble(pts)) { const hit = ws.filter(b => pts.some(p => inBox(p, b, 4))).map(b => b.idx); return { kind: 'scribble', idxs: hit }; }
   const r = readStroke(pts, ws);      // exactly what the real passage would do (pen.js)
   return r.kind === 'word' ? { kind: 'word', key: r.key, idxs: r.targets.map(t => t.idx) } : r;
 }
 function tutJudge(r) {
   const s = tut.steps[tut.i], w = clean(TUT_WORDS[s.word] || ''), named = k => dirMap[k] ? `${dirMap[k]} (${GK[k].name.toLowerCase()})` : GK[k].name.toLowerCase();
+  if (s.kind === 'tap') return r.kind === 'tap' && r.idx === s.word ? [true, `✓ That opens the menu of marks for “${w}”.`] : [false, r.kind === 'tap' ? `Tap “${w}” itself.` : 'Just tap: touch and lift without moving.'];
+  if (s.kind === 'gaplong') return r.kind === 'gaplong' && r.gap === s.gap ? [true, '✓ Hesitated: “ran”'] : [false, r.kind === 'gaplong' ? 'That was a different gap. Use the dashed box.' : 'Keep the pen still in the gap (the dashed box) and hold until the dot fills.'];
   if (r.kind === 'tap') return [false, 'That was a tap. In a real reading a tap on a word opens the mark menu. Draw a line instead.'];
   if (s.kind === 'long') return r.kind === 'long' && r.idx === s.word ? [true, `✓ Sounded out: “${w}”`] : [false, 'Keep the pen still on “dog” and hold until the dot fills.'];
   if (s.kind === 'scribble') return r.kind === 'scribble' && r.idxs.includes(s.word) ? [true, '✓ Rubbed out. In a real reading, Undo brings it back.'] :
@@ -136,8 +143,11 @@ $('#tutCv').addEventListener('pointerdown', e => {
   const r = tutStage().getBoundingClientRect(), p = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
   tut.cur = { pts: [p] }; clearTimeout(tut.timer);
   const w = tut.phase !== 'write' && tutBoxes().find(b => inBox(p, b, 2));
+  const gp = !w && tut.phase !== 'write' && tut.steps[tut.i].kind === 'gaplong' ? gapAt(p, tutBoxes()) : null;
   clearTimeout(tut.wTimer);
-  if (w) { const d = $('#tutLp'); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.hidden = false; d.classList.remove('go'); requestAnimationFrame(() => d.classList.add('go'));
+  if (gp != null) { const d = $('#tutLp'); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.hidden = false; d.classList.remove('go'); requestAnimationFrame(() => d.classList.add('go'));
+    tut.timer = setTimeout(() => { if (tut.cur && plen(tut.cur.pts) < 8) { tut.cur.long = true; tut.cur.longGap = gp; tutUp(); } }, 550); }
+  if (w && tut.steps[tut.i].kind !== 'tap') { const d = $('#tutLp'); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.hidden = false; d.classList.remove('go'); requestAnimationFrame(() => d.classList.add('go'));
     tut.timer = setTimeout(() => { if (tut.cur && plen(tut.cur.pts) < 8) { tut.cur.long = true; tut.cur.longIdx = w.idx; tutUp(); } }, 550); }
 });
 $('#tutCv').addEventListener('pointermove', e => {
@@ -151,7 +161,7 @@ $('#tutCv').addEventListener('pointercancel', () => { if (tut) { tut.cur = null;
 $('#tutCv').addEventListener('contextmenu', e => e.preventDefault());
 $('#tutNext').onclick = () => { if (tut.i < tut.steps.length - 1) { tut.i++; tutShow(); } else $('#dlgTut').close(); };
 $('#tutPrev').onclick = () => { if (tut.i > 0) { tut.i--; tutShow(); } };
-$('#tutClose').onclick = () => $('#dlgTut').close();
+
 $('#dlgTut').addEventListener('close', () => { if (tut) { clearTimeout(tut.timer); clearTimeout(tut.wTimer); } tut = null; });
 $('#btnTutorial').onclick = openTutorial;
 addEventListener('resize', () => { if (tut) { tutSize(); tutDraw(); } });

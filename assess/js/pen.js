@@ -72,7 +72,7 @@ cv.addEventListener('pointerdown', e => {
   clearTimeout(inkTimer);
   if (pending && farFrom(pending, p)) commitInk();
   cur = { pts: [p], ptype: e.pointerType, long: false };
-  // long-press in a gap between words = insert a word there
+  // long-press in a gap before a word = Hesitated on that word (19 Dec 2026, Ev; it used to insert a word, which no key showed)
   clearTimeout(lpTimer);
   const g = gapAt(p);
   const lw = isActive('Sounded out') && g === null && !pending && hitTick(p) === null ? tokens().find(b => b.kind === 'w' && inBox(p, b, 2)) : null;
@@ -81,10 +81,10 @@ cv.addEventListener('pointerdown', e => {
     stage.appendChild(lpDot); requestAnimationFrame(() => lpDot && lpDot.classList.add('go'));
     lpTimer = setTimeout(() => { if (cur && plen(cur.pts) < 8) { cur.long = true; removeLp(); addMark(lw.idx, 'Sounded out', 'long-press'); } }, 550);
   }
-  if (g !== null && !pending) {
+  if (g !== null && !pending && isActive('Hesitated') && g < WORDS.length && WORDS[g] && /\w/.test(WORDS[g])) {
     lpDot = document.createElement('div'); lpDot.className = 'lp'; lpDot.style.left = p.x + 'px'; lpDot.style.top = p.y + 'px';
     stage.appendChild(lpDot); requestAnimationFrame(() => lpDot && lpDot.classList.add('go'));
-    lpTimer = setTimeout(() => { if (cur && plen(cur.pts) < 8) { cur.long = true; removeLp(); insertAt(g, 'long-press'); } }, 550);
+    lpTimer = setTimeout(() => { if (cur && plen(cur.pts) < 8) { cur.long = true; removeLp(); addMark(g, 'Hesitated', 'long-press'); } }, 550);
   }
 });
 function removeLp() { if (lpDot) { lpDot.remove(); lpDot = null; } }

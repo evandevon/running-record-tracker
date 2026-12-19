@@ -33,7 +33,7 @@ function renderLegend() {
   cards.push(fig(`<text class="lw" x="${cx}" y="${cy}" text-anchor="middle">word</text>
     <path d="M${cx - 34} ${cy - 22}L${cx + 30} ${cy - 18}L${cx - 30} ${cy - 10}L${cx + 32} ${cy - 6}L${cx - 30} ${cy + 2}L${cx + 30} ${cy + 6}" style="stroke:var(--ink)" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".8"/>
     <text class="lt" x="${cx}" y="${cy - 34}" text-anchor="middle" style="fill:var(--ink)">Rub out</text>`, 'Scribble over something to rub it out', 'Scribble: rubs out what it covers'));
-  // no stroke needed (11 Dec 2026): tap a word for the menu of marks; hold on a word for Sounded out
+  // no stroke needed (11 Dec 2026): tap a word for the menu of marks; hold on a word for Sounded out; hold in a gap for Hesitated (19 Dec)
   const btn = (x, y, w, t, v) => `<rect x="${x}" y="${y}" width="${w}" height="20" rx="10" style="fill:var(--card);stroke:var(${VAR[v]})" stroke-width="2"/><text x="${x + w / 2}" y="${y + 14}" text-anchor="middle" style="font:700 11px system-ui,sans-serif;fill:var(${VAR[v]})">${t}</text>`;
   cards.push(fig(`<text class="lw" x="${cx}" y="${cy + 6}" text-anchor="middle">word</text>
     <circle cx="${cx + 4}" cy="${cy - 2}" r="9" style="fill:var(--accent)" opacity=".35"/><circle cx="${cx + 4}" cy="${cy - 2}" r="3.5" style="fill:var(--accent)"/>
@@ -41,6 +41,18 @@ function renderLegend() {
   if (isActive('Sounded out')) cards.push(fig(`<text class="lw" x="${cx}" y="${cy + 6}" text-anchor="middle">word</text>
     <circle cx="${cx}" cy="${cy - 2}" r="14" style="fill:none;stroke:var(${VAR['Sounded out']})" stroke-width="3" stroke-dasharray="66 22"/>
     <text class="lt" x="${cx}" y="${cy - 30}" text-anchor="middle" style="fill:var(${VAR['Sounded out']})">Sounded out</text>`, 'Hold the pen on a word: Sounded out', 'Hold on it: sounded it out'));
+  if (isActive('Hesitated')) cards.push(fig(`<text class="lw" x="${cx - 10}" y="${cy}" text-anchor="end">word</text><text class="lw" x="${cx + 10}" y="${cy}" text-anchor="start">word</text>
+    <circle cx="${cx}" cy="${cy - 6}" r="12" style="fill:none;stroke:var(${VAR.Hesitated})" stroke-width="3" stroke-dasharray="56 20"/>
+    <text class="lt" x="${cx}" y="${cy - 30}" text-anchor="middle" style="fill:var(${VAR.Hesitated})">Hesitated</text>`, 'Hold the pen in the gap before a word: Hesitated', 'Hold in the gap: paused before it'));
+  // tap a word's tick: not read (or counted again)
+  cards.push(fig(`<text class="lw" x="${cx}" y="${cy + 6}" text-anchor="middle">word</text>
+    <text x="${cx + 34}" y="${cy - 14}" text-anchor="middle" style="font:700 18px system-ui,sans-serif;fill:var(--muted)">✓</text>
+    <circle cx="${cx + 34}" cy="${cy - 20}" r="12" style="fill:var(--accent)" opacity=".25"/>
+    <text class="lt" x="${cx}" y="${cy - 40}" text-anchor="middle" style="fill:var(--ink)">Not read</text>`, 'Tap a word’s tick: not read, tap again to count it', 'Tap the tick: not read / count again'));
+  // mouse: write above a word
+  cards.push(fig(`<text class="lw" x="${cx}" y="${cy + 8}" text-anchor="middle">word</text>
+    <path d="M${cx - 30} ${cy - 22}c6 -10 10 8 16 -2s8 -8 14 2 10 -6 16 -2 8 4 14 -2" style="stroke:var(${VAR.Substituted})" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <text class="lt" x="${cx}" y="${cy - 40}" text-anchor="middle" style="fill:var(${VAR.Substituted})">Substituted</text>`, 'With a mouse, write their word above a word: Substituted', 'Mouse: write above the word'));
   $('#legend').innerHTML = cards.join('');
 }
 renderLegend();
