@@ -108,8 +108,11 @@ JOB_RUNNERS.rename = async d => {
     if (dest) for (const f of await filesIn(dest)) {
       if (!/\.csv$/i.test(f.name)) continue;
       const rows = parseCsv(await readText(f.dir, f.name) || ''); if (!rows.length) continue;
-      const c = rows[0].indexOf('Student'); if (c < 0) continue;
-      let n = 0; for (const r of rows.slice(1)) if (r[c] === d.from) { r[c] = d.to; n++; }
+      // the Student column, and file paths that start with their name (the Recording column: summaries find the recording,
+      // sheet and words through it)
+      let n = 0; for (const r of rows.slice(1)) r.forEach((v, i) => {
+        if (v === d.from && rows[0][i] === 'Student') { r[i] = d.to; n++; }
+        else if (v && v.includes(pre) && /\.[a-z0-9]{2,4}$/i.test(v)) { r[i] = v.split(pre).join(d.to + ' - '); n++; } });
       if (n) { job.step(f.name, 'Updating'); await writeFile(f.dir, f.name, csvFile(rows)); }
     }
   } finally { job.done(); }

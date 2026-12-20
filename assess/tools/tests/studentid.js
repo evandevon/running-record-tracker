@@ -15,7 +15,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
     rd: async path => { const parts = path.split('/'); try { return await readText(await T.dir(parts.slice(0, -1).join('/')), parts.at(-1)); } catch { return null; } },
     stu: async () => { const r = parseCsv(await readText(root, 'Students.csv')); return r; },
     fake: async name => { const sd = await (await root.getDirectoryHandle(STUDENTS, { create: true })).getDirectoryHandle(name, { create: true });
-      await writeFile(sd, `${name} - readings.csv`, csvFile([['Reading ID', 'Student', 'Passage'], ['1', name, 'Pip'], ['2', name, 'Tim']]));
+      await writeFile(sd, `${name} - readings.csv`, csvFile([['Reading ID', 'Student', 'Passage', 'Recording'], ['1', name, 'Pip', `2026-02-10 (T1 W01) - Pip/${name} - 2026-02-10 - Pip.mp3`], ['2', name, 'Tim', '']]));
       await writeFile(sd, `${name} - word lists.csv`, csvFile([['List', 'Word'], ['A', 'the']]));
       for (const d of ['2026-02-10', '2026-08-08']) { const rd = await sd.getDirectoryHandle(`${d} (T1 W01) - Pip`, { create: true });
         await writeFile(rd, `${name} - ${d} - Pip.mp3`, new Blob([new Uint8Array(4000)])); await writeFile(rd, `${name} - ${d} - Pip - words.csv`, csvFile([['Date', 'Student', 'Word'], [d, name, 'the']])); } },
@@ -57,6 +57,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
   ok('Rename: folder renamed, every file starting with the name renamed', files && files.length === 6 && files.every(f => !/Ava Nguyen -/.test(f) && (/Ava Nguyen-Smith -/.test(f))), JSON.stringify(files));
   ok('Rename: old folder gone', !(await ev(() => T.ls('Students'))).includes('Ava Nguyen'));
   ok('Rename: Student column in readings.csv and words.csv updated', /Ava Nguyen-Smith,Pip/.test(await ev(() => T.rd('Students/Ava Nguyen-Smith/Ava Nguyen-Smith - readings.csv'))) && /Ava Nguyen-Smith,the/.test(await ev(() => T.rd('Students/Ava Nguyen-Smith/2026-02-10 (T1 W01) - Pip/Ava Nguyen-Smith - 2026-02-10 - Pip - words.csv'))));
+  ok('Rename: Recording column points at the renamed file', /2026-02-10 \(T1 W01\) - Pip\/Ava Nguyen-Smith - 2026-02-10 - Pip\.mp3/.test(await ev(() => T.rd('Students/Ava Nguyen-Smith/Ava Nguyen-Smith - readings.csv'))));
   ok('Rename: on the roster under the new name', await ev(() => roster.some(x => x.name === 'Ava Nguyen-Smith') && !roster.some(x => x.name === 'Ava Nguyen')));
   ok('Clash: Liam unchanged (class 1R, ID 50001)', (r => r[2] === '1R' && r[idc] === '50001')(st.find(r => r[0] === 'Liam')));
   ok('Done message mentions the rename and the one to check', /1 renamed/.test(r2.msg) && /1 left unchanged to check/.test(r2.msg), r2.msg);

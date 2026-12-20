@@ -54,7 +54,7 @@ async function finishJobs() {
   if (out.done.length && typeof rebuildMasters === 'function') { try { await rebuildMasters(); } catch { } }
   return out;
 }
-const jobLabel = j => ({ archive: `archiving ${j.data.name}`, restore: `restoring ${j.data.name}`, rename: `renaming ${j.data.from} to ${j.data.to}` })[j.kind] || j.kind;
+const jobLabel = j => ({ archive: `archiving ${j.data.name}`, restore: `restoring ${j.data.name}`, rename: `renaming ${j.data.from} to ${j.data.to}`, tidy: `tidying up ${(j.data.paths || []).length} recordings` })[j.kind] || j.kind;
 function jobsMessage(r) {
   return [r.done.length ? `✓ Finished ${r.done.map(esc).join(', ')}, which stopped part-way last time.` : '',
     r.waiting ? `${r.waiting} job${r.waiting === 1 ? ' is' : 's are'} still running on another computer or window; it will finish there.` : '',

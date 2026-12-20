@@ -1,5 +1,15 @@
 # Changelog
 
+## Reading check 0.9.10 (2026-12-20): the Admin page
+- **Admin** in the top bar: one place to look after the folder.
+  - **Which folder am I working in?** The folder's name, with Change folder and Disconnect. **Unfinished work** lists any move, rename or tidy-up that stopped part-way, with **Finish them now**.
+  - **How big is the folder?** The total size, how much of it is recordings, and a bar for each year's recordings, archived students, results and sheets, and backups.
+  - **Tidy up recordings:** keep only the first and last recording of each past year · delete recordings older than 2 years · delete archived students' recordings. Each shows how many recordings and how much space. The button shows the size before and after, and asks first. Results, reading sheets and word lists are never deleted. Like Archive, a tidy-up finishes by itself if the window closes.
+  - **Who has left?** The archived students, with Restore.
+- Archive and delete are still on the Students page too.
+- **Fixed:** renaming a student from the import (0.9.9) now also updates the recording paths in their readings file, so their recordings, sheets and word-by-word results still open.
+- A reading whose recording was tidied away says so when you press play.
+
 ## Reading check 0.9.9 (2026-12-20): optional Student ID
 - **Import a class list** has a new column choice, **Student ID (optional)**. It is guessed from headings like ID, SRN or Student number.
 - IDs are saved in a **Student ID** column in Students.csv. The import matches each row by Student ID first, then by name, and fills in the ID for students it matched by name.

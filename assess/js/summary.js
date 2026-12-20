@@ -817,7 +817,7 @@ async function playAt(i) {
   while (i < D.reads.length && !D.reads[i].rec) i++;
   if (i < 0 || i >= D.reads.length) { stopPlay(); $('#plNow').textContent = playAll ? '✓ Played every recording.' : ''; playAll = false; return; }
   const x = D.reads[i], f = await fileIn(D.sDir, x.rec);
-  if (!f) { $('#plNow').textContent = `Couldn’t find the recording for ${x.date}.`; if (playAll) return playAt(i + 1); return; }
+  if (!f) { $('#plNow').textContent = `No recording for ${x.date} in the folder (it may have been tidied away to save space).`; if (playAll) return playAt(i + 1); return; }
   if (sumAudioUrl) URL.revokeObjectURL(sumAudioUrl); sumAudioUrl = URL.createObjectURL(f);
   const a = $('#sumAudio'); a.src = sumAudioUrl; playIdx = i;
   if (typeof waveFor === 'function') waveFor($('#sumWave'), a, f);      // its shape, with a playhead to move through it

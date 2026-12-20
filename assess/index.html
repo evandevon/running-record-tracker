@@ -10,13 +10,14 @@
 </head>
 <body>
 <header class="apphead">
-  <a class="brand" href="#home" data-view="home">Reading check</a><span class="appVer" title="Version 0.9.9 (20 Dec 2026). What changed: CHANGELOG.md on GitHub">v0.9.9</span>
+  <a class="brand" href="#home" data-view="home">Reading check</a><span class="appVer" title="Version 0.9.10 (20 Dec 2026). What changed: CHANGELOG.md on GitHub">v0.9.10</span>
   <nav class="views" aria-label="Main">
     <button class="btn" data-view="home" aria-pressed="true">Home</button>
     <button class="btn" data-view="record" aria-pressed="false">● Record</button>
     <button class="btn" data-view="students" aria-pressed="false">Students</button>
     <button class="btn" data-view="sum" aria-pressed="false">Summaries</button>
     <button class="btn" id="navPassages">Passages</button>
+    <button class="btn" data-view="admin" aria-pressed="false">Admin</button>
   </nav>
   <span class="hsp"></span>
   <button class="status" id="status" data-s="idle" title="What the page is doing">Ready</button>
@@ -137,6 +138,7 @@
 <div id="sheetPrint"></div>
 <section id="homeView" class="pageView" aria-label="Home"><div id="homeBody"></div></section>
 <section id="stuView" class="pageView" hidden aria-label="Students"><div id="stuBody"></div></section>
+<section id="adminView" class="pageView" hidden aria-label="Admin"><div id="adminBody"></div></section>
 <section id="sumView" class="sumView" hidden aria-label="Summaries">
   <div class="sumBar">
     <div class="tabs sumTabs" role="tablist"><button class="btn" role="tab" data-smode="one" aria-selected="false">One student</button><button class="btn" role="tab" data-smode="cls" aria-selected="true">My class</button><button class="btn" role="tab" data-smode="grp" aria-selected="false">Groups</button><button class="btn" role="tab" data-smode="sch" aria-selected="false">Whole school</button></div>
@@ -352,6 +354,7 @@
 <script src="js/views.js"></script>
 <script src="js/jobs.js"></script>
 <script src="js/archive.js"></script>
+<script src="js/admin.js"></script>
 <script src="js/export.js"></script>
 <script src="js/parent.js"></script>
 <script src="js/wave.js"></script>

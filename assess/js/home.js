@@ -6,7 +6,7 @@
      Record     the marking screen plus Today's list (the session): tap the next student; ticks as they're done.
    Reads the folder through summary.js (loadEveryone, groupings). Loaded in order by assess/index.html (last). */
 let curView = 'home', stuGroup = '', stuFilter = 'all', stuKind = 'school', stuSort = 'name', queue = null, queueSig = '';
-const VIEWS = { home: '#homeView', record: '.grid', students: '#stuView', sum: '#sumView' };
+const VIEWS = { home: '#homeView', record: '.grid', students: '#stuView', sum: '#sumView', admin: '#adminView' };
 
 /* ---------- moving between views ---------- */
 function showView(v) {
@@ -20,6 +20,7 @@ function showView(v) {
   if (v === 'home') renderHome(true);
   if (v === 'students') renderStudentsPage(true);
   if (v === 'sum') openSummaries(true);
+  if (v === 'admin') renderAdmin(true);
   scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', e => { e.preventDefault(); showView(b.dataset.view); });
@@ -28,6 +29,7 @@ $('#navPassages').onclick = () => openLibrary('p');
 async function refreshPages() {
   if (curView === 'home') await renderHome(true);
   else if (curView === 'students') await renderStudentsPage(true);
+  else if (curView === 'admin') await renderAdmin(true);
 }
 /* Coming back to the window: if the folder's readings or student list changed (another teacher's readings synced by
    OneDrive, or edits in Excel), the page in view refreshes itself. Never mid-reading, with a window open, or while

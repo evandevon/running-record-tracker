@@ -525,6 +525,17 @@ table.yg select.ygS,#newYear{font:inherit;padding:4px 8px;border:1px solid var(-
 .drRec legend{font-weight:600;padding:0 4px}.drRec label{display:flex;gap:8px;align-items:center;font-size:15px;min-height:32px}
 .ygId{width:8em;font:inherit;padding:4px 8px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .impRen{display:block}table.yg .impRen input{display:inline-block;width:22px;padding:0;margin:0 8px 0 0;vertical-align:middle}.impKind{white-space:nowrap}
+
+.adSec{margin:24px 0}.adSec h2{font-size:24px;margin:0 0 8px}.adSec h3{font-size:18px;margin:20px 0 8px}
+.adAnswer{font-size:18px;margin:0 0 8px}
+.adBars{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.adBar{display:grid;grid-template-columns:minmax(160px,280px) 1fr 80px;gap:12px;align-items:center;font-size:15px}.adBar b{text-align:right}
+.adTrack{height:16px;border-radius:8px;background:var(--soft);overflow:hidden}.adTrack i{display:block;height:100%;border-radius:8px;background:var(--accent)}
+.adTrack i.k-arc{background:color-mix(in srgb,var(--accent) 55%,var(--card))}.adTrack i.k-res{background:var(--muted)}.adTrack i.k-bak{background:color-mix(in srgb,var(--muted) 50%,var(--card))}
+.adTidy{display:flex;flex-direction:column;gap:8px}
+.adOpt{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.adOpt>span{display:flex;flex-direction:column;gap:4px}.adOpt input{margin-top:2px;flex:none}
+.adJobs{margin:4px 0 8px;padding-left:20px}
 .kindTabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 /* word status: known (from readings), learning (seen, not yet proven), not seen yet */
 
