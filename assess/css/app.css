@@ -855,3 +855,19 @@ details.how>div{padding:4px 0 2px}
 .passSug .btn.sm{min-height:32px;padding:4px 12px}
 .chOpts{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 8px;font-size:14px}.chOpts .seg{display:inline-flex;gap:4px}.chOpts label{display:inline-flex;gap:6px;align-items:center}
 .chOpts .btn[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+
+/* Parent view (parent.js, 20 Dec 2026) */
+.pvSeg{display:inline-flex;gap:4px;margin-left:10px}.pvSeg .btn[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pvTools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 12px}.pvTools label{display:inline-flex;gap:6px;align-items:center}
+.pvAnswer{font-size:20px;line-height:1.5}
+.pvRecs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:12px}
+.pvRec{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.pvRec .btn{min-width:46px;font-size:18px}
+.pvTag{margin-left:auto;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--card));color:var(--accent)}
+.pvList{margin:0;padding-left:20px;line-height:1.7;font-size:16px}
+.pvWords{margin:0 0 12px}.pvWords h4{margin:0 0 6px;color:var(--c)}.pvWords p{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.pvWords span{border:2px solid var(--c);border-radius:10px;padding:4px 12px;font:600 20px "Andika","Century Gothic",system-ui,sans-serif}
+.pvPrint{font-family:system-ui,sans-serif;color:#1b2130;font-size:11pt;line-height:1.45}.pvPrint header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1b2130;margin-bottom:10px}
+.pvPrint h1{font-size:22pt;margin:0}.pvPrint h2{font-size:13pt;margin:12px 0 4px}.pvPrint .pvBig{font-size:13pt}.pvPrint .pvSmall{font-size:10pt;color:#3f4657}
+.pvPrint svg{width:100%;height:auto;max-height:85mm}.pvCols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pvCols ul{margin:0;padding-left:18px}
+.pvCard h2{font-size:15pt;margin:0;color:var(--c,#1b2130)}.pvCard .pvSub{margin:2px 0 10px;color:#5d6577;font-size:11pt}
+.pvCard .pvW{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0;font-size:30pt;font-weight:600}.pvHow{font-size:13pt;line-height:1.7;padding-left:22px}

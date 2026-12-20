@@ -173,13 +173,14 @@ const auToDate = t => { const m = String(t || '').match(/^(\d{1,2})\/(\d{1,2})\/
 const tile = (k, v, sub = '') => `<div class="tile"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
 function renderSummary() {
   const D = sumData, R = D.reads, z = R[R.length - 1], a = R[0];
+  if (parentView && R.length) { renderParent(); return; }      // parent.js (20 Dec 2026)
   if (!R.length) { $('#sumBody').innerHTML = `<h2>${esc(D.name)}</h2>${emptyHtml('No readings saved yet', 'Their charts and suggested words appear after their first reading. Lines over time start from the second.')}<section class="card sumCard"><h3>Word lists</h3>${wordListsHtml()}</section>`; return; }
   const change = k => { const f = R.find(x => x[k] != null), l = [...R].reverse().find(x => x[k] != null); if (!f || !l || f === l) return '';
     const d = Math.round((l[k] - f[k]) * 10) / 10; return `${d > 0 ? '+' : ''}${d}`; };
   const lastD = levelShown(R), cmp = groupById($('#sumCmp').value);
   const yr = D.st.year ? (D.st.year === 'K' ? 'Kindergarten' : 'Year ' + D.st.year) : '';
   $('#sumBody').innerHTML = `
-    <div class="sumHead"><h2>${esc(D.name)}</h2>${finBtnHtml(D.st)}<button type="button" class="btn sm" id="btnSumHtml" title="One file with the chart, every reading and the recordings inside it: email it or put it on a USB stick">⬇ Summary file</button><span class="note">${[esc(D.st.cls || ''), esc(yr), ...(D.st.groups || []).map(esc)].filter(Boolean).join(' · ')} · ${R.length} reading${R.length === 1 ? '' : 's'}, ${fmtDate(a.when)} – ${fmtDate(z.when)}</span></div>
+    <div class="sumHead"><h2>${esc(D.name)}</h2>${pvSwitch()}${finBtnHtml(D.st)}<button type="button" class="btn sm" id="btnSumHtml" title="One file with the chart, every reading and the recordings inside it: email it or put it on a USB stick">⬇ Summary file</button><span class="note">${[esc(D.st.cls || ''), esc(yr), ...(D.st.groups || []).map(esc)].filter(Boolean).join(' · ')} · ${R.length} reading${R.length === 1 ? '' : 's'}, ${fmtDate(a.when)} – ${fmtDate(z.when)}</span></div>
     ${D.st.finished ? '' : nextStepHtml(R.map(x => x.passage), z.diff, z.acc)}
     <div class="tiles">${tile('Difficulty read well', lastD ? lastD.diff : '–', esc(lastD ? [lastD.label, '90%+ accuracy'].filter(Boolean).join(' · ') : 'no book read at 90%+ yet'))}${offTile(lastD, D.st, R)}${tile('Latest accuracy', z.acc != null ? z.acc + '%' : '–', fitOf(z.acc) ? `${fitOf(z.acc).i} ${fitOf(z.acc).t}` : '')}${tile('Latest WCPM', z.wcpm ?? '–', [wcpmGuide(z.year, z.term) != null ? `typical ${wcpmGuide(z.year, z.term)}` : '', change('wcpm') ? change('wcpm') + ' since first' : ''].filter(Boolean).join(' · '))}${(() => { const c = [...R].reverse().find(x => x.comp != null);
       return R.some(x => x.qs) ? tile('Comprehension', c ? c.comp + '%' : '–', c ? `${esc(Q_TYPES.filter(t => c.qt[t]).map(t => `${t} ${c.qt[t]}`).join(' · '))}${c !== z ? ` · ${fmtDate(c.when)}` : ''}` : 'no questions answered yet') : ''; })()}</div>

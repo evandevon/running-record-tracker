@@ -1,5 +1,17 @@
 # Changelog
 
+## Reading check 0.9.7 (2026-12-20): Parent view for interviews
+- **Teacher view / Parent view** switch on One student. The Parent view is a calm screen to show a family:
+  - one plain sentence on how their child is going (e.g. "Daniel reads most words correctly, and is building up speed. Daniel has moved up to harder books this year (difficulty 12 to 24).");
+  - their book level over time, with year levels on the right. The expected line only shows if you tick **Show the expected line**;
+  - every recording to play, plus **Play the first and latest, one after the other**;
+  - what we're working on, and how to help at home;
+  - all their words: words they can read, words to practise and challenge words.
+- It never shows other children, group names or the word "below".
+- **Print for home:** a one-page take-home summary.
+- **Print word cards:** up to 7 words a card, 4 cards a page, as many pages as needed, plus a "How to use the cards" card.
+- The Parent view stays on as you move from child to child, ready for back-to-back interviews.
+
 ## Reading check 0.9.6 (2026-12-20): a summary file for one student
 - **⬇ Summary file** on One student makes **one HTML file** to email, share or put on a USB stick. It opens in any browser, offline, with nothing else needed. It holds:
   - the difficulty chart, with year levels and their groups;
