@@ -241,7 +241,7 @@ async function loadStudents(quiet) {
   let all; try { all = await readRoster(); } catch (e) { folderMsg('Couldn’t read Students.csv. Is it open in Excel? Close it and press Reload.'); return; }
   const act = all.filter(x => x.active), seen = {}, dup = new Set(); archivedCount = all.length - act.length;
   for (const x of act) { const k = x.name.toLowerCase(); if (seen[k]) dup.add(x.name); seen[k] = 1; }
-  roster = act.filter(x => !dup.has(x.name)); rosterSample = false; await loadLastRead(); renderStudents();
+  roster = act.filter(x => !dup.has(x.name)); rosterSample = false; if (typeof loadGroupNames === 'function') await loadGroupNames(); await loadLastRead(); renderStudents();
   // a folder for every current student, ready for their recordings
   const sd = await root.getDirectoryHandle(STUDENTS, { create: true });
   for (const x of roster) await sd.getDirectoryHandle(x.name, { create: true });

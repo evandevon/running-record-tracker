@@ -13,6 +13,13 @@ const IMP_FIELDS = [
   ['groups', 'Groups', /group/],
   ['sid', 'Student ID (optional)', /^(student ?id|id|srn|student ?(no\.?|number|num|#|code)|stu ?id|enrol\w* ?(no|number|id)?)$/],
 ];
+// which column is which, from the headings (also used by the new school year guide)
+function guessColumns(head) {
+  const used = new Set(), map = {};
+  for (const [k, , re] of IMP_FIELDS) { const i = head.findIndex((h, j) => !used.has(j) && re.test(h.trim().toLowerCase())); if (i >= 0) { map[k] = i; used.add(i); } }
+  if (map.full != null && map.first != null && map.last != null) delete map.full;
+  return map;
+}
 let imp = null;      // { name, head:[], rows:[[]], map:{field: colIndex} }
 
 // CSV with commas, semicolons or tabs (whichever the first line uses most); quotes as in Excel
@@ -44,9 +51,7 @@ $('#diFile').addEventListener('change', async () => {
   const f = $('#diFile').files[0]; if (!f) return;
   const rows = parseAnyCsv(await f.text());
   if (rows.length < 2) { $('#diMsg').textContent = 'That file has no rows to import. Is it a CSV with a heading row?'; return; }
-  const head = rows[0], used = new Set(), map = {};
-  for (const [k, , re] of IMP_FIELDS) { const i = head.findIndex((h, j) => !used.has(j) && re.test(h.trim().toLowerCase())); if (i >= 0) { map[k] = i; used.add(i); } }
-  if (map.full != null && map.first != null && map.last != null) delete map.full;
+  const head = rows[0], map = guessColumns(head);
   imp = { name: f.name, head, rows: rows.slice(1), map }; renOff = new Set();
   $('#diName').textContent = `${f.name} · ${imp.rows.length} rows`;
   renderImport();
@@ -62,8 +67,8 @@ const renKeep = i => !renOff.has(i);
 $('#diPreview').addEventListener('change', e => { const i = e.target.dataset.ren; if (i == null) return; e.target.checked ? renOff.delete(+i) : renOff.add(+i); const sc = $('#diPreview .tblWrap').scrollTop; previewImport(); $('#diPreview .tblWrap').scrollTop = sc; });
 $('#diMap').addEventListener('change', e => { const k = e.target.dataset.f; if (!k) return; if (e.target.value === '') delete imp.map[k]; else imp.map[k] = +e.target.value; previewImport(); });
 // one import row → { first, last, cls, year, groups }
-function impRow(r) {
-  const m = imp.map, v = k => m[k] == null ? '' : (r[m[k]] || '').trim();
+function impRow(r, m = imp.map) {
+  const v = k => m[k] == null ? '' : (r[m[k]] || '').trim();
   let first = v('first'), last = v('last');
   if ((!first || !last) && v('full')) {
     const f = v('full');

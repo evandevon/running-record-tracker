@@ -73,15 +73,18 @@ async function jobsHtml() {
 const wksAgoTxt = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 async function renderAdmin(rescan) {
   const body = $('#adminBody');
+  if (adminMode === 'guide' && ny) return renderGuide();
   if (!root) { body.innerHTML = `<h1>Admin</h1><div class="card welcome"><p>Choose where to auto-save first. This page looks after that folder.</p><div class="bar"><button class="btn pri big" data-ad="folder">📁 Choose where to auto-save</button></div></div>`; return; }
-  body.innerHTML = `<h1>Admin</h1><p class="note">Looking after the folder: where it is, how big it is, and who has left. Archive and delete are also on the Students page.</p>
+  body.innerHTML = `<h1>Admin</h1><p class="note">Looking after the folder: where it is, the new school year and backups, how big it is, and who has left. Archive and delete are also on the Students page.</p>
     <section class="adSec"><h2>Which folder am I working in?</h2><div class="card"><p class="adAnswer">Saving to <b>“${esc(root.name)}”</b>${$('#demoBar').hidden ? '' : ' (sample data)'}.</p>
       <div class="bar"><button class="btn" data-ad="folder">Change folder</button><button class="btn" data-ad="disconnect">Disconnect</button></div>
       <h3>Unfinished work</h3><div id="adJobs"><p class="note">Checking…</p></div></div></section>
+    <section class="adSec"><h2>Is it time for a new school year?</h2><div id="adNy"><p class="note">Loading…</p></div></section>
     <section class="adSec"><h2>How big is the folder?</h2><div class="card" id="adSize"><p class="note">Measuring…</p></div></section>
     <section class="adSec"><h2>Who has left?</h2><div id="adArch"><p class="note">Loading…</p></div></section>`;
   try { $('#adJobs').innerHTML = await jobsHtml(); } catch (e) { console.warn(e); }
   try { $('#adArch').innerHTML = await archivedHtml(); } catch (e) { console.warn(e); }
+  try { $('#adNy').innerHTML = await nySectionHtml(); } catch (e) { console.warn(e); }
   try { if (rescan || !adminScan || adminScan.root !== root) { adminScan = await scanFolder(); adminScan.root = root; adminPick = new Set([...adminPick].filter(k => adminScan.tidy[k].paths.size)); }
     $('#adSize').innerHTML = sizeHtml(adminScan); } catch (e) { console.warn(e); $('#adSize').innerHTML = '<p class="note">Couldn’t measure the folder.</p>'; }
 }

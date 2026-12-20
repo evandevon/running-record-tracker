@@ -21,6 +21,7 @@ async function runJob(kind, data) {
 }
 async function execJob(job, dir) {
   jobsRunning++;
+  Object.defineProperty(job, 'save', { value: () => jobSave(dir, job).catch(() => { }), enumerable: false, configurable: true });      // runners record progress in job.data, then save
   const t = setInterval(() => { job.beat = Date.now(); jobSave(dir, job).catch(() => { }); }, JOB_BEAT_MS);
   try {
     const out = await JOB_RUNNERS[job.kind](job.data, job);
@@ -54,7 +55,7 @@ async function finishJobs() {
   if (out.done.length && typeof rebuildMasters === 'function') { try { await rebuildMasters(); } catch { } }
   return out;
 }
-const jobLabel = j => ({ archive: `archiving ${j.data.name}`, restore: `restoring ${j.data.name}`, rename: `renaming ${j.data.from} to ${j.data.to}`, tidy: `tidying up ${(j.data.paths || []).length} recordings` })[j.kind] || j.kind;
+const jobLabel = j => ({ archive: `archiving ${j.data.name}`, restore: `restoring ${j.data.name}`, rename: `renaming ${j.data.from} to ${j.data.to}`, tidy: `tidying up ${(j.data.paths || []).length} recordings`, rollover: `starting ${j.data.target}`, restorebackup: `restoring the backup ${j.data.file}` })[j.kind] || j.kind;
 function jobsMessage(r) {
   return [r.done.length ? `✓ Finished ${r.done.map(esc).join(', ')}, which stopped part-way last time.` : '',
     r.waiting ? `${r.waiting} job${r.waiting === 1 ? ' is' : 's are'} still running on another computer or window; it will finish there.` : '',

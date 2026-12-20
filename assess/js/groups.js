@@ -6,6 +6,14 @@
    Loaded by index.html after folder.js. */
 const gpState = new Map();      // picker key → { el, groups, open, newing, renaming, onChange }
 let gpExtra = [];               // groups made with "New group…" that no student has yet
+// Groups.csv (21 Dec 2026): group names kept with nobody in them (the new school year guide's "Empty"). Read on load.
+const GROUPS_FILE = 'Groups.csv';
+async function loadGroupNames() { try { for (const r of parseCsv(await readText(root, GROUPS_FILE) || '').slice(1)) { const n = (r[0] || '').trim(); if (n && !gpExtra.includes(n)) gpExtra.push(n); } } catch { } }
+async function editGroupNames(fn) {      // only once the file exists
+  if (!root || !(await exists(root, GROUPS_FILE))) return;
+  const names = parseCsv(await readText(root, GROUPS_FILE) || '').slice(1).map(r => (r[0] || '').trim()).filter(Boolean);
+  await writeFile(root, GROUPS_FILE, csvFile([['Group (kept with no children)'], ...[...new Set(fn(names))].map(n => [n])]));
+}
 const gpAll = () => [...new Set([...allGroups(), ...gpExtra, ...[...gpState.values()].flatMap(s => s.groups)])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 const gpSame = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -63,7 +71,7 @@ async function gpRename(key, from, to) {
   to = merge || to;
   try {
     await editStudents(r => { const g = r.groups.map(x => x === from ? to : x); return { groups: [...new Set(g)] }; });
-    gpExtra = gpExtra.map(x => x === from ? to : x);
+    gpExtra = gpExtra.map(x => x === from ? to : x); editGroupNames(l => l.map(x => x === from ? to : x)).catch(() => { });
     for (const st of gpState.values()) { st.groups = [...new Set(st.groups.map(x => x === from ? to : x))]; st.renaming = st.open = null; }
     for (const k of [...gpState.keys()]) gpRender(k);      // after every picker is updated, so no dropdown still lists the old name
     if (typeof grpSel !== 'undefined') grpSel = grpSel.map(id => id === 'g:' + from ? 'g:' + to : id);      // keep it ticked in Summaries
@@ -76,7 +84,7 @@ async function gpDelete(key, g) {
   if (!(await ask(`<b>Delete the group “${esc(g)}”?</b> It’s removed from ${n === 1 ? 'the 1 student' : `all ${n} students`} who ${n === 1 ? 'has' : 'have'} it, and from the group lists and Summaries. Their readings are kept.`, 'Delete group', 'Cancel'))) { gpRender(key); return; }
   try {
     if (n) await editStudents(r => r.groups.includes(g) ? { groups: r.groups.filter(x => x !== g) } : null);
-    gpExtra = gpExtra.filter(x => x !== g);
+    gpExtra = gpExtra.filter(x => x !== g); editGroupNames(l => l.filter(x => x !== g)).catch(() => { });
     for (const st of gpState.values()) { st.groups = st.groups.filter(x => x !== g); st.open = null; }
     for (const k of [...gpState.keys()]) gpRender(k);
     if (typeof grpSel !== 'undefined') grpSel = grpSel.filter(id => id !== 'g:' + g);
@@ -100,6 +108,7 @@ function editStudents(fn) {
       if (c.active !== undefined) { addCol('a', 'Active (Y/N)'); r[k.a] = c.active; }
       if (c.archived !== undefined) { addCol('arc', 'Archived'); r[k.arc] = c.archived; }
       if (c.id !== undefined) { addCol('id', 'Student ID'); r[k.id] = c.id; }
+      if (c.cls !== undefined && k.c >= 0) r[k.c] = c.cls;
       if (c.first !== undefined) r[k.f] = c.first;
       if (c.last !== undefined && k.l >= 0) r[k.l] = c.last;
       n++;

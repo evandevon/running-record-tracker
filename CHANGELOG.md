@@ -1,5 +1,16 @@
 # Changelog
 
+## Reading check 0.10.0 (2026-12-21): start a new school year
+- **Admin › Is it time for a new school year? › Start a new school year** opens a help page (what to get ready, what the guide does, the three kinds of student), then a guide in six steps. Nothing changes until the last step.
+  1. **Back up:** one .zip file in **Backups**, either everything or everything except recordings (suggested over 1 GB). You can't go on until it's made.
+  2. **Move up a year:** everyone is already moved up. Change only the few who repeat or skip; filter by class, "changed by me" or "leaving". **Year 6 are set to Leaving.**
+  3. **Class lists:** choose one or more CSV files. Each row is matched by Student ID, then by name. Only the unsure ones need you: same ID with a new name (rename or a different child), a similar name (e.g. Matt / Matteo), or a different ID. Students not in the lists: left the school, or still here. You can skip this step and import later.
+  4. **Who's leaving:** everyone archived at once, with a choice for their recordings (keep all, the default; first and last of each year; or delete, keep results). Finished readers can be brought back to reading checks.
+  5. **Groups:** every group needs an answer: **Keep**, **Rename**, **Empty** (the name is kept with nobody in it, in a new **Groups.csv**) or **Delete**. "Set every group to Empty" is there for a fresh start.
+  6. **Review and finish:** everything that will change, plus an option to keep only the first and last recording of each past year. **Start 2027** does it all.
+- Start runs as one job. If the window closes part-way, it carries on from where it stopped the next time the folder opens, and nobody moves up twice. Afterwards the term and week are Term 1, Week 1, and **New school year 2027.txt** in the folder lists every change.
+- **Backups** on Admin lists every backup with **Restore**, which puts every file in it back. **Make a backup now** is there too.
+
 ## Reading check 0.9.10 (2026-12-20): the Admin page
 - **Admin** in the top bar: one place to look after the folder.
   - **Which folder am I working in?** The folder's name, with Change folder and Disconnect. **Unfinished work** lists any move, rename or tidy-up that stopped part-way, with **Finish them now**.
