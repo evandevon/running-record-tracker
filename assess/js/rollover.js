@@ -58,10 +58,16 @@ async function backupsHtml() {
 }
 async function nySectionHtml() {
   return `<div class="card"><p class="adAnswer">Once a year, before Term 1: move everyone up, match next year’s class lists, archive leavers and check every group.</p>
-    <div class="bar"><button class="btn pri" data-ny="help">Start a new school year ›</button><button class="btn" data-ny="backup">Make a backup now</button></div>
+    <div class="bar"><button class="btn pri" data-ny="help">Start a new school year ›</button><button class="btn" data-ny="backup">Make a backup now</button><button class="btn" data-ny="figures">Save this year’s figures</button></div>
+    <p class="note">${await figuresNote()}</p>
     <h3>Backups</h3><div id="adBk">${await backupsHtml()}</div></div>`;
 }
 
+async function figuresNote() {
+  const F = await readFigureFile().catch(() => new Map()); if (!F.size) return `${FIG_FILE}: not saved yet. Saving keeps this year’s figures for comparing with later years (Summaries › Over the years), including children who leave. Starting a new school year saves them too.`;
+  const last = [...F.values()].map(r => r.Saved).filter(Boolean).sort((a, b) => auDateOf(b) - auDateOf(a))[0], ys = [...new Set([...F.values()].map(r => r.Year))].sort();
+  return `${FIG_FILE}: ${ys.join(', ')}${last ? `, last saved ${esc(last)}` : ''}. Saved years stay as they were.`;
+}
 /* ---------- the guide ---------- */
 const NY_STEPS = ['Back up', 'Move up a year', 'Class lists and new students', 'Who’s leaving', 'Groups', 'Review and finish'];
 async function startGuide() {
@@ -314,9 +320,10 @@ async function nyBuildPlan() {
   return { target: ny.target, date: todayAu(), year: now, renames: P.renames, adds: P.adds, final, leavers, trim, empties, note, done: [] };
 }
 JOB_RUNNERS.rollover = async (d, jobRec) => {
-  const job = busyStart(`Starting ${d.target}. Keep this window open.`, 7);
+  const job = busyStart(`Starting ${d.target}. Keep this window open.`, 8);
   const stage = async (k, fn) => { job.step(k, 'Doing'); if (d.done.includes(k)) return; await fn(); d.done.push(k); if (jobRec && jobRec.save) await jobRec.save(); };
   try {
+    await stage('figures', () => saveFigures(true));      // this year's figures first, while every child is still here
     await stage('renames', async () => { for (const r of d.renames) await JOB_RUNNERS.rename({ from: r.from, to: r.to, first: r.first, last: r.last }); });
     await stage('students', () => editStudents(r => d.final[r.name] || null));
     await stage('new students', async () => {
@@ -368,6 +375,7 @@ $('#adminBody').addEventListener('click', async e => {
   else if (a === 'start') { b.disabled = true; await nyStart(); }
   else if (a === 'dobackup') { b.disabled = true; try { ny.backup = await makeBackup(ny.bkKind, 'Before new school year'); } catch (err) { console.warn(err); say(err.why || 'Couldn’t make the backup. Is there space on the disk?'); } renderGuide(); }
   else if (a === 'backup') { b.disabled = true; try { const r = await makeBackup(adminScan && adminScan.total - adminScan.backups > 1e9 ? 'light' : 'full', 'Backup'); say(`✓ Backed up: ${plural(r.files, 'file')}, ${fmtSize(r.size)} (Backups › ${r.name}).`); } catch (err) { console.warn(err); say(err.why || 'Couldn’t make the backup.'); } renderAdmin(true); }
+  else if (a === 'figures') { b.disabled = true; try { const r = await runJob('figures', { final: false }); say(`✓ Saved ${r.updated} rows of figures to ${FIG_FILE} (Summaries › Over the years).`); } catch (err) { console.warn(err); say(`Couldn’t save ${FIG_FILE}. Is it open in Excel?`); } renderAdmin(); }
   else if (a === 'lists') $('#nyFiles').click();
   else if (a === 'allempty') { for (const x of nyGroups()) if (!ny.groups[x.g]) ny.groups[x.g] = { act: 'empty' }; else if (!ny.groups[x.g].act) ny.groups[x.g].act = 'empty'; renderGuide(); }
 });

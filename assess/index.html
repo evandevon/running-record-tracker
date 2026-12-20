@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="apphead">
-  <a class="brand" href="#home" data-view="home">Reading check</a><span class="appVer" title="Version 0.10.0 (21 Dec 2026). What changed: CHANGELOG.md on GitHub">v0.10.0</span>
+  <a class="brand" href="#home" data-view="home">Reading check</a><span class="appVer" title="Version 0.11.0 (21 Dec 2026). What changed: CHANGELOG.md on GitHub">v0.11.0</span>
   <nav class="views" aria-label="Main">
     <button class="btn" data-view="home" aria-pressed="true">Home</button>
     <button class="btn" data-view="record" aria-pressed="false">● Record</button>
@@ -141,7 +141,7 @@
 <section id="adminView" class="pageView" hidden aria-label="Admin"><div id="adminBody"></div></section>
 <section id="sumView" class="sumView" hidden aria-label="Summaries">
   <div class="sumBar">
-    <div class="tabs sumTabs" role="tablist"><button class="btn" role="tab" data-smode="one" aria-selected="false">One student</button><button class="btn" role="tab" data-smode="cls" aria-selected="true">My class</button><button class="btn" role="tab" data-smode="grp" aria-selected="false">Groups</button><button class="btn" role="tab" data-smode="sch" aria-selected="false">Whole school</button></div>
+    <div class="tabs sumTabs" role="tablist"><button class="btn" role="tab" data-smode="one" aria-selected="false">One student</button><button class="btn" role="tab" data-smode="cls" aria-selected="true">My class</button><button class="btn" role="tab" data-smode="grp" aria-selected="false">Groups</button><button class="btn" role="tab" data-smode="sch" aria-selected="false">Whole school</button><button class="btn" role="tab" data-smode="yrs" aria-selected="false">Over the years</button></div>
     <label id="sumClassL" hidden>Class<select id="sumClass"></select></label>
     <label id="sumStudentL">Student<select id="sumStudent"></select></label>
     <label id="sumCmpL">Compare with<select id="sumCmp"></select></label>
@@ -357,6 +357,7 @@
 <script src="js/zip.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/rollover.js"></script>
+<script src="js/years.js"></script>
 <script src="js/export.js"></script>
 <script src="js/parent.js"></script>
 <script src="js/wave.js"></script>

@@ -161,6 +161,14 @@ async function buildDemo() {
     }
     await writeFile(dir, `${name} - readings.csv`, csvFile(rows));
   } } finally { job.done(); }
+  // two past years of saved figures (21 Dec 2026), so Summaries › Over the years has something to compare with.
+  // 12 children a year level; Year 1 was weaker in past years, so this year's Year 1 shows as ahead.
+  const PAST = { K: [[0, 2, 6, 2, 0], [1, 2, 7, 2, 0], [1, 3, 6, 2, 0], [1, 3, 6, 2, -.5]], 1: [[1, 4, 6, 1, -.5], [1, 4, 6, 1, -.5], [2, 4, 5, 1, -.5], [1, 5, 5, 1, -.5]], 2: [[1, 3, 6, 2, -.5], [1, 3, 6, 2, -.5], [1, 3, 7, 1, 0], [1, 2, 7, 2, 0]] };
+  const sig = sigOf(ORC_EXPECT.map(([y, t, n]) => [normYear(y), t, n])), fig = [FIG_HEAD];
+  for (const [ago, nudge] of [[2, 1], [1, 0]]) for (const sy of ['K', '1', '2']) PAST[sy].forEach(([wb, b, ok, a, mid], i) => {
+    const b2 = sy === 'K' ? b : b + nudge - (sy === '1' ? 0 : nudge), ok2 = ok - (sy === '1' ? nudge : 0) + (sy === '1' ? 0 : 0), n = wb + b2 + ok2 + a;
+    fig.push([Y - ago, sy, i + 1, n, wb, b2, ok2, a, 0, Math.round((ok2 + a) / n * 100), mid, sig, `${i === 3 ? 10 : 1}/12/${Y - ago}`, i === 3 ? 'Yes' : '']); });
+  await writeFile(h, FIG_FILE, csvFile(fig));
   // the student list again, now that the finished readers' last reading dates are known
   await writeFile(h, STU_FILE, csvFile([[...STU_HEAD, 'Finished'], ...DEMO_STUDENTS.map(k => [...k.name.split(' '), k.cls, k.yr, k.groups.join('; '), 'Y', k.fin ? k.finDate || '' : ''])]));
   return h;

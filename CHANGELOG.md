@@ -1,5 +1,15 @@
 # Changelog
 
+## Reading check 0.11.0 (2026-12-21): Over the years
+- **Summaries › Over the years** compares each year group with past years at the same point (choose Term 1, 2, 3 or the end of Term 4). Everything is measured **against expected**: terms ahead or behind, and % on track or above. Book difficulty on its own is never compared across years.
+  - **All school years:** an answer sentence first ("Year 1 is well ahead of last year"), then a table with this year and the last two years, the change on last year, and the middle child now and last year. There's a small chart per year level with one line per year.
+  - **One school year** (tap its name): tiles against last year, a status bar per term with last year's under it, and the middle child's line for each year.
+- **Year figures.csv** in the folder keeps one row per year, school year and term: how many children were read, how many were Well below, Below, On track or Above, the %, and the middle child. It holds counts only, no names.
+  - Children who have left still count for the years they were here.
+  - Past years stay exactly as saved, so later changes to passages, ⚑ markers or archived children never rewrite them. If the ⚑ markers have changed since, the figure shows a †.
+  - The figures are saved when a new school year starts (first, before anyone is archived), or from **Admin › Save this year's figures**.
+- The **demo** has two past years of figures, so Over the years has something to show.
+
 ## Reading check 0.10.0 (2026-12-21): start a new school year
 - **Admin › Is it time for a new school year? › Start a new school year** opens a help page (what to get ready, what the guide does, the three kinds of student), then a guide in six steps. Nothing changes until the last step.
   1. **Back up:** one .zip file in **Backups**, either everything or everything except recordings (suggested over 1 GB). You can't go on until it's made.

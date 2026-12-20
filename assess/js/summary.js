@@ -23,7 +23,7 @@ async function openSummaries(force) {
     $('#sumConnect').onclick = () => { showView('record'); $('#btnFolder').click(); }; $('#sumStudent').innerHTML = ''; $('#sumPick').innerHTML = ''; return; }
   $('#sumBody').innerHTML = '<p class="note">Reading the folder…</p>';
   await loadExpectations();
-  if (!allData || force) { allData = await loadEveryone(); folderSig = await readingsSig().catch(() => ''); }
+  if (!allData || force) { if (typeof yrsCache !== 'undefined') yrsCache = null; allData = await loadEveryone(); folderSig = await readingsSig().catch(() => ''); }
   fillGroupChoices();
   if (sumMode === 'one') {
     const keep = wantStudent || (res ? res.student : $('#student').value) || $('#sumStudent').value, by = {}; wantStudent = '';
@@ -34,6 +34,7 @@ async function openSummaries(force) {
     if ($('#sumStudent').value) await loadSummary($('#sumStudent').value);
     else $('#sumBody').innerHTML = '<p class="note">Choose a student to see their summary.</p>';
   } else if (sumMode === 'sch') renderSchool();
+  else if (sumMode === 'yrs') { if (force) yrsCache = null; renderYears(); }
   else { if (sumMode === 'cls') fillClassChoice(); renderGroups(); }
 }
 $('#sumStudent').addEventListener('change', () => { stopPlay(); if ($('#sumStudent').value) { $('#sumCmp').value = ''; loadSummary($('#sumStudent').value); } });
@@ -76,9 +77,9 @@ async function fileIn(dir, path) {            // "folder/file.mp3" or "file.mp3"
   try { let d = dir; const parts = path.split('/'); const f = parts.pop(); for (const x of parts) d = await d.getDirectoryHandle(x); return await (await d.getFileHandle(f)).getFile(); }
   catch { return null; }
 }
-async function readStudent(name) {
+async function readStudent(name, dirAt) {      // dirAt: their folder somewhere else (an archived child, years.js)
   const st = roster.find(x => x.name === name) || { name, cls: '', year: '', groups: [] };
-  let sDir = null; try { sDir = await (await root.getDirectoryHandle(STUDENTS)).getDirectoryHandle(safeName(name)); } catch { return { st, sDir, reads: [] }; }
+  let sDir = dirAt || null; if (!sDir) try { sDir = await (await root.getDirectoryHandle(STUDENTS)).getDirectoryHandle(safeName(name)); } catch { return { st, sDir, reads: [] }; }
   const rows = parseCsv(await readText(sDir, `${safeName(name)} - readings.csv`) || '');
   const h = rows[0] || [], get = (r, k) => { const i = h.indexOf(k); return i < 0 ? '' : (r[i] ?? ''); };
   const reads = rows.slice(1).filter(r => r.some(Boolean)).map(r => {

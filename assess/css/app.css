@@ -544,6 +544,17 @@ table.yg select.ygS,#newYear,table.yg select[data-nyy],table.yg select[data-nyck
 .nyFoot{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 .nyR{display:flex;gap:8px;align-items:center;min-height:36px;font-size:15px}table.yg .nyR input{width:22px;padding:0;flex:none}.nyRen{margin-top:8px;width:16em}
 .nyList{display:flex;flex-direction:column;gap:6px;font-size:16px}.okTxt{color:var(--st-ok,#1a7f37);font-weight:600}
+.yrsH{font-size:24px;margin:8px 0}.yrsAns{font-size:18px;line-height:1.45;margin:0 0 12px}
+.yrsTerms{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.yrsTbl td.yrsNow{font-weight:700}.yrsChg{display:inline-flex;padding:2px 10px;border-radius:999px;font-weight:700;font-size:14px;background:var(--soft)}
+.yrsChg.up{background:color-mix(in srgb,var(--st-ok) 30%,var(--card));color:var(--ink)}.yrsChg.down{background:color-mix(in srgb,var(--st-b) 40%,var(--card));color:var(--ink)}
+.yrsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:16px 0 8px}.yrsCardH{font-size:16px;font-weight:700}
+.yrsLeg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 0}.yrsLeg span{display:inline-flex;gap:6px;align-items:center}
+.yrsTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0 0 16px}.yrsTiles .tile{display:flex;flex-direction:column;gap:4px;padding:12px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}.yrsTiles .tile b{font-size:28px}.yrsTiles .tile span{font-size:14px;color:var(--muted)}
+.yrsTwo{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}@media(max-width:900px){.yrsTwo{grid-template-columns:1fr}}
+.yrsTwo h3{font-size:16px;margin:0 0 8px}
+.yrsBarRow{display:grid;grid-template-columns:64px 48px minmax(0,1fr) 56px;gap:10px;align-items:center;margin-top:8px}.yrsBarRow.yrsPrev{margin-top:2px;margin-bottom:6px}.yrsBarRow .r{text-align:right}
+.yrsStack{display:flex;border-radius:6px;overflow:hidden;background:var(--soft)}.yrsStack div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;min-width:0}.yrsPrev .yrsStack{opacity:.6}
 .kindTabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 /* word status: known (from readings), learning (seen, not yet proven), not seen yet */
 
