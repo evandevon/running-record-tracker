@@ -95,7 +95,10 @@ function editStudents(fn) {
       const c = fn({ name: safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`), year: r[k.s] || '', groups: splitGroups(r[k.g]) }); if (!c) continue;
       if (c.groups && k.g >= 0) r[k.g] = c.groups.join('; ');
       if (c.year !== undefined && k.s >= 0) r[k.s] = c.year;
-      if (c.finished !== undefined) { if (k.fin < 0) { rows[0].push('Finished'); for (const x of rows.slice(1)) while (x.length < rows[0].length) x.push(''); k = stuCols(rows[0]); } r[k.fin] = c.finished; }
+      const addCol = (key, title) => { if (k[key] < 0) { rows[0].push(title); for (const x of rows.slice(1)) while (x.length < rows[0].length) x.push(''); k = stuCols(rows[0]); } };
+      if (c.finished !== undefined) { addCol('fin', 'Finished'); r[k.fin] = c.finished; }
+      if (c.active !== undefined) { addCol('a', 'Active (Y/N)'); r[k.a] = c.active; }
+      if (c.archived !== undefined) { addCol('arc', 'Archived'); r[k.arc] = c.archived; }
       n++;
     }
     await writeFile(root, STU_FILE, csvFile(rows)); await loadStudents(true);

@@ -5,7 +5,7 @@
                 each student's last reading, difficulty, progress line and vs expected; Record, Summary, Word lists.
      Record     the marking screen plus Today's list (the session): tap the next student; ticks as they're done.
    Reads the folder through summary.js (loadEveryone, groupings). Loaded in order by assess/index.html (last). */
-let curView = 'home', stuGroup = '', stuFilter = 'all', queue = null, queueSig = '';
+let curView = 'home', stuGroup = '', stuFilter = 'all', stuKind = 'school', queue = null, queueSig = '';
 const VIEWS = { home: '#homeView', record: '.grid', students: '#stuView', sum: '#sumView' };
 
 /* ---------- moving between views ---------- */
@@ -138,14 +138,24 @@ async function renderStudentsPage(force) {
   await readAll(force);
   const G = groupings();
   if (!G.some(g => g.id === stuGroup)) stuGroup = (G.find(g => g.kind === 'Class') || G[0]).id;
-  const g = groupById(stuGroup), all = roster.filter(g.has).map(factsOf).sort((a, b) => a.st.name.localeCompare(b.st.name));
+  // three kinds of student (20 Dec 2026): At school · Beyond decodables (finished, still at school) · Archived (left)
+  const nFin = roster.filter(x => x.finished).length;
+  if (stuKind === 'beyond' && !nFin) stuKind = 'school';
+  const kinds = `<div class="kindTabs" role="group" aria-label="Kind of student">${[['school', `At school (${roster.length - nFin})`], ['beyond', `Beyond decodables (${nFin})`], ['arch', `Archived (${archivedCount})`]]
+    .map(([k, t]) => `<button class="fbtn" data-kind="${k}" aria-pressed="${stuKind === k}">${t}</button>`).join('')}</div>`;
+  if (stuKind === 'arch') {
+    $('#stuBody').innerHTML = `<div class="stuTop"><h1>Archived students</h1><span style="flex:1"></span><button class="btn" data-go="add">Manage students</button></div>${kinds}<div id="stuArch"><p class="note">Loading…</p></div>`;
+    try { $('#stuArch').innerHTML = await archivedHtml(); } catch (e) { console.warn(e); $('#stuArch').innerHTML = '<p class="note">Couldn’t read the Archive folder.</p>'; }
+    return;
+  }
+  const g = groupById(stuGroup), all = roster.filter(g.has).filter(x => !x.finished === (stuKind === 'school')).map(factsOf).sort((a, b) => a.st.name.localeCompare(b.st.name));
   const filt = { all: () => true, due: f => f.due, wb: f => f.wb, below: f => f.s === 'b', never: f => f.never }, list = all.filter(filt[stuFilter] || filt.all);
   const chip = x => `<button class="gchip" data-grp="${esc(x.id)}" aria-pressed="${x.id === stuGroup}">${esc(x.name)}</button>`;
   $('#stuBody').innerHTML = `
     <div class="stuTop"><h1>${esc(g.name)}</h1><span class="note">${g.kind === 'All' ? '' : g.kind}</span><span style="flex:1"></span>
       <button class="btn" data-go="add">Manage students</button>
       <button class="btn pri big" data-go="reclist"${list.length ? '' : ' disabled'}>● Record this list (${list.length})</button></div>
-    <div class="gpRow">${['All', 'Class', 'School year', 'Group'].map(k => G.filter(x => x.kind === k).map(chip).join('')).join('<span class="gpSep"></span>')}</div>
+    ${kinds}<div class="gpRow">${['All', 'Class', 'School year', 'Group'].map(k => G.filter(x => x.kind === k).map(chip).join('')).join('<span class="gpSep"></span>')}</div>
     <div class="filters" role="group" aria-label="Show"><span class="note">Show:</span>
       ${[['all', `Everyone (${all.length})`], ['due', `Due for a reading (${all.filter(filt.due).length})`], ['wb', `▼▼ Well below (${all.filter(filt.wb).length})`], ['below', `▼ Below (${all.filter(filt.below).length})`], ['never', `Never read (${all.filter(filt.never).length})`]]
         .map(([k, t]) => `<button class="fbtn" data-flt="${k}" aria-pressed="${stuFilter === k}">${t}</button>`).join('')}</div>
@@ -161,7 +171,8 @@ async function renderStudentsPage(force) {
 $('#stuBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const visible = () => [...document.querySelectorAll('#stuBody [data-rec]')].map(x => x.dataset.rec), label = () => groupById(stuGroup).name + (stuFilter === 'all' ? '' : ` (${b.closest('#stuBody').querySelector('.fbtn[aria-pressed="true"]').textContent.replace(/\s*\(\d+\)$/, '').toLowerCase()})`);
-  if (b.dataset.grp) { stuGroup = b.dataset.grp; renderStudentsPage(); }
+  if (b.dataset.kind) { stuKind = b.dataset.kind; stuFilter = 'all'; renderStudentsPage(); }
+  else if (b.dataset.grp) { stuGroup = b.dataset.grp; renderStudentsPage(); }
   else if (b.dataset.flt) { stuFilter = b.dataset.flt; renderStudentsPage(); }
   else if (b.dataset.go === 'folder') $('#btnFolder').click();
   else if (b.dataset.go === 'import') openImport();
@@ -183,13 +194,20 @@ function startList(label, names, first) {
 
 // remove a student: mark as left (keeps everything) or delete permanently (asks twice)
 let rmName = '';
-function openRemove(name) { rmName = name; $('#drT').textContent = `Remove ${name}?`; $('#drMsg').textContent = ''; const d = $('#drDelete'); d.dataset.sure = ''; d.querySelector('b').textContent = 'Delete permanently'; $('#dlgRemove').showModal(); }
+function openRemove(name) { rmName = name; $('#drT').textContent = `Remove ${name}?`; $('#drMsg').textContent = ''; const d = $('#drDelete'); d.dataset.sure = ''; d.querySelector('b').textContent = 'Delete permanently';
+  $('#drYear').textContent = new Date().getFullYear(); document.querySelector('#drRec [value="all"]').checked = true; $('#drRecN').textContent = ''; $('#drRecFL').textContent = '';
+  $('#dlgRemove').showModal();
+  (async () => { try { const dir = await (await root.getDirectoryHandle(STUDENTS)).getDirectoryHandle(safeName(name)), files = await filesIn(dir), n = files.filter(f => isRecording(f.name)).length;
+    if (rmName !== name) return; $('#drRecN').textContent = `(${n})`; $('#drRecFL').textContent = n ? `(keeps ${n - recordingsToDrop(files, 'firstlast').size} of ${n})` : ''; } catch { } })();
+}
 $('#dlgRemove').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'drCancel') { $('#dlgRemove').close(); return; }
   if (res && res.student === rmName && tEnd === null && t0 !== null) { $('#drMsg').textContent = 'Finish the reading first.'; return; }
   try {
-    if (b.id === 'drLeft') { await setActive(rmName, false); $('#dlgRemove').close(); say(`${rmName} is marked as left. Bring them back from Students › Add students.`); }
+    if (b.id === 'drLeft') { const keep = document.querySelector('#drRec input:checked').value; $('#dlgRemove').close();
+      const r = await archiveStudent(rmName, keep);
+      say(r.stuck ? `${rmName} is archived and copied to Archive › ${r.year}, but their old folder in Students couldn’t be removed (is one of their files open?). Delete it by hand once it’s closed.` : `✓ ${rmName} is archived (Archive › ${r.year}). Restore them any time from Students › Archived.`); }
     else if (b.id === 'drDelete') {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.querySelector('b').textContent = `Yes, delete ${rmName} and all their readings`; $('#drMsg').textContent = 'Are you sure? Press again to delete. This can’t be undone.'; return; }
       const left = await deleteStudent(rmName); $('#dlgRemove').close();

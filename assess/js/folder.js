@@ -144,10 +144,16 @@ async function useFolder(h, fresh, opts = {}) {
     if (typeof loadLibrary === 'function') await loadLibrary();
     free = !ours && !opts.demo && typeof addFreeStart === 'function' && await addFreeStart();      // a new folder starts with the free passages (firstrun.js)
   } finally { job.done(); }
+  // finish any move that stopped part-way (window closed), then move students marked as left before Archive existed
+  let fixMsg = '';
+  if (typeof finishJobs === 'function') { try { const r = await finishJobs(); fixMsg = jobsMessage(r);
+    if (!r.failed.length && !r.waiting) await archiveOldLeavers(); if (r.done.length) await loadStudents(true); } catch (e) { console.warn(e); } }
   if (typeof refreshPages === 'function') { allData = null; refreshPages(); }
   if (opts.demo) { setFolder('demo', 'Sample data (demo)'); return; }      // the demo is never remembered
   try { await idbSet('root', h); } catch { }
   setFolder('ok', `Saving to “${h.name}”`);
+  if (fixMsg) { folderMsg(fixMsg); return; }
+  if (/Archive/.test($('#folderMsg').textContent)) return;      // archiveOldLeavers' message stays
   folderMsg(fresh ? (ours ? `✓ Connected to the existing reading checks in “${esc(h.name)}”.` : `✓ Set up “${esc(h.name)}” for reading checks.${free ? ' The 23 free passages are in it.' : ''} Next, add your students.`) : '');
   if (fresh) setTimeout(() => { if (/^✓/.test($('#folderMsg').textContent)) folderMsg(''); }, 6000);
 }
@@ -198,6 +204,7 @@ $('#btnDisconnect').onclick = disconnect;
 // School year: K, 1, 2 … 6 — the year the student is in now (change it any time: repeating, skipping, a new year).
 //   Each reading saves the school year at the time, so later changes never alter past readings or their baselines.
 // Groups: any number per student, separated by ; (e.g. "Reading group A; EAL/D"). Used for the summaries.
+let archivedCount = 0;
 const STU_FILE = 'Students.csv', STU_HEAD = ['First name', 'Surname', 'Class', 'School year', 'Groups', 'Active (Y/N)'];
 // "Year 2", "yr2", "2" → "2"; "Kindergarten", "Kindy", "K" → "K"; anything else is kept as typed
 const normYear = v => { const t = String(v || '').trim(); if (!t) return ''; if (/^(k|kindy|kinder|kindergarten)$/i.test(t)) return 'K';
@@ -205,15 +212,15 @@ const normYear = v => { const t = String(v || '').trim(); if (!t) return ''; if 
 const yearIndex = v => { const t = normYear(v); return t === 'K' ? 0 : /^\d+$/.test(t) ? +t : null; };
 const YEAR_OPTS = ['', 'K', '1', '2', '3', '4', '5', '6'];
 const stuCols = head => { const h = head.map(x => x.trim().toLowerCase()), col = k => h.findIndex(x => x.startsWith(k));
-  return { f: col('first'), l: col('surname') >= 0 ? col('surname') : col('last'), c: col('class'), y: h.indexOf('year group'), s: h.indexOf('school year'), g: col('group'), a: col('active'), fin: col('finished') }; };
+  return { f: col('first'), l: col('surname') >= 0 ? col('surname') : col('last'), c: col('class'), y: h.indexOf('year group'), s: h.indexOf('school year'), g: col('group'), a: col('active'), fin: col('finished'), arc: col('archived') }; };
 const splitGroups = v => String(v || '').split(/[;|]/).map(x => x.trim()).filter(Boolean);
 async function readRoster() {
   const rows = parseCsv(await readText(root, STU_FILE) || '');
   if (!rows.length) return [];
-  const { f, l, c, s, g, a, fin } = stuCols(rows[0]);
+  const { f, l, c, s, g, a, fin, arc } = stuCols(rows[0]);
   return rows.slice(1).map(x => ({ first: (x[f] || '').trim(), last: (x[l] || '').trim(), cls: (x[c] || '').trim(),
       year: s < 0 ? '' : normYear(x[s]), groups: g < 0 ? [] : splitGroups(x[g]), active: a < 0 || !/^n/i.test((x[a] || '').trim()),
-      finished: fin < 0 ? '' : (x[fin] || '').trim() }))      // Finished: the date a child finished the program (9 Dec 2026), blank = still in it
+      finished: fin < 0 ? '' : (x[fin] || '').trim(), archived: arc < 0 ? '' : (x[arc] || '').trim() }))      // Archived: the date they were archived (20 Dec 2026)      // Finished: the date a child finished the program (9 Dec 2026), blank = still in it
     .filter(x => x.first || x.last).map(x => ({ ...x, name: safeName(`${x.first} ${x.last}`) }));
 }
 // older Students.csv files get a Groups column (blank) before Active; every other column is kept.
@@ -232,7 +239,7 @@ async function loadStudents(quiet) {
   if (!(await exists(root, STU_FILE))) await writeFile(root, STU_FILE, csvFile([STU_HEAD]));
   try { await upgradeRoster(); } catch { }
   let all; try { all = await readRoster(); } catch (e) { folderMsg('Couldn’t read Students.csv. Is it open in Excel? Close it and press Reload.'); return; }
-  const act = all.filter(x => x.active), seen = {}, dup = new Set();
+  const act = all.filter(x => x.active), seen = {}, dup = new Set(); archivedCount = all.length - act.length;
   for (const x of act) { const k = x.name.toLowerCase(); if (seen[k]) dup.add(x.name); seen[k] = 1; }
   roster = act.filter(x => !dup.has(x.name)); rosterSample = false; await loadLastRead(); renderStudents();
   // a folder for every current student, ready for their recordings
@@ -240,7 +247,7 @@ async function loadStudents(quiet) {
   for (const x of roster) await sd.getDirectoryHandle(x.name, { create: true });
   if (dup.size) folderMsg(`Two students share the name ${[...dup].map(esc).join(', ')}. Make the names different in Students.csv (e.g. add a middle initial), then press Reload in ＋ Students. They’re left out of the list until then.`);
   else if (!roster.length && !quiet) folderMsg('No students yet. <button class="linkbtn" onclick="openStudents()">Add your students</button> to get started.');
-  $('#dsInfo').textContent = `${roster.length} current student${roster.length === 1 ? '' : 's'}${all.length > act.length ? `, ${all.length - act.length} marked as left` : ''}, in ${new Set(roster.map(x => x.cls)).size} class${new Set(roster.map(x => x.cls)).size === 1 ? '' : 'es'}.`;
+  $('#dsInfo').textContent = `${roster.length} current student${roster.length === 1 ? '' : 's'}${all.length > act.length ? `, ${all.length - act.length} archived` : ''}, in ${new Set(roster.map(x => x.cls)).size} class${new Set(roster.map(x => x.cls)).size === 1 ? '' : 'es'}.`;
 }
 // last reading date per student, from the master the page rebuilds after every save
 async function loadLastRead() {
@@ -299,13 +306,11 @@ async function deleteStudent(name) {
   return left;      // true: off the list, but their folder (a file in it open?) is still there
 }
 async function renderLeft() {
-  let left = []; try { left = root ? (await readRoster()).filter(x => !x.active) : []; } catch { }
-  $('#dsLeftT').hidden = !left.length; $('#dsLeftT').textContent = `Students who have left (${left.length})`;
-  if (!left.length && stuTab === 'left') showStuTab('edit');
-  $('#dsLeft').innerHTML = left.map(x => `<div class="f"><span>${esc(x.name)} <span class="note">${esc(x.cls)}</span></span><button class="btn sm" data-back="${esc(x.name)}">Bring back</button></div>`).join('');
+  const n = root ? archivedCount : 0;
+  $('#dsLeftT').hidden = !n; $('#dsLeftT').textContent = `Archived (${n})`;
+  if (!n && stuTab === 'left') showStuTab('edit');
+  if (n) { $('#dsLeft').innerHTML = '<p class="note">Loading…</p>'; try { $('#dsLeft').innerHTML = await archivedHtml(); } catch (e) { console.warn(e); } }
 }
-$('#dsLeft').addEventListener('click', async e => { const b = e.target.closest('[data-back]'); if (!b) return;
-  try { await setActive(b.dataset.back, true); folderMsg(`✓ ${esc(b.dataset.back)} is back on the list.`); renderLeft(); renderYG(); } catch (err) { console.warn(err); } });
 const allGroups = () => [...new Set(roster.flatMap(x => x.groups || []))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 // a small table to set each student's school year and groups without opening Excel; each change saves straight away
 function renderYG() {

@@ -1,5 +1,13 @@
 # Changelog
 
+## Reading check 0.9.8 (2026-12-20): Archived students, and moves that finish themselves
+- **Students page: three tabs.** At school · Beyond decodables · Archived.
+- **Archive** replaces "Mark as left" (✕ on a student's row). The child comes off every list, summary and master spreadsheet, and their folder moves to **Archive › year**. Their readings, reading sheets and word lists are always kept. For their recordings you choose: **Keep them all** (the default), **Keep the first and last of each year**, or **Delete them, keep results**.
+- **Restore** on the Archived tab moves the folder back and puts the child back on the list, in their old class and school year.
+- Students marked as left in earlier versions are moved into **Archive › the year of their last reading** the first time the folder opens. All their recordings are kept, and a progress card shows while it works.
+- **Moves that stop part-way finish themselves.** If the window closes while a folder is being moved, the next time that folder opens (on any computer) the app finishes the move and tells you. Each school's folder keeps its own list of unfinished work, in a folder called "In progress", so every school's folder is fixed when it's opened. A move another computer is still working on is left alone; if it has been silent for 10 minutes, it's taken over. Closing the window while files are moving asks first.
+- Students.csv gets an **Archived** column (the date).
+
 ## Reading check 0.9.7 (2026-12-20): Parent view for interviews
 - **Teacher view / Parent view** switch on One student. The Parent view is a calm screen to show a family:
   - one plain sentence on how their child is going (e.g. "Daniel reads most words correctly, and is building up speed. Daniel has moved up to harder books this year (difficulty 12 to 24).");
