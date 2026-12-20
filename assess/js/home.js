@@ -5,7 +5,7 @@
                 each student's last reading, difficulty, progress line and vs expected; Record, Summary, Word lists.
      Record     the marking screen plus Today's list (the session): tap the next student; ticks as they're done.
    Reads the folder through summary.js (loadEveryone, groupings). Loaded in order by assess/index.html (last). */
-let curView = 'home', stuGroup = '', stuFilter = 'all', stuKind = 'school', queue = null, queueSig = '';
+let curView = 'home', stuGroup = '', stuFilter = 'all', stuKind = 'school', stuSort = 'name', queue = null, queueSig = '';
 const VIEWS = { home: '#homeView', record: '.grid', students: '#stuView', sum: '#sumView' };
 
 /* ---------- moving between views ---------- */
@@ -148,7 +148,8 @@ async function renderStudentsPage(force) {
     try { $('#stuArch').innerHTML = await archivedHtml(); } catch (e) { console.warn(e); $('#stuArch').innerHTML = '<p class="note">Couldn’t read the Archive folder.</p>'; }
     return;
   }
-  const g = groupById(stuGroup), all = roster.filter(g.has).filter(x => !x.finished === (stuKind === 'school')).map(factsOf).sort((a, b) => a.st.name.localeCompare(b.st.name));
+  const g = groupById(stuGroup), all = roster.filter(g.has).filter(x => !x.finished === (stuKind === 'school')).map(factsOf).sort((a, b) => (stuSort === 'id' ? (a.st.id || '\uffff').localeCompare(b.st.id || '\uffff', 'en', { numeric: true }) : 0) || a.st.name.localeCompare(b.st.name));
+  const hasIds = roster.some(x => x.id);
   const filt = { all: () => true, due: f => f.due, wb: f => f.wb, below: f => f.s === 'b', never: f => f.never }, list = all.filter(filt[stuFilter] || filt.all);
   const chip = x => `<button class="gchip" data-grp="${esc(x.id)}" aria-pressed="${x.id === stuGroup}">${esc(x.name)}</button>`;
   $('#stuBody').innerHTML = `
@@ -158,9 +159,10 @@ async function renderStudentsPage(force) {
     ${kinds}<div class="gpRow">${['All', 'Class', 'School year', 'Group'].map(k => G.filter(x => x.kind === k).map(chip).join('')).join('<span class="gpSep"></span>')}</div>
     <div class="filters" role="group" aria-label="Show"><span class="note">Show:</span>
       ${[['all', `Everyone (${all.length})`], ['due', `Due for a reading (${all.filter(filt.due).length})`], ['wb', `▼▼ Well below (${all.filter(filt.wb).length})`], ['below', `▼ Below (${all.filter(filt.below).length})`], ['never', `Never read (${all.filter(filt.never).length})`]]
-        .map(([k, t]) => `<button class="fbtn" data-flt="${k}" aria-pressed="${stuFilter === k}">${t}</button>`).join('')}</div>
+        .map(([k, t]) => `<button class="fbtn" data-flt="${k}" aria-pressed="${stuFilter === k}">${t}</button>`).join('')}
+      ${hasIds ? `<span class="note" style="margin-left:16px">Sort:</span>${[['name', 'Name'], ['id', 'Student ID']].map(([k, t]) => `<button class="fbtn" data-sort="${k}" aria-pressed="${stuSort === k}">${t}</button>`).join('')}` : ''}</div>
     <div class="card tblCard"><div class="tblWrap" style="max-height:none"><table class="yg stuTbl"><thead><tr><th>Student</th><th>Class</th><th>Year</th><th>Last read</th><th>Difficulty</th><th>Progress</th><th>vs expected</th><th>Accuracy</th><th class="r">Actions</th></tr></thead><tbody>
-      ${list.map(f => `<tr class="stRow"${f.s ? ` style="--c:${stColour(f.s)}"` : ''}><td><b>${esc(f.st.name)}</b>${(f.st.groups || []).length ? `<div class="note">${esc(f.st.groups.join(' · '))}</div>` : ''}</td><td>${esc(f.st.cls)}</td><td>${esc(f.st.year)}</td><td>${lastTxt(f)}</td>
+      ${list.map(f => `<tr class="stRow"${f.s ? ` style="--c:${stColour(f.s)}"` : ''}><td><b>${esc(f.st.name)}</b>${f.st.id ? ` <span class="note">ID ${esc(f.st.id)}</span>` : ''}${(f.st.groups || []).length ? `<div class="note">${esc(f.st.groups.join(' · '))}</div>` : ''}</td><td>${esc(f.st.cls)}</td><td>${esc(f.st.year)}</td><td>${lastTxt(f)}</td>
         <td class="diffCell">${f.d ? `<b>${f.d.diff}</b>${f.d.label ? `<span class="note">${esc(f.d.label)}</span>` : ''}` : '–'}</td><td>${spark(f.diffs)}</td><td>${f.s ? stChip(f.s, f.s === 'f' ? `Finished the decodable checks on ${f.st.finished}` : '') : '<span class="note">–</span>'}</td>
         <td>${f.z && f.z.acc != null ? `${f.z.acc}%` : '–'}</td>
         <td class="r"><div class="acts"><button class="btn sm recRow" data-rec="${esc(f.st.name)}">● Record</button><button class="btn sm" data-sum="${esc(f.st.name)}">Summary</button><button class="btn sm" data-wl="${esc(f.st.name)}">Word lists</button><button class="btn sm quiet" data-rm="${esc(f.st.name)}" aria-label="Remove ${esc(f.st.name)}" title="Remove">✕</button></div></td></tr>`).join('')
@@ -172,6 +174,7 @@ $('#stuBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const visible = () => [...document.querySelectorAll('#stuBody [data-rec]')].map(x => x.dataset.rec), label = () => groupById(stuGroup).name + (stuFilter === 'all' ? '' : ` (${b.closest('#stuBody').querySelector('.fbtn[aria-pressed="true"]').textContent.replace(/\s*\(\d+\)$/, '').toLowerCase()})`);
   if (b.dataset.kind) { stuKind = b.dataset.kind; stuFilter = 'all'; renderStudentsPage(); }
+  else if (b.dataset.sort) { stuSort = b.dataset.sort; renderStudentsPage(); }
   else if (b.dataset.grp) { stuGroup = b.dataset.grp; renderStudentsPage(); }
   else if (b.dataset.flt) { stuFilter = b.dataset.flt; renderStudentsPage(); }
   else if (b.dataset.go === 'folder') $('#btnFolder').click();

@@ -92,13 +92,16 @@ function editStudents(fn) {
     for (const r of rows.slice(1)) {
       if (!r.some(Boolean)) continue;
       while (r.length < rows[0].length) r.push('');
-      const c = fn({ name: safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`), year: r[k.s] || '', groups: splitGroups(r[k.g]) }); if (!c) continue;
+      const c = fn({ name: safeName(`${(r[k.f] || '').trim()} ${(r[k.l] || '').trim()}`), year: r[k.s] || '', groups: splitGroups(r[k.g]), id: k.id < 0 ? '' : (r[k.id] || '').trim() }); if (!c) continue;
       if (c.groups && k.g >= 0) r[k.g] = c.groups.join('; ');
       if (c.year !== undefined && k.s >= 0) r[k.s] = c.year;
       const addCol = (key, title) => { if (k[key] < 0) { rows[0].push(title); for (const x of rows.slice(1)) while (x.length < rows[0].length) x.push(''); k = stuCols(rows[0]); } };
       if (c.finished !== undefined) { addCol('fin', 'Finished'); r[k.fin] = c.finished; }
       if (c.active !== undefined) { addCol('a', 'Active (Y/N)'); r[k.a] = c.active; }
       if (c.archived !== undefined) { addCol('arc', 'Archived'); r[k.arc] = c.archived; }
+      if (c.id !== undefined) { addCol('id', 'Student ID'); r[k.id] = c.id; }
+      if (c.first !== undefined) r[k.f] = c.first;
+      if (c.last !== undefined && k.l >= 0) r[k.l] = c.last;
       n++;
     }
     await writeFile(root, STU_FILE, csvFile(rows)); await loadStudents(true);

@@ -1,5 +1,13 @@
 # Changelog
 
+## Reading check 0.9.9 (2026-12-20): optional Student ID
+- **Import a class list** has a new column choice, **Student ID (optional)**. It is guessed from headings like ID, SRN or Student number.
+- IDs are saved in a **Student ID** column in Students.csv. The import matches each row by Student ID first, then by name, and fills in the ID for students it matched by name.
+- **Same ID, new name** (e.g. Ava Nguyen → Ava Nguyen-Smith): the import offers to rename, ticked by default. Renaming changes the student's folder, every file that starts with their name, and their name inside their readings. Like Archive, it finishes by itself if the window closes part-way.
+- **Same name, different ID:** left unchanged and flagged, in case they're two different children.
+- **School years & groups** has a Student ID box for each child. An ID another child already has is refused.
+- The Students page shows each child's ID, with **Sort: Name · Student ID** once any IDs are in.
+
 ## Reading check 0.9.8 (2026-12-20): Archived students, and moves that finish themselves
 - **Students page: three tabs.** At school · Beyond decodables · Archived.
 - **Archive** replaces "Mark as left" (✕ on a student's row). The child comes off every list, summary and master spreadsheet, and their folder moves to **Archive › year**. Their readings, reading sheets and word lists are always kept. For their recordings you choose: **Keep them all** (the default), **Keep the first and last of each year**, or **Delete them, keep results**.

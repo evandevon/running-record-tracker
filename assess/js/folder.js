@@ -212,15 +212,15 @@ const normYear = v => { const t = String(v || '').trim(); if (!t) return ''; if 
 const yearIndex = v => { const t = normYear(v); return t === 'K' ? 0 : /^\d+$/.test(t) ? +t : null; };
 const YEAR_OPTS = ['', 'K', '1', '2', '3', '4', '5', '6'];
 const stuCols = head => { const h = head.map(x => x.trim().toLowerCase()), col = k => h.findIndex(x => x.startsWith(k));
-  return { f: col('first'), l: col('surname') >= 0 ? col('surname') : col('last'), c: col('class'), y: h.indexOf('year group'), s: h.indexOf('school year'), g: col('group'), a: col('active'), fin: col('finished'), arc: col('archived') }; };
+  return { f: col('first'), l: col('surname') >= 0 ? col('surname') : col('last'), c: col('class'), y: h.indexOf('year group'), s: h.indexOf('school year'), g: col('group'), a: col('active'), fin: col('finished'), arc: col('archived'), id: h.findIndex(x => x === 'student id' || x === 'id') }; };
 const splitGroups = v => String(v || '').split(/[;|]/).map(x => x.trim()).filter(Boolean);
 async function readRoster() {
   const rows = parseCsv(await readText(root, STU_FILE) || '');
   if (!rows.length) return [];
-  const { f, l, c, s, g, a, fin, arc } = stuCols(rows[0]);
+  const { f, l, c, s, g, a, fin, arc, id } = stuCols(rows[0]);
   return rows.slice(1).map(x => ({ first: (x[f] || '').trim(), last: (x[l] || '').trim(), cls: (x[c] || '').trim(),
       year: s < 0 ? '' : normYear(x[s]), groups: g < 0 ? [] : splitGroups(x[g]), active: a < 0 || !/^n/i.test((x[a] || '').trim()),
-      finished: fin < 0 ? '' : (x[fin] || '').trim(), archived: arc < 0 ? '' : (x[arc] || '').trim() }))      // Archived: the date they were archived (20 Dec 2026)      // Finished: the date a child finished the program (9 Dec 2026), blank = still in it
+      finished: fin < 0 ? '' : (x[fin] || '').trim(), archived: arc < 0 ? '' : (x[arc] || '').trim(), id: id < 0 ? '' : (x[id] || '').trim() }))      // Archived: the date they were archived (20 Dec 2026)      // Finished: the date a child finished the program (9 Dec 2026), blank = still in it
     .filter(x => x.first || x.last).map(x => ({ ...x, name: safeName(`${x.first} ${x.last}`) }));
 }
 // older Students.csv files get a Groups column (blank) before Active; every other column is kept.
@@ -317,8 +317,8 @@ function renderYG() {
   $('#dsEditMsg').textContent = '';
   const list = [...roster].sort((a, b) => (a.cls || '').localeCompare(b.cls || '', 'en', { numeric: true }) || a.name.localeCompare(b.name));
   const yrSel = (v, nm) => `<select class="ygS" aria-label="School year for ${esc(nm)}">${[...new Set([...YEAR_OPTS, v])].map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${o === '' ? '–' : o === 'K' ? 'K' : 'Year ' + esc(o)}</option>`).join('')}</select>`;
-  $('#dsEdit').innerHTML = `<table class="yg"><thead><tr><th>Student</th><th>Class</th><th>School year</th><th>Groups</th></tr></thead><tbody>${list.map(x =>
-    `<tr data-n="${esc(x.name)}"><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td>${yrSel(x.year || '', x.name)}</td><td><div class="ygG"></div></td></tr>`).join('')}</tbody></table>`;
+  $('#dsEdit').innerHTML = `<table class="yg"><thead><tr><th>Student</th><th>Class</th><th>School year</th><th>Student ID <span class="note">(optional)</span></th><th>Groups</th></tr></thead><tbody>${list.map(x =>
+    `<tr data-n="${esc(x.name)}"><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td>${yrSel(x.year || '', x.name)}</td><td><input class="ygId" value="${esc(x.id || '')}" inputmode="numeric" aria-label="Student ID for ${esc(x.name)}" size="8"></td><td><div class="ygG"></div></td></tr>`).join('')}</tbody></table>`;
   groupManager($('#dsGroups'));
   for (const tr of document.querySelectorAll('#dsEdit tr[data-n]')) { const nm = tr.dataset.n, st = roster.find(x => x.name === nm);
     groupPicker(tr.querySelector('.ygG'), 'yg:' + nm, st.groups || [], g => saveYG(nm, { groups: g })); }
@@ -328,7 +328,12 @@ async function saveYG(name, change) {
   try { await editStudents(r => r.name.toLowerCase() === name.toLowerCase() ? change : null); $('#dsEditMsg').textContent = `✓ Saved ${name}`; }
   catch (e) { console.warn(e); await loadStudents(true); renderYG(); $('#dsEditMsg').textContent = `⚠ Not saved: ${name}’s change was undone. Close Students.csv in Excel, then make the change again.`; }
 }
-$('#dsEdit').addEventListener('change', e => { if (e.target.classList.contains('ygS')) saveYG(e.target.closest('tr').dataset.n, { year: e.target.value }); });
+$('#dsEdit').addEventListener('change', e => {
+  if (e.target.classList.contains('ygS')) saveYG(e.target.closest('tr').dataset.n, { year: e.target.value });
+  if (e.target.classList.contains('ygId')) { const nm = e.target.closest('tr').dataset.n, v = e.target.value.trim(), other = v && roster.find(x => x.id === v && x.name !== nm);
+    if (other) { $('#dsEditMsg').textContent = `⚠ Not saved: ${other.name} already has Student ID ${v}.`; e.target.value = roster.find(x => x.name === nm).id || ''; return; }
+    saveYG(nm, { id: v }); }
+});
 
 window.openStudents = openStudents;
 $('#btnStudents').onclick = openStudents;

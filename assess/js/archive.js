@@ -33,17 +33,17 @@ function recordingsToDrop(files, keep) {
 async function recordingCount(dir) { try { return (await filesIn(dir)).filter(f => isRecording(f.name)).length; } catch { return 0; } }
 // copy a folder into another (merging), skipping some files; then delete the original. Safe to run again after an
 // interruption: files already copied (same size) are skipped, and a source that's gone means the move already finished.
-async function moveFolder(fromParent, name, toParent, drop = new Set(), job) {
+async function moveFolder(fromParent, name, toParent, drop = new Set(), job, opts = {}) {
   let src; try { src = await fromParent.getDirectoryHandle(name); } catch { return { copied: 0, dropped: 0, stuck: false, gone: true }; }
-  const files = await filesIn(src), dest = await toParent.getDirectoryHandle(name, { create: true });
+  const files = await filesIn(src), dest = await toParent.getDirectoryHandle(opts.as || name, { create: true }), rn = opts.rename || (n => n);
   let copied = 0, dropped = 0;
   for (const f of files) {
     if (drop.has(f.path)) { dropped++; continue; }
     if (job) job.step(f.name, 'Moving');
-    let d = dest; for (const part of f.path.split('/').slice(0, -1)) d = await d.getDirectoryHandle(part, { create: true });
-    const file = await (await f.dir.getFileHandle(f.name)).getFile();
-    try { if ((await (await d.getFileHandle(f.name)).getFile()).size === file.size) { copied++; continue; } } catch { }
-    await writeFile(d, f.name, file);      // read back and checked by writeFile
+    let d = dest; for (const part of f.path.split('/').slice(0, -1)) d = await d.getDirectoryHandle(rn(part), { create: true });
+    const file = await (await f.dir.getFileHandle(f.name)).getFile(), to = rn(f.name);
+    try { if ((await (await d.getFileHandle(to)).getFile()).size === file.size) { copied++; continue; } } catch { }
+    await writeFile(d, to, file);      // read back and checked by writeFile
     copied++;
   }
   let stuck = false;
@@ -85,6 +85,36 @@ JOB_RUNNERS.archive = async d => {
   finally { job.done(); }
   if (!d.quiet) { await rebuildMasters(); allData = null; }
   return { ...out, year: d.year, moved: !out.gone };
+};
+// rename a student (20 Dec 2026, Ev: e.g. a new surname, found by Student ID on import): Students.csv, then their folder,
+// the files in it that start with their name, and the Student column of every CSV in it. A job, so it finishes after a closed window.
+async function renameStudent(from, first, last) {
+  const t = safeName(`${first} ${last}`);
+  if (t.toLowerCase() !== from.toLowerCase() && (await readRoster()).some(x => x.name.toLowerCase() === t.toLowerCase()))
+    throw Object.assign(new Error('taken'), { why: `There’s already a student called ${t}.` });
+  return runJob('rename', { from, to: t, first, last });
+}
+JOB_RUNNERS.rename = async d => {
+  if ((await readRoster()).some(x => x.name === d.from))      // not done yet: the import's own first name / surname, else first word and the rest
+    await editStudents(r => r.name === d.from ? { first: d.first ?? d.to.split(' ')[0], last: d.last ?? d.to.split(' ').slice(1).join(' ') } : null);
+  const sd = await studentsDir(), pre = d.from + ' - ', rn = n => n.startsWith(pre) ? d.to + ' - ' + n.slice(pre.length) : n;
+  const job = busyStart(`Renaming ${d.from} to ${d.to}. Keep this window open.`);
+  let out;
+  try {
+    if (d.from.toLowerCase() === d.to.toLowerCase()) {      // capitals only: on Windows both names are one folder, so rename the files in place
+      out = { stuck: false };
+    } else out = await moveFolder(sd, d.from, sd, new Set(), job, { as: d.to, rename: rn });
+    let dest = null; try { dest = await sd.getDirectoryHandle(d.to); } catch { }
+    if (dest) for (const f of await filesIn(dest)) {
+      if (!/\.csv$/i.test(f.name)) continue;
+      const rows = parseCsv(await readText(f.dir, f.name) || ''); if (!rows.length) continue;
+      const c = rows[0].indexOf('Student'); if (c < 0) continue;
+      let n = 0; for (const r of rows.slice(1)) if (r[c] === d.from) { r[c] = d.to; n++; }
+      if (n) { job.step(f.name, 'Updating'); await writeFile(f.dir, f.name, csvFile(rows)); }
+    }
+  } finally { job.done(); }
+  await rebuildMasters(); allData = null;
+  return out;
 };
 // bring an archived student back: folder to Students/<Name>, then Active Y
 async function restoreStudent(name) {
@@ -141,7 +171,7 @@ async function archivedHtml() {
   const list = await archivedRows();
   if (!list.length) return emptyHtml('No archived students', 'Students who leave the school show here. Use ✕ on a student’s row, then Archive.');
   return `<div class="card tblCard"><div class="tblWrap" style="max-height:none"><table class="yg stuTbl"><thead><tr><th>Student</th><th>Last class</th><th>Year</th><th>Left</th><th>Folder</th><th>Recordings</th><th class="r">Actions</th></tr></thead><tbody>
-    ${list.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.cls)}</td><td>${esc(x.year)}</td><td>${monthYear(x.archived)}</td>
+    ${list.map(x => `<tr><td><b>${esc(x.name)}</b>${x.id ? ` <span class="note">ID ${esc(x.id)}</span>` : ''}</td><td>${esc(x.cls)}</td><td>${esc(x.year)}</td><td>${monthYear(x.archived)}</td>
       <td>${x.where ? (x.where.archived ? `Archive › ${esc(x.where.year)}` : 'Students (not moved)') : '<span class="note">none</span>'}</td><td>${x.recs}</td>
       <td class="r"><button class="btn sm" data-restore="${esc(x.name)}">Restore</button></td></tr>`).join('')}
   </tbody></table></div></div>
