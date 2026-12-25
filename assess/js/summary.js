@@ -188,20 +188,19 @@ function renderSummary() {
     <div class="tiles">${tile('Difficulty read well', lastD ? lastD.diff : '–', esc(lastD ? [lastD.label, '90%+ accuracy'].filter(Boolean).join(' · ') : 'no book read at 90%+ yet'))}${offTile(lastD, D.st, R)}${tile('Latest accuracy', z.acc != null ? z.acc + '%' : '–', fitOf(z.acc) ? `${fitOf(z.acc).i} ${fitOf(z.acc).t}` : '')}${tile('Latest WCPM', z.wcpm ?? '–', [wcpmGuide(z.year, z.term) != null ? `typical ${wcpmGuide(z.year, z.term)}` : '', change('wcpm') ? change('wcpm') + ' since first' : ''].filter(Boolean).join(' · '))}${(() => { const c = [...R].reverse().find(x => x.comp != null);
       return R.some(x => x.qs) ? tile('Comprehension', c ? c.comp + '%' : '–', c ? `${esc(Q_TYPES.filter(t => c.qt[t]).map(t => `${t} ${c.qt[t]}`).join(' · '))}${c !== z ? ` · ${fmtDate(c.when)}` : ''}` : 'no questions answered yet') : ''; })()}</div>
     <h3 class="secH"><span>Difficulty</span>How hard are the texts they read, compared with expected?</h3>
-    <div class="sumTwo wideL">
       <section class="card sumCard"><h3>Difficulty over time</h3><div class="chOpts"><span class="seg" role="group" aria-label="Which years"><button type="button" class="btn sm" data-chy="all" aria-pressed="${chYears !== 'this'}">All years</button><button type="button" class="btn sm" data-chy="this" aria-pressed="${chYears === 'this'}">This year</button></span><label><input type="checkbox" id="chGrp"${chGroups ? ' checked' : ''}> Show their groups</label></div><div class="chart" id="chDiff"></div><div class="slegend" id="lgDiff"></div><p class="note" id="chGrpNote"></p></section>
-      <section class="card sumCard"><h3>Terms behind or ahead</h3><div class="chart" id="chTerms"></div>
-        <p class="note">Each reading’s difficulty against what was expected that term, in terms (1 term ≈ ${termStep()} difficulty points, from your ⚑ markers). The shaded band is on track.</p></section>
-    </div>
+      ${foldHtml('one-terms', 'Terms behind or ahead', oneTermsHead(R), `<section class="card sumCard"><div class="chart" id="chTerms"></div>
+        <p class="note">Each reading’s difficulty against what was expected that term, in terms (1 term ≈ ${termStep()} difficulty points, from your ⚑ markers). The shaded band is on track.</p></section>`)}
     <h3 class="secH"><span>Reading</span>How accurately and fluently do they read?</h3>
-    <div class="sumTwo">
+    <section class="card sumCard"><p class="gActLine">${oneReadLine(R)}</p></section>
+    ${foldHtml('one-accspeed', 'Accuracy and speed over time', 'the Accuracy and WCPM columns in Every reading below, as two charts', `<div class="sumTwo">
       <section class="card sumCard"><h3>Accuracy %</h3><div class="chart sm" id="chAcc"></div><div class="slegend" id="lgAcc"></div></section>
       <section class="card sumCard"><h3>Words correct per minute</h3><div class="chart sm" id="chWcpm"></div><div class="slegend" id="lgWcpm"></div><p class="note">Dashed: typical for their year and term (${WCPM_SRC}). No published guide for Kindergarten. A guide only: these passages are decodable texts.</p></section>
-    </div>
+    </div>`)}
     <h3 class="secH"><span>Understanding</span>Do they understand what they read?</h3>
     ${compHtml(R)}
     <h3 class="secH"><span>Detail</span>Every reading, the marks and word lists</h3>
-    <section class="card sumCard"><h3>Recordings</h3>
+    <section class="card sumCard"><h3>Every reading</h3>
       <div class="player"><button class="btn pri" id="plAll">▶ Play all</button><button class="btn" id="plPrev" aria-label="Previous">⏮</button><button class="btn" id="plPause">❚❚ Pause</button><button class="btn" id="plNext" aria-label="Next">⏭</button>
         <span id="plNow" class="note" role="status"></span></div>
       <audio id="sumAudio" preload="none" hidden></audio><div id="sumWave"><p class="note">Press Play all, or ▶ on a reading, to hear it here.</p></div>
@@ -210,10 +209,8 @@ function renderSummary() {
         <td>${x.acc != null ? `${x.acc}% ${fitChip(x)}${stepHint(x)}` : '–'}</td><td>${x.wcpm ?? '–'}${wcpmGuide(x.year, x.term) != null ? ` <span class="note">typical ${wcpmGuide(x.year, x.term)}</span>` : ''}</td><td>${esc(x.sc)}</td><td>${esc(x.expr)}</td><td>${x.comp != null ? `<span title="${esc(Q_TYPES.filter(t => x.qt[t]).map(t => `${t} ${x.qt[t]}`).join(' · '))}">${x.comp}%</span>` : x.qs === 'Skipped' ? '<span class="note">skipped</span>' : x.qs === 'Not asked' ? '<span class="note">not asked</span>' : '<span class="note">–</span>'}</td><td>${esc(x.note)}</td><td>${x.base ? `<button class="btn sm" data-sheet="${i}">Open</button>` : ''}</td><td><button class="btn sm delRd" data-delrd="${i}" aria-label="Delete the reading of ${esc(x.passage)} on ${esc(fmtDate(x.when))}" title="Delete this reading"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></td></tr>`; }).join('')}
       </tbody></table></div></section>
     <section class="card sumCard" id="sugCard"><h3>Suggested word list</h3><div id="sugWords"><p class="note">Working it out from their readings…</p></div></section>
-    <div class="sumTwo">
-      <section class="card sumCard"><h3>Marks across all readings</h3>${marksHtml()}</section>
-      <section class="card sumCard"><h3>Word lists</h3>${wordListsHtml()}</section>
-    </div>`;
+    <section class="card sumCard"><h3>Word lists</h3>${wordListsHtml()}</section>
+    <section class="card sumCard"><p class="gActLine">${marksLine()}</p>${foldHtml('one-marks', 'Marks across all readings', marksHead(), marksHtml())}</section>`;
   drawOne(); fillSuggest();
 }
 // the one-student charts (again on resize, so they always fill the width)
@@ -308,14 +305,35 @@ function compHtml(R) {
     return `<div class="hbar" title="${t}: ${g} of ${o} right"><span class="hl">${t}</span><span class="ht"><i style="width:${p}%;background:${SERIES[Q_TYPES.indexOf(t)]}"></i></span><b>${p}%</b></div><p class="note hbarSub">${g} of ${o} right · ${({ Literal: 'facts stated in the text', Inferential: 'reading between the lines', Vocabulary: 'word meanings' })[t] || ''}</p>`; }).join('');
   const ps = Q_TYPES.filter(t => sum[t]).map(t => [t, sum[t][0] / sum[t][1]]), lo = ps.length > 1 ? ps.reduce((a, b) => b[1] < a[1] ? b : a) : null, hi = ps.length > 1 ? ps.reduce((a, b) => b[1] > a[1] ? b : a) : null;
   const avg = Math.round(mean(asked.map(x => x.comp)));
-  return `<div class="sumTwo">
+  const last = asked[asked.length - 1];
+  const line = `<b>${avg >= compPref() ? 'Understands what they read' : 'Not yet understanding well'}</b>: ${avg}% of questions right on average over ${asked.length} reading${asked.length === 1 ? '' : 's'} (latest ${last.comp}%; the “understands” mark is ${compPref()}%).${lo && hi && hi[1] - lo[1] >= 0.2 ? ` Strongest: ${hi[0]}. Needs most work: ${lo[0]}.` : ''}`;
+  return `<section class="card sumCard"><p class="gActLine">${line}</p></section>${foldHtml('one-comp', 'Questions over time and by kind', ps.map(([t, v]) => `${t} ${Math.round(v * 100)}%`).join(' · '), `<div class="sumTwo">
     <section class="card sumCard"><h3>% of questions right</h3><div class="chart sm" id="chComp"></div>
       <p class="note">Average ${avg}% over ${asked.length} reading${asked.length === 1 ? '' : 's'} with questions${skipped ? ` · ${skipped} skipped` : ''}${notAsked ? ` · ${notAsked} not asked` : ''}${none ? ` · ${none} on passages with no questions` : ''}. ½ marks count half. The line is the “understands” mark from the group summary.</p></section>
     <section class="card sumCard"><h3>By kind of question</h3>${bars}
-      ${lo && hi && hi[1] - lo[1] >= 0.2 ? `<p class="note"><b>Strongest:</b> ${hi[0]} · <b>needs most work:</b> ${lo[0]}.</p>` : ''}</section></div>`;
+      ${lo && hi && hi[1] - lo[1] >= 0.2 ? `<p class="note"><b>Strongest:</b> ${hi[0]} · <b>needs most work:</b> ${lo[0]}.</p>` : ''}</section></div>`)}`;
 }
 const expHint = () => !expectations.length ? 'No expected line yet: add ⚑ markers on the Difficulty ladder (＋ Passages).'
   : 'No expected line: set the student’s school year (＋ Students), or add ⚑ markers covering their year on the Difficulty ladder.';
+// the mix (25 Dec 2026): a sentence for each part of One student, the charts fold away under it
+function oneTermsHead(R) {
+  const t = R.filter(x => x.diff != null && x.exp != null); if (!t.length) return 'no expected line yet';
+  const f = t[0], l = t[t.length - 1], a = termsOff(f.diff, f.exp), b = termsOff(l.diff, l.exp);
+  return t.length > 1 ? `${termsTxt(a)} at first → ${termsTxt(b)} now` : `${termsTxt(b)} now`;
+}
+function oneReadLine(R) {
+  const A = R.filter(x => x.acc != null), W = R.filter(x => x.wcpm != null), z = A[A.length - 1], w = W[W.length - 1]; if (!z && !w) return 'No accuracy or speed recorded yet.';
+  const typ = w ? wcpmGuide(w.year, w.term) : null, f = W[0];
+  return [z ? `<b>Latest accuracy ${z.acc}%</b> (${fitOf(z.acc) ? fitOf(z.acc).t.toLowerCase() : ''} for that book).` : '',
+    w ? `Reads ${w.wcpm} words correct a minute${typ != null ? ` (typical for their year and term: ${typ})` : ''}${f && f !== w ? `, ${w.wcpm >= f.wcpm ? 'up' : 'down'} from ${f.wcpm} at first` : ''}.` : ''].filter(Boolean).join(' ');
+}
+function marksHead() { const D = sumData, ks = TYPES.filter(t => D.marks[t]).sort((a, b) => D.marks[b] - D.marks[a]); return ks.length ? ks.slice(0, 3).map(t => `${t} ${D.marks[t]}`).join(' · ') : 'no marks yet'; }
+function marksLine() {
+  const D = sumData, err = ['Substituted', 'Mispronounced', 'Omitted', 'Told', 'Inserted'].filter(t => D.marks[t]).sort((a, b) => D.marks[b] - D.marks[a]);
+  if (!err.length) return 'No errors marked yet.';
+  const t = err[0], tip = { Substituted: 'swaps a word for one that looks or sounds similar', Mispronounced: 'says a word wrongly', Omitted: 'skips words', Told: 'gets stuck and is told the word', Inserted: 'adds words' }[t];
+  return `<b>Most often ${tip}</b> (${D.marks[t]} time${D.marks[t] === 1 ? '' : 's'} across all readings)${D.marks['Self-corrected'] ? `, and self-corrected ${D.marks['Self-corrected']} time${D.marks['Self-corrected'] === 1 ? '' : 's'}` : ''}.`;
+}
 function marksHtml() {
   const D = sumData, ks = TYPES.filter(t => D.marks[t]);
   if (!ks.length) return '<p class="note">No marks recorded yet.</p>';

@@ -1,5 +1,15 @@
 # Changelog
 
+## Reading check 0.13.0 (2026-12-25): fold-away charts on One student, Whole school and Over the years
+- **One student:** the Difficulty over time chart stays open straight after the tiles, because it explains "Next time". Each other part leads with a sentence, and its charts fold away with a headline:
+  - **Terms behind or ahead** ("1 term behind at first → 1½ terms behind now").
+  - **Reading:** "Latest accuracy 94.2% (just right for that book). Reads 55 words correct a minute (typical: 60), up from 47 at first." The accuracy and WCPM charts fold away; the same numbers are in Every reading.
+  - **Understanding:** "Not yet understanding well: 43% of questions right on average…", with strongest and weakest kinds of question. The two charts fold away.
+  - **Marks:** "Most often swaps a word for one that looks or sounds similar (17 times)…", with the marks chart folded. Recordings is now called **Every reading**.
+- **Whole school:** the class table and year group strips stay open. "Each year group against the target" folds away, with each year's % in its headline.
+- **Over the years:** the table stays open and the per-year line charts fold away. On one school year's page only the chosen term's bars are open; the other terms and the middle child's line fold away, with their figures in the headline.
+- Mispronounced now counts as an error in the class and student sentences.
+
 ## Reading check 0.12.0 (2026-12-25): fold-away charts on My class and Groups
 - **My class** and **Groups** now lead with the answer, the class or group strip, and the **reading group ideas**. Each chart sits in a card that folds away, with a one-line headline that says what it shows (for example "T1 82% · T2 91% · T3 73% · T4 73%"). Open one to see the chart.
   - Folds start closed. Each computer remembers which ones you open.

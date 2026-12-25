@@ -44,5 +44,29 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
  ok(g.bars, 'the book bars fold is there');
  ok(g.next > 20, 'groups: reading group ideas shown');
  await p.screenshot({ path: '/tmp/fold-grp.png', fullPage: true });
+
+ // One student
+ const kid = await p.evaluate(() => roster.find(s => !s.finished && s.year === '1')?.name);
+ await p.evaluate(n => { wantStudent = n; sumMode = 'one'; openSummaries(true); }, kid); await p.waitForFunction(() => $('#chDiff svg'), null, { timeout: 30000 }); await p.waitForTimeout(800);
+ const o = await p.evaluate(() => ({ diffOpen: !!$('#chDiff svg') && !$('#chDiff').closest('details'), folds: [...document.querySelectorAll('#sumBody details.fold')].map(d => [d.dataset.fold, d.open, d.querySelector('.fHead').textContent]),
+   lines: [...document.querySelectorAll('#sumBody .gActLine')].map(x => x.innerText) }));
+ ok(o.diffOpen, 'one student: difficulty chart open, straight after the tiles');
+ ok(['one-terms', 'one-accspeed', 'one-marks'].every(k => o.folds.some(f => f[0] === k && !f[1] && f[2])), 'one student folds: ' + o.folds.map(f => f[0] + ' = ' + f[2]).join(' | '));
+ ok(o.lines.some(l => /Latest accuracy/.test(l)) && o.lines.some(l => /Most often|No errors/.test(l)), 'one student sentences: ' + o.lines.join(' / ').slice(0, 220));
+ await p.click('details[data-fold="one-accspeed"] > summary'); await p.waitForTimeout(600);
+ ok(await p.evaluate(() => $('#chAcc svg') && $('#chAcc').clientWidth > 200), 'opened Accuracy and speed draws its charts');
+ await p.screenshot({ path: '/tmp/fold-one.png', fullPage: true });
+ // Whole school
+ await p.evaluate(() => { sumMode = 'sch'; openSummaries(true); }); await p.waitForTimeout(2500);
+ const w = await p.evaluate(() => ({ tbl: !!$('.schTbl'), strips: !!$('#schStrips *'), f: $('details[data-fold="sch-target"]'), head: $('details[data-fold="sch-target"] .fHead')?.textContent }));
+ ok(w.tbl && w.strips && w.f && !w.f.open, 'whole school: table and strips open, target charts folded: ' + w.head);
+ await p.screenshot({ path: '/tmp/fold-sch.png', fullPage: true });
+ // Over the years
+ await p.evaluate(() => { sumMode = 'yrs'; yrsSy = ''; openSummaries(true); }); await p.waitForFunction(() => $('.yrsTbl'), null, { timeout: 30000 });
+ ok(await p.evaluate(() => !!$('.yrsTbl') && !!$('details[data-fold="yrs-lines"]') && !$('details[data-fold="yrs-lines"]').open), 'over the years: table open, lines folded');
+ await p.evaluate(() => { yrsSy = '1'; openSummaries(true); }); await p.waitForFunction(() => $('.yrsTiles'), null, { timeout: 30000 });
+ const y = await p.evaluate(() => ({ open: document.querySelectorAll('#sumBody > .card .yrsBarRow:not(.yrsPrev)').length, other: $('details[data-fold="yrs-terms"] .fHead')?.textContent, mid: $('details[data-fold="yrs-mid"] .fHead')?.textContent }));
+ ok(y.open === 1 && y.other && y.mid, `Year 1: one term open, others folded (${y.other}); middle child folded (${y.mid})`);
+ await p.screenshot({ path: '/tmp/fold-y1.png', fullPage: true });
  ok(!errs.length, 'no errors ' + errs.join(' | '));
  console.log(n + ' checks'); await b.close(); })();

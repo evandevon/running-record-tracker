@@ -135,8 +135,8 @@ async function renderYears() {
       return `<tr><td><button class="linkish" data-ysy="${esc(sy)}">${yearLabel(sy)}</button></td><td>${a ? a.Read : '–'}</td>${cmp.map((y, i) => { const r = g(y, sy), v = pct(r); return `<td${i === cmp.length - 1 ? ' class="yrsNow"' : ''}>${v === '' ? (r && r['Not measured'] ? '<span class="note">not measured</span>' : '–') : `${v}%${dag(r)}`}</td>`; }).join('')}
         ${prev ? `<td>${yrsChange(pct(a), pct(b))}</td>` : ''}<td>${measuredNone ? '<span class="note">no ⚑ markers</span>' : termsTxt2(a && a['Middle child (terms)'])}</td>${prev ? `<td class="note">${termsTxt2(b && b['Middle child (terms)'])}</td>` : ''}</tr>`; }).join('')}
     </tbody></table>${yrsHow()}</div>
-    <div class="yrsGrid">${sys.filter(sy => [...F.values()].some(r => r['School year'] === sy && r['Middle child (terms)'] !== '')).map(sy => `<div class="card"><button class="linkish yrsCardH" data-ysy="${esc(sy)}">${yearLabel(sy)}</button>${yrsLine(F, sy, cmp)}</div>`).join('')}</div>
-    ${yrsLegend(cmp)}<p class="note">Each line is the middle child of that year’s ${'year group'}, in terms ahead (+) or behind (−) expected. 0 = exactly where expected. Tap a school year for more.</p>
+    ${foldHtml('yrs-lines', 'Each year group, term by term', `the middle child’s line for ${cmp.join(', ')}`, `<div class="yrsGrid">${sys.filter(sy => [...F.values()].some(r => r['School year'] === sy && r['Middle child (terms)'] !== '')).map(sy => `<div class="card"><button class="linkish yrsCardH" data-ysy="${esc(sy)}">${yearLabel(sy)}</button>${yrsLine(F, sy, cmp)}</div>`).join('')}</div>
+    ${yrsLegend(cmp)}<p class="note">Each line is the middle child of that year’s ${'year group'}, in terms ahead (+) or behind (−) expected. 0 = exactly where expected. Tap a school year for more.</p>`)}
     <p class="note">${esc(FIG_FILE)} in your folder holds these figures (counts only, no names). They’re saved when a new school year starts, or from Admin › Save this year’s figures.</p>`;
 }
 function renderYearGroup(F, sy, cmp, termChips, dag) {
@@ -147,15 +147,18 @@ function renderYearGroup(F, sy, cmp, termChips, dag) {
     : `<b>${d >= 5 ? 'Yes.' : d <= -5 ? 'No.' : 'About the same.'}</b> ${p(a)}% of ${yearLabel(sy)} were on track or above ${at}, against ${p(b)}% of last year’s ${yearLabel(sy)} at the same point. The middle child is ${termsTxt2(a['Middle child (terms)'])}; last year’s was ${termsTxt2(b['Middle child (terms)'])}.`;
   const stack = (r, h, lab) => { if (!r) return '<div class="note">–</div>'; const ks = ['wb', 'b', 'ok', 'a'], v = { wb: r['Well below'], b: r.Below, ok: r['On track'], a: r.Above };
     return `<div class="yrsStack" style="height:${h}px">${ks.map(k => `<div style="flex:${v[k]} 1 0;background:var(--st-${k})" title="${ST[k].t}: ${v[k]}">${lab && v[k] ? v[k] : ''}</div>`).join('')}</div>`; };
-  const bars = [1, 2, 3, 4].filter(t => g(thisYear, t) || (prev && g(prev, t))).map(t => `<div class="yrsBarRow"><b>Term ${t}</b><span class="note">${thisYear}</span>${stack(g(thisYear, t), 26, true)}<b class="r">${p(g(thisYear, t)) === '' ? '–' : p(g(thisYear, t)) + '%'}</b></div>
-    ${prev ? `<div class="yrsBarRow yrsPrev"><span></span><span class="note">${prev}</span>${stack(g(prev, t), 16, false)}<span class="r note">${p(g(prev, t)) === '' ? '–' : p(g(prev, t)) + '%'}${dag(g(prev, t))}</span></div>` : ''}`).join('');
+  const barT = t => `<div class="yrsBarRow"><b>Term ${t}</b><span class="note">${thisYear}</span>${stack(g(thisYear, t), 26, true)}<b class="r">${p(g(thisYear, t)) === '' ? '–' : p(g(thisYear, t)) + '%'}</b></div>
+    ${prev ? `<div class="yrsBarRow yrsPrev"><span></span><span class="note">${prev}</span>${stack(g(prev, t), 16, false)}<span class="r note">${p(g(prev, t)) === '' ? '–' : p(g(prev, t)) + '%'}${dag(g(prev, t))}</span></div>` : ''}`;
+  const tsAll = [1, 2, 3, 4].filter(t => g(thisYear, t) || (prev && g(prev, t))), others = tsAll.filter(t => t !== yrsTerm);
+  const bars = (tsAll.includes(yrsTerm) ? barT(yrsTerm) : '');
   $('#sumBody').innerHTML = `<p><button class="linkish" data-ysy="">‹ All school years</button></p><h2 class="yrsH">Is ${yearLabel(sy)} doing better than last year’s ${yearLabel(sy)}?</h2><p class="yrsAns">${answer}</p>${termChips}
     <div class="yrsTiles"><div class="tile"><b>${p(a) === '' ? '–' : p(a) + '%'}</b><span>on track or above${b ? ` (${prev}: ${p(b) === '' ? '–' : p(b) + '%'})` : ''}</span></div>
       <div class="tile"><b>${a ? a['Well below'] : '–'}</b><span>well below${b ? ` (${prev}: ${b['Well below']})` : ''}</span></div>
       <div class="tile"><b>${a ? a.Read : '–'}</b><span>read that term${b ? ` (${prev}: ${b.Read})` : ''}</span></div>
       <div class="tile"><b>${termsTxt2(a && a['Middle child (terms)'])}</b><span>middle child${b ? ` (${prev}: ${termsTxt2(b['Middle child (terms)'])})` : ''}</span></div></div>
-    <div class="yrsTwo"><div class="card"><h3>Where ${yearLabel(sy)} sits against expected, each term</h3>${stLegend(['wb', 'b', 'ok', 'a'])}${bars}${howD('Each bar counts the children read that term by status, on their latest book read at 90%+. The thin bar under it is last year’s ' + yearLabel(sy) + ' in the same term.')}</div>
-      <div class="card"><h3>Middle child, terms ahead or behind</h3>${yrsLine(F, sy, cmp, 460, 260)}${yrsLegend(cmp)}</div></div>${yrsHow()}`;
+    <div class="card"><h3>Where ${yearLabel(sy)} sits against expected ${yrsTerm === 4 ? 'at the end of Term 4' : `in Term ${yrsTerm}`}</h3>${stLegend(['wb', 'b', 'ok', 'a'])}${bars || '<p class="note">No figures for this term.</p>'}${howD('Each bar counts the children read that term by status, on their latest book read at 90%+. The thin bar under it is last year’s ' + yearLabel(sy) + ' in the same term.')}</div>
+    ${others.length ? foldHtml('yrs-terms', 'The other terms', others.map(t => `T${t} ${p(g(thisYear, t)) === '' ? '–' : p(g(thisYear, t)) + '%'}`).join(' · '), `<div class="card">${others.map(barT).join('')}</div>`) : ''}
+    ${foldHtml('yrs-mid', 'Middle child, terms ahead or behind', `${thisYear}: ${termsTxt2(a && a['Middle child (terms)'])}${b ? ` · ${prev}: ${termsTxt2(b['Middle child (terms)'])}` : ''}`, `<div class="card">${yrsLine(F, sy, cmp, 460, 260)}${yrsLegend(cmp)}</div>`)}${yrsHow()}`;
 }
 $('#sumBody').addEventListener('click', e => {
   const b = e.target.closest('[data-ysy],[data-yterm]'); if (!b || sumMode !== 'yrs') return;
