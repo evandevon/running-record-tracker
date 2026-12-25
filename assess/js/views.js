@@ -119,21 +119,26 @@ function guideSeries(G) {
 }
 
 /* ---------- My class: the overview ---------- */
-function classOverviewHtml(rows) {
+function classAnswerHtml(rows) {
   const n = rows.length, ok = rows.filter(r => okOrAbove(r.s)).length, fin = rows.filter(r => r.s === 'f').length, nm = rows.filter(r => r.s === 'nm').length, mN = rows.filter(r => measured(r.s)).length;
   const behind = rows.filter(r => r.s === 'b' || r.s === 'wb'), stale = behind.filter(r => !r.z || Date.now() - r.z.when >= 28 * 864e5).length, never = rows.filter(r => r.s === 'n').length;
   const order = [...rows].sort((a, b) => { const g = r => r.s === 'f' ? 3 : r.s === 'n' ? 0 : r.s === 'b' || r.s === 'wb' ? 1 : 2;
     return g(a) - g(b) || (a.z ? +a.z.when : 0) - (b.z ? +b.z.when : 0); });
   return `<div class="answer"><b>${mN ? `${ok} of ${mN} ${mN === 1 ? 'is' : 'are'} on track for their age.` : 'Nobody here can be compared with their age yet.'}</b>${fin ? ` ${fin} ${fin === 1 ? 'is' : 'are'} beyond decodables.` : ''}${nm ? ` ${nm} can’t be measured: their year has no ⚑ expectations.` : ''}
-      ${behind.length ? `${behind.length} ${behind.length === 1 ? 'is' : 'are'} behind${stale ? `, and ${stale} of them ${stale === 1 ? 'hasn’t' : 'haven’t'} been read for 4 weeks or more` : ''}.` : 'Nobody is behind.'}${never ? ` ${never} ${never === 1 ? 'hasn’t' : 'haven’t'} been read yet.` : ''}</div>
-    <div class="ovRow">
+      ${behind.length ? `${behind.length} ${behind.length === 1 ? 'is' : 'are'} behind${stale ? `, and ${stale} of them ${stale === 1 ? 'hasn’t' : 'haven’t'} been read for 4 weeks or more` : ''}.` : 'Nobody is behind.'}${never ? ` ${never} ${never === 1 ? 'hasn’t' : 'haven’t'} been read yet.` : ''}</div>`;
+}
+function classOrderHtml(rows) {
+  const n = rows.length;
+  const order = [...rows].sort((a, b) => { const g = r => r.s === 'f' ? 3 : r.s === 'n' ? 0 : r.s === 'b' || r.s === 'wb' ? 1 : 2;
+    return g(a) - g(b) || (a.z ? +a.z.when : 0) - (b.z ? +b.z.when : 0); });
+  return `
       <section class="card sumCard"><h3>The whole class, in reading order</h3><p class="note">Start at the top. ${n} children; scroll for the rest.</p>
         <div class="prio"><table><thead><tr><th>Child</th><th>Last read</th><th>Last book was</th><th>For their age</th></tr></thead><tbody>
         ${order.map(r => `<tr${r.s === 'f' ? ' class="fin"' : ''}><td><button class="linkbtn" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></td><td>${r.s === 'f' ? '–' : wksAgo(r.z && r.z.when)}</td><td>${r.s === 'f' ? `Finished decodables ${esc(r.st.finished)}` : fitChip(r.z)}</td><td>${ageChip(r.s, r.R, r.st)}</td></tr>`).join('')}</tbody></table></div>
-        ${howP('Never read first, then children behind for their age, then everyone else; in each, longest since their last reading first. Beyond decodables sit at the bottom.<br><b>Last book was</b>: accuracy on their latest book. ↑ Too easy 95%+ (move up a level) · ✓ Just right 90–94% (stay) · ↓ Too hard under 90% (step down).<br><b>For their age</b>: their latest book read at 90% or better, against where their year should be this term. Within half a term = on track.')}</section>
-      <section class="card sumCard"><h3>What the class gets wrong</h3><p class="note" id="clsErrSub">Share of all errors this term.</p><div id="clsErr"><p class="note">Counting…</p></div>
-        ${howP(`Every error marked in this class’s readings in Term ${curTerm()}, grouped by mark. Self-corrections, hesitations and sounding out aren’t errors, so they aren’t counted.`)}</section>
-    </div>`;
+        ${howP('Never read first, then children behind for their age, then everyone else; in each, longest since their last reading first. Beyond decodables sit at the bottom.<br><b>Last book was</b>: accuracy on their latest book. ↑ Too easy 95%+ (move up a level) · ✓ Just right 90–94% (stay) · ↓ Too hard under 90% (step down).<br><b>For their age</b>: their latest book read at 90% or better, against where their year should be this term. Within half a term = on track.')}
+        <p class="gActLine" id="clsErrLine"></p>
+        ${foldHtml('cls-err', 'What the class gets wrong', 'counting…', `<p class="note" id="clsErrSub">Share of all errors this term.</p><div id="clsErr"><p class="note">Counting…</p></div>
+        ${howP(`Every error marked in this class’s readings in Term ${curTerm()}, grouped by mark. Self-corrections, hesitations and sounding out aren’t errors, so they aren’t counted.`)}`, { headId: 'fhErr' })}</section>`;
 }
 let clsErrRun = 0;
 async function drawClassOverview(rows) {
@@ -144,10 +149,14 @@ async function drawClassOverview(rows) {
       const w = parseCsv(await f.text()), cM = (w[0] || []).indexOf('Marks');
       for (const row of w.slice(1)) for (const t of String(row[cM] || '').split(';').map(s => s.trim()).filter(Boolean)) if (ERRORS.has(t) || t === 'Inserted') { counts[t] = (counts[t] || 0) + 1; total++; } } }
   if (run !== clsErrRun || !$('#clsErr')) return;
-  if (!total) { $('#clsErr').innerHTML = `<p class="note">No errors marked in Term ${curTerm()} yet.</p>`; return; }
+  if (!total) { $('#clsErr').innerHTML = `<p class="note">No errors marked in Term ${curTerm()} yet.</p>`; if ($('#fhErr')) $('#fhErr').textContent = 'no errors marked this term'; if ($('#clsErrLine')) $('#clsErrLine').textContent = ''; return; }
   $('#clsErrSub').textContent = `Share of all errors this term (${total}).`;
-  const ks = Object.keys(counts).sort((a, b) => counts[b] - counts[a]), mx = counts[ks[0]];
-  $('#clsErr').innerHTML = ks.map(t => `<div class="hbar" title="${esc(t)}: ${counts[t]}"><span class="hl">${esc(t)}</span><span class="ht"><i style="width:${(counts[t] / mx * 100).toFixed(1)}%;background:var(${VAR[t]})"></i></span><b>${Math.round(counts[t] / total * 100)}%</b></div>`).join('');
+  const ks = Object.keys(counts).sort((a, b) => counts[b] - counts[a]), mx = counts[ks[0]], pc = t => Math.round(counts[t] / total * 100);
+  $('#clsErr').innerHTML = ks.map(t => `<div class="hbar" title="${esc(t)}: ${counts[t]}"><span class="hl">${esc(t)}</span><span class="ht"><i style="width:${(counts[t] / mx * 100).toFixed(1)}%;background:var(${VAR[t]})"></i></span><b>${pc(t)}%</b><span class="note">${counts[t]} of ${total}</span></div>`).join('');
+  // the sentence under the reading order, tied to the reading group idea that works on it
+  const tip = { Substituted: 'a word that looks or sounds similar. The <b>Slow down and self-check</b> idea works on this', Omitted: 'The <b>Slow down and self-check</b> idea works on this', Told: 'The <b>Decoding</b> idea works on this', Inserted: 'The <b>Slow down and self-check</b> idea works on this' }[ks[0]];
+  if ($('#clsErrLine')) $('#clsErrLine').innerHTML = `<b>Most mistakes are ${esc(({ Substituted: 'swapped words', Omitted: 'skipped words', Told: 'words they were told', Inserted: 'added words' })[ks[0]] || ks[0].toLowerCase())}</b> (${pc(ks[0])}% of ${total} errors this term)${tip ? `. ${tip.replace(/^a word/, 'Usually a word')}` : ''}.`;
+  if ($('#fhErr')) $('#fhErr').textContent = ks.slice(0, 3).map(t => `${t} ${pc(t)}%`).join(' · ');
 }
 /* ---------- My class: how the class has moved (middle-half band, middle line, expected; tap names for lines) ---------- */
 let bandSel = [];

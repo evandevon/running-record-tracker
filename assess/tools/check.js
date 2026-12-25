@@ -17,7 +17,7 @@ for (const f of files) {
   }
 }
 const allJs = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-const ids = new Set([...(html + allJs).matchAll(/id="([\w-]+)"|\.id = '([\w-]+)'/g)].map(m => m[1] || m[2]));
+const ids = new Set([...(html + allJs).matchAll(/id="([\w-]+)"|\.id = '([\w-]+)'|headId: '([\w-]+)'/g)].map(m => m[1] || m[2] || m[3]));
 for (const m of allJs.matchAll(/\$\('#([\w-]+)'\)/g)) if (!ids.has(m[1])) problems.push(`$('#${m[1]}') has no element`);
 const htmlIds = [...html.matchAll(/id="([\w-]+)"/g)].map(m => m[1]);
 for (const id of new Set(htmlIds)) if (htmlIds.filter(x => x === id).length > 1 && id !== 'sheetPrint') problems.push(`id="${id}" is used twice in index.html`);

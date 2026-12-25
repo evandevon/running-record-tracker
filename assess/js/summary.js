@@ -47,9 +47,11 @@ async function exportSummaryPdf() {
   if (!who) { say('Choose a student or a group first.'); return; }
   const b = $('#sumPrint'), was = b.textContent; b.disabled = true; b.textContent = 'Making the PDF…';
   try {
+    const restore = openAllFolds($('#sumBody')); redrawSum(true); await new Promise(r => setTimeout(r, 60));
     const box = document.createElement('div'); box.className = 'sheet-render sumPdf'; box.style.width = '1100px';
     const today = new Date(), ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     box.innerHTML = `<div class="pdfHead"><b>${one ? 'Reading summary' : 'Group reading summary'}: ${esc(who)}</b><span>Made ${fmtDate(today)} with Reading check · from the readings saved in ${esc(root ? root.name : '')}</span></div>` + $('#sumBody').innerHTML;
+    restore(); setTimeout(() => redrawSum(true), 60);
     for (const x of box.querySelectorAll('.gJump')) x.remove();
     for (const d of box.querySelectorAll('details')) d.open = true;
     for (const x of box.querySelectorAll('.player, audio, #plNow, .sumTbl td:first-child, .sumTbl th:first-child, .sumTbl td:last-child, .sumTbl th:last-child, .grpTbl .linkbtn ~ *')) x.remove();
@@ -350,7 +352,7 @@ const GTABS = [
   { k: 'tbl', t: 'Table', q: 'Every student, every number' }];
 let grpRows = [], grpG = [];
 // the sections of each tab (Groups adds a prioritised list and a comparison first; My class swaps some parts for its own)
-const secsFor = mode => mode === 'grp' ? [{ k: 'prio', t: 'Prioritised list', q: 'Who should I look at first?' }, { k: 'cmp', t: 'Compare groups', q: 'Are our groups catching up with the rest of their year?' }, ...GTABS] : GTABS;
+const secsFor = mode => mode === 'grp' ? [GTABS[0], { k: 'prio', t: 'Prioritised list', q: 'Who should I look at first?' }, { k: 'cmp', t: 'Compare groups', q: 'Are our groups catching up with the rest of their year?' }, ...GTABS.slice(1)] : GTABS;
 function renderGroups() {
   const G = curGroups(), cls = sumMode === 'cls';
   if (!G.length) { grpG = []; grpRows = [];
@@ -370,56 +372,57 @@ function renderGroups() {
   const SECS = secsFor(sumMode);
   const intro = k => { const t = SECS.find(x => x.k === k); return `<div class="gIntro"><h2>${t.t}</h2><p>${cls && k === 'ov' ? 'How is my class going?' : t.q}</p></div>`; };
   const how = t => howD(t);
-  const ovBody = cls ? classOverviewHtml(rows) : `
-    <div class="tiles gTiles">
-      ${tile('Students', students.length, `${rows.filter(r => r.R.length).length} with readings`)}
-      <div class="tile bigTile"><span>On track or above</span><b>${okPct != null ? okPct + '%' : '–'}</b><small>${withS.length ? `${okN} of ${withS.length} · target ${tgt}%${okPct >= tgt ? ' <span class="st st-ok">● at target</span>' : ''}` : 'no readings with an expectation yet'}</small></div>
-      ${tile('Below or well below', below + wbelow, `${ST.b.i} Below ${below} · ${ST.wb.i} Well below ${wbelow}`)}
-      ${tile(`Not heard in Term ${curTerm()}`, notHeard.length, notHeard.length ? esc(notHeard.slice(0, 3).map(r => r.st.name).join(', ')) + (notHeard.length > 3 ? ` +${notHeard.length - 3} more` : '') : 'everyone has been heard')}
-    </div>
+  // The mix (25 Dec 2026, Ev): the sentence, the actions and the strip that explains them are open; every chart behind them
+  // is in a fold whose header gives its headline (fold.js). Removed: the Groups dot strip and the week grid (each repeated
+  // something beside it). Groups' tiles became the answer sentence.
+  const strip = `<section class="card sumCard gStrip"><div id="gSnap"></div><p class="note">${stLegend()}</p></section>`;
+  const gAnswer = `<div class="answer"><b>${withS.length ? `${okN} of ${withS.length} ${G.length === 1 ? 'in ' + esc(G[0].name) + ' ' : ''}${withS.length === 1 ? 'is' : 'are'} on track or above (${okPct}%; target ${tgt}%).` : 'Nobody here can be compared with their age yet.'}</b>
+    ${wbelow ? ` ${wbelow} well below,` : ''}${below ? ` ${below} below.` : wbelow ? '' : ' Nobody is below.'}${notHeard.length ? ` ${notHeard.length === 1 ? esc(notHeard[0].st.name) + ' hasn’t' : notHeard.length + ' haven’t'} been heard in Term ${curTerm()}.` : ''}</div>`;
+  const worst = rows.filter(r => r.d && r.expNow != null && r.s !== 'f').sort((x, y) => (x.d.diff - x.expNow) - (y.d.diff - y.expNow))[0];
+  const ovBody = (cls ? classAnswerHtml(rows) : gAnswer) + strip + (cls ? '' : foldHtml('g-bars', 'Highest difficulty each child reads',
+      worst && worst.d.diff < worst.expNow ? `${esc(worst.st.name)} is furthest below expected (${worst.d.diff} against ${worst.expNow})` : 'everyone is at or above expected',
+      `<section class="card sumCard"><div class="chart" id="gBars"></div><div class="slegend" id="lgB"></div>
+      <p class="note">Sorted from hardest to easiest. Each bar is the hardest passage the child has read with 90%+ accuracy. Striped: not at 90% yet, so it shows the hardest they’ve tried. <b>?</b> = not read yet. The dotted line is what’s expected this term (Term ${curTerm()}).</p></section>`));
+  const why = foldHtml(`${sumMode}-why`, 'Why these groups?', 'accurate, fluent, understands: for each child, then the two charts', `<div id="gWhy"></div>
     <div class="gGrid">
-      ${card(`How ${G.length === 1 ? esc(G[0].name) + ' is' : 'each group is'} tracking`, `<div id="gSnap"></div><p class="note">${stLegend()} Each student’s latest book read at 90% or better, against what the ⚑ markers expected that term. Beyond decodables and Not measured are counted on their own, not as on track.</p>`, 'span2')}
-      ${card('Highest difficulty each student reads', `<div class="chart" id="gBars"></div><div class="slegend" id="lgB"></div>
-        <p class="note">Each bar is the hardest passage the student has read with 90%+ accuracy (instructional or easy). Striped: not at 90% yet, so it shows the hardest they’ve tried. <b>?</b> = not read yet. Expected is for the current term (Term ${curTerm()}).</p>`, 'span2')}
-    </div>`;
-  $('#sumBody').innerHTML = `${sumMode === 'grp' ? `<p class="showing" id="gShowing">${esc(showingLine(G, students))}</p>` : ''}<nav class="gJump" aria-label="Jump to a section">${SECS.map(t => `<a href="#gs-${t.k}">${t.t}</a>`).join('')}</nav>
-  ${sumMode === 'grp' ? `<div class="gPanel" id="gs-prio" data-panel="prio">${intro('prio')}${prioHtml(rows)}</div>
-  <div class="gPanel" id="gs-cmp" data-panel="cmp">${intro('cmp')}${cmpHtml(G)}</div>` : ''}
-  <div class="gPanel" id="gs-ov" data-panel="ov">${intro('ov')}${ovBody}</div>
-  <div class="gPanel" id="gs-help" data-panel="help">${intro('help')}
-    <section class="card sumCard nextSteps"><h3>${cls ? 'Reading group ideas' : 'Next steps'}</h3>${cls ? '<p class="note">Ideas only: nothing here changes your groups. Use them or don’t.</p>' : ''}<div id="gNext"></div>
-      ${cls ? how('From each child’s latest reading, using the two charts below. Under 90% accuracy, or low on both → Decoding. Accurate but slower than the fluency line → Fluency. Quick but making errors → Slow down and self-check. Reads well but under the “understands” line → Understanding. Accurate and fluent → Move up. Finished the program → Beyond decodables. Fewer than 2 readings → Read again first (and in no other group). A child can appear in two of the first five.')
-        : '<p class="note">From the two charts below: each student’s latest reading, grouped by what to teach. A child can appear twice.</p>'}</section>
-    <div class="gGrid">
-      ${card('Accuracy and fluency', `<div class="quadSet"><label>Accurate from <input type="number" id="qAcc" min="80" max="100" step="1">%</label><label>Fluent from <input type="number" id="qWc" min="5" max="250" step="1"> WCPM</label><button class="btn sm" id="qReset">Reset</button><span class="note" id="qNote"></span></div>
+      ${card('Accuracy and speed', `<div class="quadSet"><label>Accurate from <input type="number" id="qAcc" min="80" max="100" step="1">%</label><label>Fluent from <input type="number" id="qWc" min="5" max="250" step="1"> WCPM</label><button class="btn sm" id="qReset">Reset</button><span class="note" id="qNote"></span></div>
         <div class="chart" id="gQuad"></div><div class="slegend" id="lgQ"></div><div id="gQuadLists"></div>
-        <p class="note">Across is accuracy, up is words correct per minute (WCPM), colour is how it compared with expected. Compare children reading similar difficulty: a harder passage lowers both numbers.</p>`)}
-      ${card('Fluency and comprehension', `<div class="quadSet"><label>Understands from <input type="number" id="qComp" min="10" max="100" step="5">% of questions</label></div>
+        <p class="note">Each corner is a reading group idea. Across is accuracy, up is words correct per minute (WCPM); dot colour is how they compare with expected. Compare children reading similar difficulty: a harder passage lowers both numbers.</p>`)}
+      ${card('Speed and understanding', `<div class="quadSet"><label>Understands from <input type="number" id="qComp" min="10" max="100" step="5">% of questions</label></div>
         <div class="chart" id="gComp"></div><div class="slegend" id="lgC"></div><div id="gCompLists"></div>
-        <p class="note">Across is speed compared with what’s typical for that difficulty (100% = typical, from all readings in your folder at about the same difficulty). Up is the % of questions right (½ marks count half).</p>`)}
-      ${cls ? '' : card('Every student: behind or ahead of expected', '<div id="gDots"></div>', 'span2')}
-    </div></div>
+        <p class="note">Each corner is a reading group idea. Across is speed compared with what’s typical for that difficulty (100% = typical, from all readings in your folder at about the same difficulty). Up is the % of questions right (½ marks count half).</p>`)}
+    </div>`);
+  const stale = rows.filter(r => (r.s === 'b' || r.s === 'wb') && (!r.z || Date.now() - r.z.when >= 28 * 864e5));
+  $('#sumBody').innerHTML = `${sumMode === 'grp' ? `<p class="showing" id="gShowing">${esc(showingLine(G, students))}${G.some(g => g.rest) ? '' : ` <span class="note">Tick a group above to compare it with the rest of ${esc(yrName(grpYear))}.</span>`}</p>` : ''}<nav class="gJump" aria-label="Jump to a section">${SECS.filter(t => t.k !== 'cmp' || G.some(g => g.rest)).map(t => `<a href="#gs-${t.k}">${t.t}</a>`).join('')}</nav>
+  ${sumMode === 'grp' ? `<div class="gPanel" id="gs-ov" data-panel="ov">${ovBody}</div>
+  <div class="gPanel" id="gs-prio" data-panel="prio">${intro('prio')}${prioHtml(rows)}</div>
+  ${G.some(g => g.rest) ? `<div class="gPanel" id="gs-cmp" data-panel="cmp">${intro('cmp')}${cmpHtml(G)}</div>` : ''}` : `<div class="gPanel" id="gs-ov" data-panel="ov">${ovBody}</div>`}
+  <div class="gPanel" id="gs-help" data-panel="help">${intro('help')}
+    <section class="card sumCard nextSteps"><h3>Reading group ideas</h3><p class="note">Ideas only: nothing here changes your groups. Use them or don’t.</p><div id="gNext"></div>
+      ${why}
+      ${how('From each child’s latest reading. Under 90% accuracy, or low on both accuracy and speed → Decoding. Accurate but slower than the fluency line → Fluency. Quick but making errors → Slow down and self-check. Reads well but under the “understands” line → Understanding. Accurate and fluent → Move up. Each child is in one idea; finished readers are in Beyond decodables, and children with fewer than 2 readings in Read again first. The lines can be changed in “Why these groups?”.')}</section>
+    ${cls ? classOrderHtml(rows) : ''}</div>
   <div class="gPanel" id="gs-words" data-panel="words">${intro('words')}
     <section class="card sumCard"><h3>Suggested words for each child</h3>
       <div class="bar cwBar">${SUG_KINDS.map(K => `<label class="cwTick"><input type="checkbox" data-cwk="${K.k}"${cwKinds[K.k] ? ' checked' : ''}> <span class="cwK" style="--c:${K.c}">${K.t}</span></label>`).join('')}
         <button class="btn sm pri" id="cwPrint">Print word cards</button><span class="note">Four children to an A4 page, ready to cut out and hand out.</span></div>
-      <div id="gWords"></div>
-      ${how('The same suggestions as on each child’s own summary, from every word they’ve read in a passage (names left out). <b>Known</b>: read with no marks the last two times. <b>Trickier</b>: self-corrected, hesitated, sounded out or wrong at some point. <b>Very hard</b>: wrong more than once, or told last time. On the printout they’re called “Words I can read”, “Words to practise” and “Challenge words”. Untick a list to leave it off.')}</section></div>
+      ${foldHtml('words', 'Each child’s words', `${rows.filter(r => r.s !== 'f').length} children`, '<div id="gWords"></div>')}
+      ${how('The same suggestions as on each child’s own summary, from every word they’ve read in a passage (names left out). <b>Known</b>: read with no marks the last two times. <b>Trickier</b>: self-corrected, hesitated, sounded out or wrong at some point. <b>Very hard</b>: wrong more than once, or told last time.')}</section></div>
   <div class="gPanel" id="gs-prog" data-panel="prog">${intro('prog')}
-    ${cls ? card('How the class has moved this year', `<p class="note">Tap names to draw their own line. Tap again to take it away.</p><div class="nameChips" id="bandNames"></div><div class="chart" id="gBand"></div><div class="slegend" id="lgBand"></div>
-      ${how('For each term, every child’s latest book read at 90% or better is placed on the difficulty scale (4 points = 1 term). The shaded band runs from the child a quarter of the way up to the child three quarters up; the dark line is the middle child. The dashed line is where their year should be at the end of each term.')}`) : ''}
-    ${card('% on track or above, term by term', `<div class="quadSet"><label>School target <input type="number" id="tgtPct" min="10" max="100" step="5">% on track or above</label></div>
+    <section class="card sumCard gAct"><p class="gActLine" id="gProgLine">Working it out…</p>${stale.length ? `<button class="btn pri" id="gRecStale">● Record the ${stale.length} behind</button>` : ''}</section>
+    ${foldHtml(`${sumMode}-trend`, '% on track or above, term by term', '', `<section class="card sumCard"><div class="quadSet"><label>School target <input type="number" id="tgtPct" min="10" max="100" step="5">% on track or above</label></div>
       <div class="trendCards" id="gTrend"></div>
-      <p class="note">Of the students read each term, how many were on track or above (their latest book read at 90%+ that term, against that term’s ⚑ expectation). Dotted green = the school target. <i>n</i> = students read. A hollow dot means fewer than half were read.</p>`)}
-    <div class="gGrid">
-      ${cls ? '' : card('Average difficulty by term', `<div class="chart" id="gDiff"></div><div class="slegend" id="lgG"></div><p class="note">Each point is a grouping’s average for one term. Dashed lines show what’s expected for the same students.</p>`, 'span2')}
+      <p class="note">Of the students read each term, how many were on track or above (their latest book read at 90%+ that term, against that term’s ⚑ expectation). Dotted green = the school target. <i>n</i> = students read. A hollow dot means fewer than half were read.</p></section>`, { headId: 'fhTrend' })}
+    ${cls ? foldHtml('cls-band', 'The class over the year', '', `<section class="card sumCard"><p class="note">Tap names to draw their own line. Tap again to take it away.</p><div class="nameChips" id="bandNames"></div><div class="chart" id="gBand"></div><div class="slegend" id="lgBand"></div>
+      ${how('For each term, every child’s latest book read at 90% or better is placed on the difficulty scale (4 points = 1 term). The shaded band runs from the child a quarter of the way up to the child three quarters up; the dark line is the middle child. The dashed line is where their year should be at the end of each term.')}</section>`, { headId: 'fhBand' })
+      : foldHtml('grp-diff', 'Average difficulty by term', '', `<section class="card sumCard"><div class="chart" id="gDiff"></div><div class="slegend" id="lgG"></div><p class="note">Each point is a grouping’s average for one term. Dashed lines show what’s expected for the same students.</p></section>`, { headId: 'fhDiff' })}
+    ${foldHtml(`${sumMode}-accspeed`, 'Accuracy and speed', '', `<div class="gGrid">
       ${card('Average accuracy % by term', '<div class="chart sm" id="gAcc"></div><div class="slegend" id="lgGa"></div>')}
       ${card('Average WCPM by term', `<div class="chart sm" id="gWcpm"></div><div class="slegend" id="lgGw"></div><p class="note">Dashed: typical words correct per minute for their year and term. ${WCPM_SRC}; a guide only, as these passages are decodable texts.</p>`)}
-    </div></div>
-  <div class="gPanel" id="gs-cov" data-panel="cov">${intro('cov')}
-    ${card('Who’s been heard, and when', '<div id="gCover"></div>')}</div>
+    </div>`, { headId: 'fhAcc' })}</div>
+  <div class="gPanel" id="gs-cov" data-panel="cov">${intro('cov')}<section class="card sumCard gAct" id="gCover"></section></div>
   <div class="gPanel" id="gs-tbl" data-panel="tbl">${intro('tbl')}
-    <section class="card sumCard"><h3>Students</h3><p class="note">Tap a name for their own summary. Tap a heading to sort.</p>
+    ${foldHtml('tbl', `All ${rows.length} students`, 'every number for each child: tap a name for their summary, a heading to sort', `<section class="card sumCard">
       <div class="tblWrap"><table class="yg grpTbl"><thead><tr>${['Student', 'Class', 'Year', 'Groups', 'Readings', 'Difficulty read well', 'Expected then', 'Status', 'Terms', 'Change', 'Accuracy', 'WCPM', 'Comprehension', 'Last read'].map((h, i) => `<th data-sort="${i}">${h}</th>`).join('')}</tr></thead><tbody>
       ${rows.map(r => { const last = r.z ? r.z.when : null, days = last ? Math.floor((now - last) / 864e5) : null, off = r.d ? termsOff(r.d.diff, r.expNow) : null, c = [...r.R].reverse().find(x => x.comp != null);
         return `<tr class="stRow"${r.s ? ` style="--c:${stColour(r.s)}"` : ''}><td><button class="linkbtn" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></td><td>${esc(r.st.cls)}</td><td>${esc(r.st.year)}</td><td>${esc((r.st.groups || []).join('; '))}</td><td data-v="${r.R.length}">${r.R.length}</td>
@@ -429,7 +432,7 @@ function renderGroups() {
         <td data-v="${r.z && r.z.wcpm != null ? r.z.wcpm : -1}">${r.z && r.z.wcpm != null ? r.z.wcpm : '–'}${r.z && wcpmGuide(r.z.year, r.z.term) != null ? ` <span class="note">typical ${wcpmGuide(r.z.year, r.z.term)}</span>` : ''}</td><td data-v="${c ? c.comp : -1}">${c ? c.comp + '%' : '–'}</td>
         <td data-v="${days ?? 99999}"><span class="lastRead ${days == null ? 'never' : days < 1 ? 'today' : 'past'}">${last ? fmtDate(last) : 'never'}</span></td></tr>`; }).join('')}
       </tbody></table></div>
-      <details class="how"><summary>How it’s worked out</summary><div>Difficulty read well = their latest book read at 90% accuracy or better. Status compares it with what their year should read that term (within 2 points = on track). Beyond decodables (finished) and Not measured (no ⚑ markers for their year) aren’t counted as on track.</div></details></section></div>`;
+      <details class="how"><summary>How it’s worked out</summary><div>Difficulty read well = their latest book read at 90% accuracy or better. Status compares it with what their year should read that term (within 2 points = on track). Beyond decodables (finished) and Not measured (no ⚑ markers for their year) aren’t counted as on track.</div></details></section>`)}</div>`;
   drawAllG();
 }
 function drawAllG() { for (const t of secsFor(sumMode)) drawGTab(t.k); }
@@ -437,31 +440,31 @@ function drawAllG() { for (const t of secsFor(sumMode)) drawGTab(t.k); }
 function drawGTab(k) {
   const G = grpG, rows = grpRows; if (!G.length || !document.querySelector(`.gPanel[data-panel="${k}"]`)) return;
   if (k === 'prio' || k === 'cmp') { drawGroupExtras(k); return; }
-  if (k === 'ov' && sumMode === 'cls') { drawClassOverview(rows); return; }
   if (k === 'ov') {
     classSnapshot($('#gSnap'), G.map((g, i) => ({ g, colour: SERIES[i], rows: rows.filter(r => g.has(r.st)) })), 'strips');
+    if (sumMode === 'cls') { drawClassOverview(rows); return; }
     barChart($('#gBars'), rows.map(r => {
       const ok = r.R.filter(x => x.diff != null && (x.acc == null || x.acc >= 90)), tried = r.R.filter(x => x.diff != null);
       const top = a => a.reduce((m, x) => !m || x.diff > m.diff ? x : m, null), best = top(ok) || top(tried);
       return { name: r.st.name, best, reached: !!top(ok), exp: expected(r.st.year, curTerm()), year: r.st.year };
-    }), $('#lgB'));
+    }).sort((a, b) => (b.best ? b.best.diff : -1) - (a.best ? a.best.diff : -1)), $('#lgB'));
   }
   if (k === 'words') { fillClassWords(rows); return; }
-  if (k === 'help') { quadChart(rows); compChart(rows); if ($('#gDots')) classSnapshot($('#gDots'), G.map((g, i) => ({ g, colour: SERIES[i], rows: rows.filter(r => g.has(r.st)) })), 'dots'); nextSteps(); }
+  if (k === 'help') { quadChart(rows); compChart(rows); nextSteps(); }
   if (k === 'prog') {
     const ser = (key, withExp) => G.flatMap((g, i) => { const rs = readsOf(g);
       const pts = byTerm(rs, key).map(p => ({ x: p.x, y: p.y, tip: [`${g.name}: ${p.y}`, `${p.tk} · ${p.n} reading${p.n === 1 ? '' : 's'}, ${p.students} student${p.students === 1 ? '' : 's'}`] }));
       const ex = withExp ? byTerm(rs, 'exp').map(p => ({ x: p.x, y: p.y, tip: [`${g.name} expected: ${p.y}`, p.tk] })) : [];
       return [{ name: g.name, colour: SERIES[i], pts }, ...(ex.length ? [{ name: `${g.name} expected`, colour: SERIES[i], pts: ex, dash: true }] : [])]; });
-    trendCards(G, rows); if ($('#gBand')) bandChart();
+    trendCards(G, rows); if ($('#gBand')) bandChart(); progHeads(rows);
     if ($('#gDiff')) lineChart($('#gDiff'), ser('diff', true), { min: 1, max: 100, pad: 6, name: 'Difficulty', legend: $('#lgG') });
     lineChart($('#gAcc'), ser('acc'), { min: 0, max: 100, lo: 50, refs: [[95, 'Too easy from 95%'], [90, 'Just right from 90%']], unit: '%', name: 'Accuracy', legend: $('#lgGa') });
     lineChart($('#gWcpm'), [...ser('wcpm'), ...guideSeries(G)], { min: 0, name: 'WCPM', legend: $('#lgGw') });
   }
-  if (k === 'cov') coverage(rows);
+  if (k === 'cov') coverLine(rows);
 }
 // the "what to teach" box on Who needs help: both quadrant charts' groups, pulled together
-let quadOut = [], compOut = [];
+let quadOut = [], compOut = [], nsGroups = [], quadCuts = { a: 95, w: 60 };
 function nextSteps() {
   const pick = (L, ks) => [...new Set(L.filter(x => ks.includes(x.k)).map(x => x.name))];
   // Each child goes in one group (11 Dec 2026, Ev): finished readers in Beyond decodables, fewer than 2 readings in Read again first,
@@ -486,14 +489,17 @@ function nextSteps() {
     { t: 'Beyond decodables', p: 'Reading wider texts', n: 'wider texts, vocabulary and comprehension; a small dip in fluency at first is normal', why: 'Marked as finished', names: fin, c: SERIES[1] },
     { t: 'Read again first', p: 'Not enough readings yet', n: 'read them before choosing a group', why: 'No readings, or only 1', names: fewN, c: '#5d6577', cnt: n => ` · ${(few.find(r => r.st.name === n) || { R: [] }).R.length}` }];
   const lv = names => { const ds = names.map(n => grpRows.find(r => r.st.name === n)).filter(r => r && r.d && r.s !== 'f').map(r => r.d.diff); return ds.length ? (Math.min(...ds) === Math.max(...ds) ? ` · level ${ds[0]}` : ` · levels ${Math.min(...ds)}–${Math.max(...ds)}`) : ''; };
+  nsGroups = S; whyTable();
   $('#gNext').innerHTML = `<div class="nsGrid">${S.map(x => `<div class="ns" style="--c:${x.c}"><b>${x.t} <span class="nsN">${x.names.length}</span></b><span class="nsP">${x.p}</span><span class="note">${x.n} · ${x.why}${sumMode === 'cls' ? lv(x.names) : ''}</span>
     <div>${x.names.map(n => `<button class="linkish" data-open="${esc(n)}">${esc(n)}${x.cnt ? x.cnt(n) : ''}</button>`).join(', ') || '<span class="note">nobody</span>'}</div>${x.foot && x.foot(x.names) ? `<p class="note nsFoot">${x.foot(x.names)}</p>` : ''}</div>`).join('')}</div>`;
 }
 // redraw the charts when the window changes size, so they always fill the width
 let sumResizeT = 0, sumLastW = 0;
-addEventListener('resize', () => { clearTimeout(sumResizeT); sumResizeT = setTimeout(() => {
-  if ($('#sumView').hidden) return; const w = $('#sumBody').clientWidth; if (w === sumLastW) return; sumLastW = w;
-  if (sumMode === 'one' && sumData) drawOne(); else if (sumMode === 'grp' || sumMode === 'cls') drawAllG(); else if (sumMode === 'sch') drawSchool(); }, 200); });
+function redrawSum(force) {      // also when a fold opens (fold.js), so its charts fill the width
+  if ($('#sumView').hidden) return; const w = $('#sumBody').clientWidth; if (w === sumLastW && !force) return; sumLastW = w;
+  if (sumMode === 'one' && sumData) drawOne(); else if (sumMode === 'grp' || sumMode === 'cls') drawAllG(); else if (sumMode === 'sch') drawSchool();
+}
+addEventListener('resize', () => { clearTimeout(sumResizeT); sumResizeT = setTimeout(redrawSum, 200); });
 $('#sumBody').addEventListener('click', e => {
   const o = e.target.closest('[data-open]');
   if (o) { wantStudent = o.dataset.open; sumMode = 'one'; $('#sumCmp').value = ''; openSummaries(); return; }
@@ -588,7 +594,7 @@ function quadChart(rows) {
   const pref = quadPref(), med = P.length ? Math.round(median(P.map(r => r.z.wcpm))) : 40;
   // the fluency line: typical for their year this term (Hasbrouck & Tindal) when everyone is in one year, else the group's middle
   const yrs = [...new Set(rows.map(r => r.st.year).filter(Boolean))], guide = yrs.length === 1 ? wcpmGuide(yrs[0], curTerm()) : null;
-  const aCut = pref.acc ?? 95, wCut = pref.wc ?? guide ?? med;
+  const aCut = pref.acc ?? 95, wCut = pref.wc ?? guide ?? med; quadCuts = { a: aCut, w: wCut };
   $('#qAcc').value = aCut; $('#qWc').value = wCut;
   $('#qNote').textContent = pref.wc != null ? '' : guide != null ? `(fluency line: typical for ${yrs[0] === 'K' ? 'Kindergarten' : 'Year ' + yrs[0]} Term ${curTerm()}, ${guide}, Hasbrouck & Tindal 2017)` : `(fluency line is this group’s middle WCPM, ${med})`;
   quadOut = [];
@@ -599,7 +605,7 @@ function quadChart(rows) {
   const quad = it => it.x >= aCut ? (it.y >= wCut ? 'af' : 'as') : (it.y >= wCut ? 'qs' : 'll');
   scatterQuad(el, items, { x0: 80, x1: 100, y0: 0, y1, xCut: aCut, yCut: wCut, xTicks: [80, 85, 90, 95, 100], yTicks: niceTicks(0, y1, 5),
     xFmt: t => `${t}%${t === 80 ? ' or less' : ''}`, yFmt: t => t, xLabel: 'Accuracy', yLabel: 'Words correct per minute',
-    corners: ['Quick but slipping', 'Accurate and fluent', 'Both low', 'Accurate but slow'], aria: 'Scatter of accuracy against words correct per minute, split into four groups',
+    corners: ['Slow down and self-check', 'Move up', 'Decoding', 'Fluency'], aria: 'Scatter of accuracy against words correct per minute, split into four groups',
     tip: it => [it.r.st.name, `${it.r.z.acc}% accuracy · ${it.r.z.wcpm} WCPM`, `${it.r.z.passage}${it.r.z.diff != null ? ` · difficulty ${it.r.z.diff}` : ''} · ${fmtDate(it.r.z.when)}`, it.r.s && it.r.s !== 'n' ? `${ST[it.r.s].i} ${ST[it.r.s].t}` : '', QUADS.find(q => q.k === quad(it)).t] });
   const used = ST_ORDER.filter(k => P.some(r => r.s === k));
   $('#lgQ').innerHTML = used.length ? `<span>Dot colour: ${stLegend(used)}</span>` : '';
@@ -647,7 +653,7 @@ function compChart(rows) {
   const quad = it => it.y >= cut ? (it.x >= 100 ? 'pr' : 'sc') : (it.x >= 100 ? 'wc' : 'bo');
   scatterQuad(el, items, { x0: 40, x1: 160, y0: -14, y1: 112, xCut: 100, yCut: cut, xTicks: [40, 70, 100, 130, 160], yTicks: [0, 25, 50, 75, 100],
     xFmt: t => t === 100 ? 'typical' : `${t}%`, yFmt: t => `${t}%`, xLabel: 'Speed compared with typical for that difficulty', yLabel: 'Questions right',
-    corners: ['Slow but understands', 'Fluent and understands', 'Struggling with both', 'Fluent, not understanding'], aria: 'Scatter of reading speed against comprehension, split into four groups',
+    corners: ['Fluency', 'Move up', 'Decoding', 'Understanding'], aria: 'Scatter of reading speed against comprehension, split into four groups',
     tip: it => [it.r.st.name, `${it.c.comp}% of questions right · ${Q_TYPES.filter(t => it.c.qt[t]).map(t => `${t} ${it.c.qt[t]}`).join(' · ')}`, `${it.c.wcpm} WCPM: ${it.x}% of typical (${Math.round(it.typ)}) for difficulty ${it.c.diff}`,
       `${it.c.passage} · ${fmtDate(it.c.when)}`, it.r.s && it.r.s !== 'n' ? `${ST[it.r.s].i} ${ST[it.r.s].t}` : '', CQUADS.find(q => q.k === quad(it)).t] });
   const used = ST_ORDER.filter(k => items.some(it => it.r.s === k));
@@ -680,9 +686,50 @@ function trendCards(G, rows) {
       <span class="trendNow">${last ? `<b>${last.p}%</b> in ${esc(last.tk)} <span class="note">· n = ${last.n} of ${kids.length}</span>${last.p >= tgt ? ' <span class="st st-ok">● at target</span>' : ''}` : '<span class="note">No readings yet</span>'}</span></div>`;
   }).join('');
 }
+/* ---------- the mix (25 Dec 2026): the Progress sentence and the fold headlines ---------- */
+function termPcts(rows) {
+  const tks = [...new Set(rows.flatMap(r => r.R.map(x => x.tk)).filter(Boolean))].sort((a, b) => { const [ya, ta] = a.split(' T'), [yb, tb] = b.split(' T'); return ya - yb || ta - tb; });
+  return tks.map(tk => { const done = rows.map(r => { const rs = r.R.filter(x => x.tk === tk && x.diff != null && x.exp != null); return rs.length ? stuStatus(null, rs) : null; }).filter(Boolean).filter(measured);
+    return done.length ? { tk, p: Math.round(done.filter(okOrAbove).length / done.length * 100), n: done.length } : null; }).filter(Boolean);
+}
+const tkName = tk => `Term ${tk.split(' T')[1]}${tk.split(' T')[0] == new Date().getFullYear() ? '' : ' ' + tk.split(' T')[0]}`;
+function progHeads(rows) {
+  const P = termPcts(rows), last = P[P.length - 1], prev = P[P.length - 2], peak = P.reduce((m, x) => !m || x.p > m.p ? x : m, null);
+  const stale = rows.filter(r => (r.s === 'b' || r.s === 'wb') && (!r.z || Date.now() - r.z.when >= 28 * 864e5)).length;
+  let line = !last ? 'No terms to compare yet: each term appears once children have been read in it.'
+    : !prev ? `<b>${last.p}% on track or above in ${tkName(last.tk)}.</b> From next term you’ll see how that changes.`
+    : `<b>${last.p >= prev.p + 5 ? `More on track than in ${tkName(prev.tk)}` : last.p <= prev.p - 5 ? `Fewer on track than in ${tkName(prev.tk)}` : `About as many on track as in ${tkName(prev.tk)}`}</b> (${prev.p}% → ${last.p}%).${peak && peak !== last && peak.p >= last.p + 5 ? ` The best this year was ${peak.p}% in ${tkName(peak.tk)}.` : ''}`;
+  if (last && stale) line += ` ${stale} behind ${stale === 1 ? 'hasn’t' : 'haven’t'} been read for 4 weeks or more, so ${stale === 1 ? 'their level' : 'their levels'} may be out of date.`;
+  if ($('#gProgLine')) $('#gProgLine').innerHTML = line;
+  if ($('#fhTrend')) $('#fhTrend').textContent = P.length ? P.slice(-4).map(x => `${tkName(x.tk).replace('Term ', 'T')} ${x.p}%`).join(' · ') : 'no terms yet';
+  const latest = rows.map(r => r.z).filter(z => z && z.acc != null), wc = rows.map(r => r.z).filter(z => z && z.wcpm != null);
+  const yrs = [...new Set(rows.map(r => r.st.year).filter(Boolean))], typ = yrs.length === 1 ? wcpmGuide(yrs[0], curTerm()) : null;
+  if ($('#fhAcc')) $('#fhAcc').textContent = latest.length ? `latest readings: average accuracy ${Math.round(mean(latest.map(z => z.acc)))}%${wc.length ? ` · ${Math.round(mean(wc.map(z => z.wcpm)))} WCPM${typ != null ? ` (typical ${typ})` : ''}` : ''}` : 'no readings yet';
+  const offs = rows.filter(r => r.d && r.expNow != null && r.s !== 'f').map(r => termsOff(r.d.diff, r.expNow));
+  if ($('#fhBand')) $('#fhBand').textContent = offs.length ? `the middle child is ${termsTxt(Math.round(median(offs) * 2) / 2)} now` : 'no readings yet';
+  if ($('#fhDiff')) { const ds = rows.filter(r => r.d && r.s !== 'f'), ex = rows.filter(r => r.expNow != null); $('#fhDiff').textContent = ds.length ? `average ${Math.round(mean(ds.map(r => r.d.diff)))} now${ex.length ? `, expected ${Math.round(mean(ex.map(r => r.expNow)))}` : ''}` : 'no readings yet'; }
+}
+// "Why these groups?": for each child, the three questions that decide their idea
+function whyTable() {
+  const el = $('#gWhy'); if (!el) return;
+  const comp = Object.fromEntries(compRows.map(r => { const c = [...r.R].reverse().find(x => x.comp != null); return [r.st.name, c ? c.comp : null]; }));
+  const ideaOf = n => (nsGroups.find(x => x.names.includes(n)) || {}).t || '–';
+  const yes = '<span class="yn y">✓ yes</span>', no = '<span class="yn n">✗ not yet</span>', na = '<span class="note">–</span>';
+  const L = grpRows.filter(r => r.s !== 'f' && r.z).sort((a, b) => nsGroups.findIndex(x => x.names.includes(a.st.name)) - nsGroups.findIndex(x => x.names.includes(b.st.name)) || a.st.name.localeCompare(b.st.name));
+  el.innerHTML = L.length ? `<div class="prio"><table><thead><tr><th>Child</th><th>Accurate (${quadCuts.a}%+)</th><th>Fluent (${quadCuts.w}+ WCPM)</th><th>Understands (${compPref()}%+ of questions)</th><th>So the idea is</th></tr></thead><tbody>
+    ${L.map(r => `<tr><td><button class="linkbtn" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button></td><td>${r.z.acc == null ? na : r.z.acc >= quadCuts.a ? yes : no}</td><td>${r.z.wcpm == null ? na : r.z.wcpm >= quadCuts.w ? yes : no}</td>
+      <td>${comp[r.st.name] == null ? '<span class="note">not asked</span>' : comp[r.st.name] >= compPref() ? yes : no}</td><td>${esc(ideaOf(r.st.name))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Nobody has been read yet.</p>';
+}
+// Coverage: one line and the action (the week grid was removed: “Last read” already shows who’s due)
+let coverRows = [];
+function coverLine(rows) {
+  coverRows = rows; const tk = `${new Date().getFullYear()} T${curTerm()}`, kids = rows.filter(r => r.s !== 'f'), gaps = kids.filter(r => !r.R.some(x => x.tk === tk));
+  $('#gCover').innerHTML = `<p class="gActLine"><b>${kids.length - gaps.length} of ${kids.length} heard in Term ${curTerm()}.</b> ${gaps.length ? `Not yet: ${gaps.slice(0, 8).map(r => `<button class="linkish" data-open="${esc(r.st.name)}">${esc(r.st.name)}</button>`).join(', ')}${gaps.length > 8 ? ` and ${gaps.length - 8} more` : ''}.` : 'Everyone has been heard.'}</p>
+    ${gaps.length ? `<button class="btn pri" id="coverRec">● Record the ${gaps.length} not heard yet</button>` : ''}`;
+}
 /* ---------- coverage: who has been read in which week of a term (a reading, not how it went: no status colours) ---------- */
-let coverRows = [], coverTk = '';
-function coverage(rows) {
+let coverTk = '';
+function coverage(rows) {      // the week grid (no longer shown since 25 Dec 2026; kept for a possible Coverage view)
   coverRows = rows; const now = new Date(), curTk = `${now.getFullYear()} T${curTerm()}`;
   const tks = [...new Set([curTk, ...rows.flatMap(r => r.R.map(x => x.tk)).filter(Boolean)])].sort((a, b) => { const [ya, ta] = a.split(' T'), [yb, tb] = b.split(' T'); return yb - ya || tb - ta; });
   if (!tks.includes(coverTk)) coverTk = curTk;
@@ -704,7 +751,8 @@ $('#sumBody').addEventListener('change', e => {
   if (e.target.id === 'tgtPct') { const v = +e.target.value; if (v >= 10 && v <= 100) try { localStorage.setItem('rrt-target', v); } catch { } if (trendArgs) trendCards(...trendArgs); }
 });
 $('#sumBody').addEventListener('click', e => {
-  if (e.target.id === 'coverRec') { const names = coverRows.filter(r => !r.R.some(x => x.tk === coverTk)).map(r => r.st.name); startList(`Not heard yet in ${coverTk}`, names); }
+  if (e.target.id === 'coverRec') { const tk = `${new Date().getFullYear()} T${curTerm()}`; startList(`Not heard yet in Term ${curTerm()}`, coverRows.filter(r => r.s !== 'f' && !r.R.some(x => x.tk === tk)).map(r => r.st.name)); }
+  if (e.target.id === 'gRecStale') startList('Behind, not read for 4 weeks', grpRows.filter(r => (r.s === 'b' || r.s === 'wb') && (!r.z || Date.now() - r.z.when >= 28 * 864e5)).map(r => r.st.name));
 });
 // the current school term: the one confirmed for Record, or a guess from the date (NSW terms)
 function curTerm() { if (typeof termConfirmed === 'function' && termConfirmed()) return +$('#termSel').value; const m = new Date().getMonth(); return m < 4 ? 1 : m < 6 ? 2 : m < 9 ? 3 : 4; }

@@ -1,5 +1,15 @@
 # Changelog
 
+## Reading check 0.12.0 (2026-12-25): fold-away charts on My class and Groups
+- **My class** and **Groups** now lead with the answer, the class or group strip, and the **reading group ideas**. Each chart sits in a card that folds away, with a one-line headline that says what it shows (for example "T1 82% · T2 91% · T3 73% · T4 73%"). Open one to see the chart.
+  - Folds start closed. Each computer remembers which ones you open.
+  - **Export PDF** opens every fold for the PDF, then puts them back as they were.
+- **Why these groups?** (a fold under the reading group ideas) shows a table first: for each child, whether they're accurate, fluent and understanding, and the idea that follows. The two charts under it now name their corners after the ideas (Decoding, Fluency, Slow down and self-check, Understanding, Move up).
+- **My class:** under the reading order there's a sentence about the most common kind of mistake and the idea that works on it. The error chart folds away beneath it, with counts on each bar.
+- **Progress** opens with a sentence ("Fewer on track than in Term 3 (73% → 64%)…") and a **Record the behind** button for children not read for 4 weeks.
+- **Coverage** is now one line ("11 of 12 heard in Term 4. Not yet: …") with a button to record the rest. The week-by-week grid has gone, because "Last read" already shows who's due.
+- **Groups:** the "behind or ahead" dot strip has gone, because the strip at the top shows the same thing. **Compare groups** only shows once you tick a group. The book bars are sorted from highest to lowest and fold away.
+
 ## Reading check 0.11.0 (2026-12-21): Over the years
 - **Summaries › Over the years** compares each year group with past years at the same point (choose Term 1, 2, 3 or the end of Term 4). Everything is measured **against expected**: terms ahead or behind, and % on track or above. Book difficulty on its own is never compared across years.
   - **All school years:** an answer sentence first ("Year 1 is well ahead of last year"), then a table with this year and the last two years, the change on last year, and the middle child now and last year. There's a small chart per year level with one line per year.
