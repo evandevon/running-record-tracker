@@ -1,5 +1,17 @@
 # Changelog
 
+## Reading check 0.14.0 (2026-12-25): tidier Record, Students and Home
+- **Record:** the right-hand column is shorter.
+  - The **Stroke key** folds away. It starts open the first time, and each computer remembers if you close it.
+  - **Collected automatically** is one live line (Words read · Errors · Self-corrected · Accuracy · WCPM). The spreadsheet row and its Copy buttons fold away under it.
+  - **⚙ Pen settings** holds Pen only, Extra marks and the handwriting reader.
+  - **Rebuild masters** has moved to **Admin › Which folder am I working in?**
+- **Students:**
+  - A **Showing** picker (classes, school years, groups) replaces the row of buttons.
+  - **Progress** is now a number: the change in difficulty since their first reading (for example +12). Tick **Show progress lines** to see the small lines again; each computer remembers.
+  - **● Record** stays on each row. Summary, Word lists and Remove are under **⋯**.
+- **Home:** a new **This term so far** card ("30 of 33 heard in Term 4 · 33 readings"), with a bar and a button to record the children not heard yet.
+
 ## Reading check 0.13.0 (2026-12-25): fold-away charts on One student, Whole school and Over the years
 - **One student:** the Difficulty over time chart stays open straight after the tiles, because it explains "Next time". Each other part leads with a sentence, and its charts fold away with a headline:
   - **Terms behind or ahead** ("1 term behind at first → 1½ terms behind now").

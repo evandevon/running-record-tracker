@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="apphead">
-  <a class="brand" href="#home" data-view="home">Reading check</a><span class="appVer" title="Version 0.13.0 (25 Dec 2026). What changed: CHANGELOG.md on GitHub">v0.13.0</span>
+  <a class="brand" href="#home" data-view="home">Reading check</a><span class="appVer" title="Version 0.14.0 (25 Dec 2026). What changed: CHANGELOG.md on GitHub">v0.14.0</span>
   <nav class="views" aria-label="Main">
     <button class="btn" data-view="home" aria-pressed="true">Home</button>
     <button class="btn" data-view="record" aria-pressed="false">● Record</button>
@@ -88,29 +88,23 @@
     </div>
     <aside class="side" aria-label="Stroke key and results">
       <div class="card queue" id="queueCard"></div>
-      <div class="card keycard"><h2>Stroke key</h2>
+      <details class="fold keycard" data-fold="rec-key" data-dflt="1"><summary><span class="fTitle">Stroke key</span><span class="fHead">what each stroke does · practise them</span></summary><div class="foldBody">
       <div class="legend" id="legend" aria-label="What each stroke does"></div>
       <button class="btn tutBtn" id="btnTutorial">✎ Practise the strokes</button>
       <div class="ckey" id="ckey"></div>
-      <label class="tg" style="margin-top:10px"><input type="checkbox" id="extras"> Extra marks <span class="note">(Mispronounced, Repeated, Appealed)</span></label>
-      </div>
+      </div></details>
 
       <div class="card">
         <h2>Collected automatically</h2>
-        <div class="tiles">
-          <div class="tile"><span>Words read</span><b id="tRead">–</b></div>
-          <div class="tile"><span>Errors</span><b id="tErr">0</b></div>
-          <div class="tile"><span>Self-corrected</span><b id="tSC">0</b></div>
-          <div class="tile"><span>Accuracy</span><b id="tAcc">100%</b></div>
-          <div class="tile"><span>WCPM</span><b id="tWcpm">–</b></div>
-        </div>
+        <p class="liveLine">Words read <b id="tRead">–</b> · Errors <b id="tErr">0</b> · Self-corrected <b id="tSC">0</b> · Accuracy <b id="tAcc">100%</b> · WCPM <b id="tWcpm">–</b></p>
+        <details class="fold" data-fold="rec-row"><summary><span class="fTitle">Spreadsheet row</span><span class="fHead">every column for this reading, to copy</span></summary><div class="foldBody">
         <div id="tableWrap"></div>
         <div class="bar" style="margin-top:10px">
           <button class="btn pri" id="btnCopyRow">Copy spreadsheet row</button>
           <button class="btn" id="btnCopyHead">Copy column headers</button>
-
         </div>
         <div class="msg" id="copyMsg" role="status"></div>
+        </div></details>
       </div>
       <div class="card">  <details><summary>How to mark</summary>
   <div class="howto">
@@ -125,12 +119,15 @@
     <div class="how"><strong>Draw a tall line in a gap</strong>…to show where the child stopped reading. Words after it aren't counted. Added by mistake? Tap the line or its × to remove it (or Undo).</div>
   </div>
   </details></div>
-      <div class="card"><div class="bar" style="margin:0 0 8px"><label class="tg"><input type="checkbox" id="penOnly"> Pen only (ignore fingers)</label>
+      <details class="fold" data-fold="rec-pen"><summary><span class="fTitle">⚙ Pen settings</span><span class="fHead">pen only, extra marks, handwriting reader</span></summary><div class="foldBody">
+        <label class="tg" style="margin:0 0 8px;display:flex"><input type="checkbox" id="extras"> Extra marks <span class="note">(Mispronounced, Repeated, Appealed)</span></label>
+        <div><div class="bar" style="margin:0 0 8px"><label class="tg"><input type="checkbox" id="penOnly"> Pen only (ignore fingers)</label>
         <span class="chip"><span class="dot" id="dHR"></span><span id="sHR">Handwriting reader: checking…</span></span></div><p class="note">Sample passages, students and word lists are made up for this trial. Nothing leaves this device: the recording and data stay in this tab until you download them, and are gone when you close it.</p></div>
+      </div></details>
       <div class="card sess">
         <h2>This session</h2>
         <div id="sessWrap"><div class="empty">Finished readings appear here, so you can download them again later in this session.</div></div>
-        <div class="bar" style="margin-top:10px"><button class="btn" id="dlClass" disabled>⬇ All readings (CSV)</button><button class="btn" id="btnRebuild" title="After editing a student's readings file by hand">Rebuild masters</button></div>
+        <div class="bar" style="margin-top:10px"><button class="btn" id="dlClass" disabled>⬇ All readings (CSV)</button></div>
       </div>
     </aside>
   </div>

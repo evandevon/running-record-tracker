@@ -22,3 +22,6 @@ function openAllFolds(scope = document) {
 let foldPrintRestore = null;
 addEventListener('beforeprint', () => { foldPrintRestore = openAllFolds(); if (typeof redrawSum === 'function') redrawSum(true); });
 addEventListener('afterprint', () => { if (foldPrintRestore) { foldPrintRestore(); foldPrintRestore = null; } });
+
+// folds written straight into index.html (the Record page): apply what this computer remembers; data-dflt="1" starts open
+for (const d of document.querySelectorAll('details.fold[data-fold]')) d.open = foldOpen(d.dataset.fold, d.dataset.dflt === '1');

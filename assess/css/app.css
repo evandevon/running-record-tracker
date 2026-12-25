@@ -566,6 +566,14 @@ table.yg select.ygS,#newYear,table.yg select[data-nyy],table.yg select[data-nyck
 .gActLine{font-size:17px;line-height:1.45;margin:0}.gAct{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.gAct .gActLine{flex:1 1 480px}
 .gStrip{padding-top:12px;padding-bottom:12px}
 #clsErrLine{margin-top:14px}
+.side>.fold{margin:0 0 14px}.gpPick{display:flex;align-items:center;gap:8px}.gpPick select{min-height:44px;font-size:16px;min-width:240px}
+.chgN{font-weight:700}.chgN.up{color:var(--st-ok)}.chgN.down{color:var(--st-b)}
+.moreMenu{position:relative;display:inline-block}.moreMenu>summary{list-style:none;min-width:44px;justify-content:center}.moreMenu>summary::-webkit-details-marker{display:none}
+.moreList{position:absolute;right:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);min-width:150px}
+.moreList .btn{justify-content:flex-start;width:100%}
+.tsfBar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;margin:10px 0 12px}.tsfBar i{display:block;height:100%;background:var(--st-ok)}
+.termSoFar .btn{width:100%;justify-content:center}
+.liveLine{font-size:15px;line-height:1.7;margin:4px 0 6px}.liveLine b{font-size:18px}
 .yn{font-weight:700}.yn.y{color:var(--st-ok)}.yn.n{color:var(--st-b)}
 .hbar .note{margin-left:8px;white-space:nowrap}
 .kindTabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}

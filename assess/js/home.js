@@ -112,6 +112,7 @@ async function renderHome(force) {
       ${recent.length ? `<div class="card"><div class="cardHead"><h2>Recent readings</h2></div><table class="yg recTbl"><tbody>${recent.map(r => `<tr><td><button class="linkbtn" data-sum="${esc(r.student)}">${esc(r.student)}</button></td><td>${esc(r.passage)}${r.diff != null ? ` · ${r.diff}` : ''}</td><td>${r.acc != null ? r.acc + '%' : '–'}</td><td class="note">${fmtDate(r.when)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     </section>
     <aside class="homeSide">
+      ${root && roster.length && !rosterSample ? termSoFarHtml() : ''}
       ${root && roster.length && !rosterSample ? `<div class="card"><h2>Needs attention</h2><div class="attn">
         <button data-att="due"><span>Not read for 10 weeks</span><b class="${due ? '' : 'zero'}">${due}</b></button>
         <button data-att="wb"><span>${stChip('wb')}</span><b class="${wb ? 'stN st-wb' : 'zero'}">${wb}</b></button>
@@ -119,8 +120,20 @@ async function renderHome(force) {
         <button data-att="never"><span>Never read</span><b class="${never ? '' : 'zero'}">${never}</b></button></div></div>` : ''}
     </aside></div>`;
 }
+// "This term so far" (25 Dec 2026, the mix): how many of the children still reading decodables have been heard this term, and who's next
+function termNotHeard() {
+  const tk = `${new Date().getFullYear()} T${curTerm()}`, live = roster.filter(x => !x.finished);
+  return { live, gaps: live.filter(st => !((allData && allData[st.name] && allData[st.name].reads) || []).some(x => termKey(x) === tk)), n: Object.values(allData || {}).flatMap(x => x.reads || []).filter(x => termKey(x) === tk).length };
+}
+function termSoFarHtml() {
+  const { live, gaps, n } = termNotHeard(), heard = live.length - gaps.length, pc = live.length ? Math.round(heard / live.length * 100) : 0;
+  return `<div class="card termSoFar"><h2>This term so far</h2><p class="gActLine"><b>${heard} of ${live.length} heard in Term ${curTerm()}</b> · ${n} reading${n === 1 ? '' : 's'}</p>
+    <div class="tsfBar" role="img" aria-label="${pc}% heard this term"><i style="width:${pc}%"></i></div>
+    ${gaps.length ? `<button class="btn pri" data-tsf="1">● Record the ${gaps.length} not heard yet</button>` : '<p class="note">Everyone has been heard this term.</p>'}</div>`;
+}
 $('#homeBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tsf) { startList(`Not heard yet in Term ${curTerm()}`, termNotHeard().gaps.map(st => st.name)); return; }
   if (b.dataset.view) showView(b.dataset.view);
   else if (b.dataset.go === 'folder') $('#btnFolder').click();
   else if (b.dataset.go === 'passages') openLibrary('p');
@@ -153,25 +166,37 @@ async function renderStudentsPage(force) {
   const g = groupById(stuGroup), all = roster.filter(g.has).filter(x => !x.finished === (stuKind === 'school')).map(factsOf).sort((a, b) => (stuSort === 'id' ? (a.st.id || '\uffff').localeCompare(b.st.id || '\uffff', 'en', { numeric: true }) : 0) || a.st.name.localeCompare(b.st.name));
   const hasIds = roster.some(x => x.id);
   const filt = { all: () => true, due: f => f.due, wb: f => f.wb, below: f => f.s === 'b', never: f => f.never }, list = all.filter(filt[stuFilter] || filt.all);
-  const chip = x => `<button class="gchip" data-grp="${esc(x.id)}" aria-pressed="${x.id === stuGroup}">${esc(x.name)}</button>`;
+  // the mix (25 Dec 2026): a picker in place of the row of chips; progress as a number, the lines behind a tick box; ⋯ for the rarer actions
+  const kindName = { All: 'Everyone', Class: 'Classes', 'School year': 'School years', Group: 'Groups' };
+  const picker = `<label class="gpPick"><span class="note">Showing</span> <select id="stuGrpSel" aria-label="Which class, year or group">${['All', 'Class', 'School year', 'Group'].map(k => { const xs = G.filter(x => x.kind === k); return !xs.length ? '' : k === 'All' ? xs.map(x => `<option value="${esc(x.id)}"${x.id === stuGroup ? ' selected' : ''}>${esc(x.name)}</option>`).join('')
+    : `<optgroup label="${kindName[k]}">${xs.map(x => `<option value="${esc(x.id)}"${x.id === stuGroup ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`; }).join('')}</select></label>`;
+  const chg = f => { const v = (f.diffs || []).filter(x => x != null); if (v.length < 2) return '<span class="note">–</span>'; const d = v[v.length - 1] - v[0];
+    return `<span class="chgN ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" title="Difficulty ${v[0]} at first, ${v[v.length - 1]} now">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</span>`; };
   $('#stuBody').innerHTML = `
     <div class="stuTop"><h1>${esc(g.name)}</h1><span class="note">${g.kind === 'All' ? '' : g.kind}</span><span style="flex:1"></span>
       <button class="btn" data-go="add">Manage students</button>
       <button class="btn pri big" data-go="reclist"${list.length ? '' : ' disabled'}>● Record this list (${list.length})</button></div>
-    ${kinds}<div class="gpRow">${['All', 'Class', 'School year', 'Group'].map(k => G.filter(x => x.kind === k).map(chip).join('')).join('<span class="gpSep"></span>')}</div>
+    ${kinds}<div class="gpRow">${picker}<label class="tg" style="margin-left:auto"><input type="checkbox" id="stuSpark"${stuSpark ? ' checked' : ''}> Show progress lines</label></div>
     <div class="filters" role="group" aria-label="Show"><span class="note">Show:</span>
       ${[['all', `Everyone (${all.length})`], ['due', `Due for a reading (${all.filter(filt.due).length})`], ['wb', `▼▼ Well below (${all.filter(filt.wb).length})`], ['below', `▼ Below (${all.filter(filt.below).length})`], ['never', `Never read (${all.filter(filt.never).length})`]]
         .map(([k, t]) => `<button class="fbtn" data-flt="${k}" aria-pressed="${stuFilter === k}">${t}</button>`).join('')}
       ${hasIds ? `<span class="note" style="margin-left:16px">Sort:</span>${[['name', 'Name'], ['id', 'Student ID']].map(([k, t]) => `<button class="fbtn" data-sort="${k}" aria-pressed="${stuSort === k}">${t}</button>`).join('')}` : ''}</div>
-    <div class="card tblCard"><div class="tblWrap" style="max-height:none"><table class="yg stuTbl"><thead><tr><th>Student</th><th>Class</th><th>Year</th><th>Last read</th><th>Difficulty</th><th>Progress</th><th>vs expected</th><th>Accuracy</th><th class="r">Actions</th></tr></thead><tbody>
+    <div class="card tblCard"><div class="tblWrap" style="max-height:none"><table class="yg stuTbl"><thead><tr><th>Student</th><th>Class</th><th>Year</th><th>Last read</th><th>Difficulty</th><th title="Change in difficulty since their first reading">Progress</th><th>vs expected</th><th>Accuracy</th><th class="r">Actions</th></tr></thead><tbody>
       ${list.map(f => `<tr class="stRow"${f.s ? ` style="--c:${stColour(f.s)}"` : ''}><td><b>${esc(f.st.name)}</b>${f.st.id ? ` <span class="note">ID ${esc(f.st.id)}</span>` : ''}${(f.st.groups || []).length ? `<div class="note">${esc(f.st.groups.join(' · '))}</div>` : ''}</td><td>${esc(f.st.cls)}</td><td>${esc(f.st.year)}</td><td>${lastTxt(f)}</td>
-        <td class="diffCell">${f.d ? `<b>${f.d.diff}</b>${f.d.label ? `<span class="note">${esc(f.d.label)}</span>` : ''}` : '–'}</td><td>${spark(f.diffs)}</td><td>${f.s ? stChip(f.s, f.s === 'f' ? `Finished the decodable checks on ${f.st.finished}` : '') : '<span class="note">–</span>'}</td>
+        <td class="diffCell">${f.d ? `<b>${f.d.diff}</b>${f.d.label ? `<span class="note">${esc(f.d.label)}</span>` : ''}` : '–'}</td><td>${stuSpark ? spark(f.diffs) : chg(f)}</td><td>${f.s ? stChip(f.s, f.s === 'f' ? `Finished the decodable checks on ${f.st.finished}` : '') : '<span class="note">–</span>'}</td>
         <td>${f.z && f.z.acc != null ? `${f.z.acc}%` : '–'}</td>
-        <td class="r"><div class="acts"><button class="btn sm recRow" data-rec="${esc(f.st.name)}">● Record</button><button class="btn sm" data-sum="${esc(f.st.name)}">Summary</button><button class="btn sm" data-wl="${esc(f.st.name)}">Word lists</button><button class="btn sm quiet" data-rm="${esc(f.st.name)}" aria-label="Remove ${esc(f.st.name)}" title="Remove">✕</button></div></td></tr>`).join('')
+        <td class="r"><div class="acts"><button class="btn sm recRow" data-rec="${esc(f.st.name)}">● Record</button><details class="moreMenu"><summary class="btn sm" aria-label="More for ${esc(f.st.name)}" title="More">⋯</summary><div class="moreList"><button class="btn sm" data-sum="${esc(f.st.name)}">Summary</button><button class="btn sm" data-wl="${esc(f.st.name)}">Word lists</button><button class="btn sm quiet" data-rm="${esc(f.st.name)}" aria-label="Remove ${esc(f.st.name)}">✕ Remove…</button></div></details></div></td></tr>`).join('')
         || `<tr><td colspan="9" class="note">No one here${stuFilter === 'all' ? '' : ' for this filter'}.</td></tr>`}
     </tbody></table></div></div>
     <p class="note">${stLegend()} ${expectations.length ? 'Compared with what the ⚑ markers expected in the term of their latest reading. ' : 'Add ⚑ expected-progress markers on the Difficulty ladder (Passages) to fill in “vs expected”. '}Tap ● Record to start with that student; the rest of this list becomes Today’s list.</p>`;
 }
+let stuSpark = false; try { stuSpark = localStorage.getItem('rrt-stu-spark') === '1'; } catch { }
+$('#stuBody').addEventListener('change', e => {
+  if (e.target.id === 'stuGrpSel') { stuGroup = e.target.value; renderStudentsPage(); }
+  if (e.target.id === 'stuSpark') { stuSpark = e.target.checked; try { localStorage.setItem('rrt-stu-spark', stuSpark ? '1' : '0'); } catch { } renderStudentsPage(); }
+});
+// one ⋯ menu open at a time; a click elsewhere closes it
+document.addEventListener('click', e => { for (const d of document.querySelectorAll('details.moreMenu[open]')) if (!d.contains(e.target) || e.target.closest('.moreList button')) d.open = false; });
 $('#stuBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const visible = () => [...document.querySelectorAll('#stuBody [data-rec]')].map(x => x.dataset.rec), label = () => groupById(stuGroup).name + (stuFilter === 'all' ? '' : ` (${b.closest('#stuBody').querySelector('.fbtn[aria-pressed="true"]').textContent.replace(/\s*\(\d+\)$/, '').toLowerCase()})`);

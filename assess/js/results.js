@@ -180,5 +180,5 @@ $('#sessWrap').addEventListener('click', e => {
   if (b.dataset.a === 'sheet') printSheet(r);
   if (b.dataset.a === 'data') download(new Blob([dataCsv([r]), '\r\n', wordsCsv(r)], { type: 'text/csv' }), baseName(r) + ' - data.csv');
 });
-$('#btnRebuild').onclick = async () => { if (!root) { folderMsg('Connect a folder first.'); return; } try { await rebuildMasters(); folderMsg('✓ Master spreadsheets rebuilt.'); setTimeout(() => folderMsg(''), 4000); } catch (e) { folderMsg('Couldn’t rebuild the masters. Is one open in Excel? Close it and try again.'); } };
+document.addEventListener('click', async e => { if (e.target.id !== 'btnRebuild') return; if (!root) { folderMsg('Connect a folder first.'); return; } try { await rebuildMasters(); folderMsg('✓ Master spreadsheets rebuilt.'); setTimeout(() => folderMsg(''), 4000); } catch (err) { folderMsg('Couldn’t rebuild the masters. Is one open in Excel? Close it and try again.'); } });      // the button is on Admin (25 Dec 2026)
 $('#dlClass').onclick = () => { if (res) syncRes(); download(new Blob([dataCsv(session)], { type: 'text/csv' }), `Reading checks - ${ymd(new Date())}.csv`); };

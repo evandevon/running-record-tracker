@@ -78,7 +78,8 @@ async function renderAdmin(rescan) {
   body.innerHTML = `<h1>Admin</h1><p class="note">Looking after the folder: where it is, the new school year and backups, how big it is, and who has left. Archive and delete are also on the Students page.</p>
     <section class="adSec"><h2>Which folder am I working in?</h2><div class="card"><p class="adAnswer">Saving to <b>“${esc(root.name)}”</b>${$('#demoBar').hidden ? '' : ' (sample data)'}.</p>
       <div class="bar"><button class="btn" data-ad="folder">Change folder</button><button class="btn" data-ad="disconnect">Disconnect</button></div>
-      <h3>Unfinished work</h3><div id="adJobs"><p class="note">Checking…</p></div></div></section>
+      <h3>Unfinished work</h3><div id="adJobs"><p class="note">Checking…</p></div>
+      <h3>Master spreadsheets</h3><p class="note">They’re rebuilt after every reading. Rebuild them yourself after editing a student’s readings file by hand.</p><div class="bar"><button class="btn" id="btnRebuild">Rebuild masters</button></div></div></section>
     <section class="adSec"><h2>Is it time for a new school year?</h2><div id="adNy"><p class="note">Loading…</p></div></section>
     <section class="adSec"><h2>How big is the folder?</h2><div class="card" id="adSize"><p class="note">Measuring…</p></div></section>
     <section class="adSec"><h2>Who has left?</h2><div id="adArch"><p class="note">Loading…</p></div></section>`;
